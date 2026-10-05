@@ -1,24 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LOOP NEARA
+
+Frontend foundation built with [Next.js](https://nextjs.org) (App Router), TypeScript, and Tailwind CSS.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev    # start dev server
+npm run build  # production build
+npm run start  # serve production build
+npm run lint   # run eslint
+```
+
+## Structure
+
+```text
+src/
+  app/         # App Router routes, root layout, global styles
+  components/  # reusable UI components
+  lib/         # utilities and helpers
+  types/       # shared TypeScript types
+public/        # static assets
+```
+
+## Brand tokens
+
+Defined in `src/app/globals.css` via Tailwind v4 `@theme`: near-black `background`/`surface`, off-white `foreground`/`muted`, coral `accent`/`accent-hover`.
 
 ## Learn More
 
