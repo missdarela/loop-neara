@@ -1,0 +1,912 @@
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  ListingStatus,
+  ListingType,
+  Prisma,
+  ServicePricingType,
+} from '@prisma/client';
+import { CloudinaryService } from '../../cloudinary/cloudinary.service';
+import { CloudinaryFolder } from '../../cloudinary/cloudinary.constants';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateListingDto, ListingLocationDto } from './dto/create-listing.dto';
+import { UpdateListingDto } from './dto/update-listing.dto';
+import { FeedQueryDto } from './dto/feed-query.dto';
+import { SearchQueryDto } from './dto/search-query.dto';
+import { discoveryWhere } from './discovery/discovery-eligibility';
+import { cursorWhere, decodeCursor, encodeCursor } from './discovery/cursor';
+import { FEED_CARD_SELECT, toFeedCard } from './discovery/feed-card';
+import type {
+  CursorPage,
+  FeedCard,
+  GeoFilter,
+} from './discovery/discovery.types';
+
+const VIDEO_SELECT = {
+  id: true,
+  url: true,
+  thumbnailUrl: true,
+  durationSeconds: true,
+  sortOrder: true,
+  createdAt: true,
+} satisfies Prisma.VideoSelect;
+
+const IMAGE_SELECT = {
+  id: true,
+  url: true,
+  altText: true,
+  sortOrder: true,
+  createdAt: true,
+} satisfies Prisma.ImageSelect;
+
+const LOCATION_SELECT = {
+  id: true,
+  addressLine: true,
+  city: true,
+  state: true,
+  country: true,
+  postalCode: true,
+  latitude: true,
+  longitude: true,
+} satisfies Prisma.LocationSelect;
+
+/** Public listing shape — no Cloudinary publicIds, no store internals. */
+const LISTING_SELECT = {
+  id: true,
+  title: true,
+  slug: true,
+  description: true,
+  type: true,
+  condition: true,
+  status: true,
+  price: true,
+  currency: true,
+  negotiable: true,
+  servicePricingType: true,
+  discoveryRadiusKm: true,
+  createdAt: true,
+  updatedAt: true,
+  // Public listing shape — store identity only. Vendor contact fields
+  // (contactEmail/contactPhone) are intentionally excluded from public
+  // responses; in-app messaging is the public contact channel.
+  store: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      logoUrl: true,
+    },
+  },
+  category: {
+    select: { id: true, name: true, slug: true, type: true },
+  },
+  location: { select: LOCATION_SELECT },
+  videos: { select: VIDEO_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
+  images: { select: IMAGE_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
+} satisfies Prisma.ListingSelect;
+
+/** Lighter shape for vendor list views — media included, no store/category joins. */
+const VENDOR_LISTING_SELECT = {
+  id: true,
+  title: true,
+  slug: true,
+  description: true,
+  type: true,
+  condition: true,
+  status: true,
+  price: true,
+  currency: true,
+  negotiable: true,
+  servicePricingType: true,
+  discoveryRadiusKm: true,
+  createdAt: true,
+  updatedAt: true,
+  category: { select: { id: true, name: true, slug: true, type: true } },
+  location: { select: LOCATION_SELECT },
+  videos: { select: VIDEO_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
+  images: { select: IMAGE_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
+} satisfies Prisma.ListingSelect;
+
+const SLUG_ATTEMPTS = 50;
+/** Default feed page size — callers may request up to FeedQueryDto's @Max. */
+const DEFAULT_FEED_LIMIT = 10;
+
+/** Video rules per listing — mirrored by the client (src/lib/listing-video.ts). */
+const MIN_VIDEO_SECONDS = 30;
+const MAX_VIDEO_SECONDS = 180;
+const MAX_VIDEOS_PER_LISTING = 3;
+
+@Injectable()
+export class ListingsService {
+  private readonly logger = new Logger(ListingsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cloudinary: CloudinaryService,
+  ) {}
+
+  /**
+   * POST /listings — vendor-only. Resolves the caller's primary store and
+   * always creates the listing as DRAFT (media uploads need the listing id
+   * for their Cloudinary folder, so publish happens via PATCH afterwards).
+   */
+  async create(userId: string, dto: CreateListingDto) {
+    const store = await this.findVendorStore(userId);
+    const category = await this.assertValidCategory(dto.categoryId, dto.type);
+    this.assertConditionAllowed(dto.type, dto.condition ?? null);
+    this.assertServicePricingTypeAllowed(dto.type, dto.servicePricingType ?? null);
+
+    const slug = await this.generateSlug(dto.title);
+
+    const data: Prisma.ListingCreateInput = {
+      store: { connect: { id: store.id } },
+      category: { connect: { id: category.id } },
+      title: dto.title,
+      slug,
+      type: dto.type,
+      description: dto.description ?? null,
+      condition: dto.type === ListingType.PRODUCT ? (dto.condition ?? null) : null,
+      price: dto.price ?? null,
+      currency: dto.currency ?? 'NGN',
+      negotiable: dto.negotiable ?? false,
+      servicePricingType: dto.type === ListingType.SERVICE ? (dto.servicePricingType ?? null) : null,
+      discoveryRadiusKm: dto.discoveryRadiusKm ?? null,
+      status: ListingStatus.DRAFT,
+    };
+    if (dto.location) {
+      data.location = { create: this.locationData(dto.location) };
+    }
+
+    const listing = await this.prisma.listing.create({
+      data,
+      select: LISTING_SELECT,
+    });
+    return listing;
+  }
+
+  /**
+   * GET /vendors/me/listings — every listing owned by the caller's
+   * primary store, in all statuses (drafts included), newest first.
+   */
+  async findByVendor(userId: string) {
+    const store = await this.findVendorStore(userId);
+    return this.prisma.listing.findMany({
+      where: { storeId: store.id },
+      orderBy: { createdAt: 'desc' },
+      select: VENDOR_LISTING_SELECT,
+    });
+  }
+
+  /**
+   * GET /listings/feed — public, anonymous-safe. Newest-first Window Shop
+   * feed over the shared discovery eligibility rules (PUBLISHED + has
+   * video + optional geo window). Cursor-paginated on (createdAt, id) so
+   * concurrent inserts can't produce duplicates or skips across pages.
+   * Emits feed cards only — no vendor contacts or internals.
+   */
+  async feed(query: FeedQueryDto): Promise<CursorPage<FeedCard>> {
+    return this.runDiscoveryQuery(query);
+  }
+
+  /**
+   * GET /listings/search — public keyword search over the same discovery
+   * surface as the feed. `q` is matched case-insensitively (MySQL default
+   * collation) against title, description and store name; all other feed
+   * filters compose normally.
+   */
+  async search(query: SearchQueryDto): Promise<CursorPage<FeedCard>> {
+    const q = query.q?.trim();
+    return this.runDiscoveryQuery(
+      query,
+      q
+        ? [
+            {
+              OR: [
+                { title: { contains: q } },
+                { description: { contains: q } },
+                { store: { name: { contains: q } } },
+              ],
+            },
+          ]
+        : [],
+    );
+  }
+
+  /**
+   * GET /stores/:slug/listings — the same eligible public listing
+   * projection, scoped to one store. Called by StoresService which owns
+   * the store-visibility check.
+   */
+  async storeFeed(
+    storeId: string,
+    query: FeedQueryDto,
+  ): Promise<CursorPage<FeedCard>> {
+    return this.runDiscoveryQuery(query, [{ storeId }]);
+  }
+
+  /**
+   * Shared discovery core — feed and keyword search differ only in the
+   * extra predicates layered onto eligibility + geo + cursor.
+   */
+  private async runDiscoveryQuery(
+    query: FeedQueryDto,
+    extraWhere: Prisma.ListingWhereInput[] = [],
+  ): Promise<CursorPage<FeedCard>> {
+    const limit = query.limit ?? DEFAULT_FEED_LIMIT;
+
+    // Geo intent is all-or-nothing: lat, lng and radiusKm only make
+    // sense together (coordinates without a radius, or vice versa, is
+    // ambiguous — reject rather than guess).
+    const geoParams = [query.lat, query.lng, query.radiusKm];
+    const geoGiven = geoParams.filter((p) => p !== undefined);
+    let geo: GeoFilter | undefined;
+    if (geoGiven.length > 0 && geoGiven.length < 3) {
+      throw new BadRequestException(
+        'lat, lng and radiusKm must be supplied together',
+      );
+    }
+    if (geoGiven.length === 3) {
+      geo = {
+        latitude: query.lat!,
+        longitude: query.lng!,
+        radiusKm: query.radiusKm!,
+      };
+    }
+
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    if (query.cursor && !cursor) {
+      throw new BadRequestException('Invalid feed cursor');
+    }
+
+    // A categoryId filter may target any tree level (main, subcategory
+    // or leaf) — match listings attached to the node or its descendants.
+    const categoryIds = query.categoryId
+      ? await this.categorySubtreeIds(query.categoryId)
+      : null;
+
+    const where: Prisma.ListingWhereInput = {
+      AND: [
+        discoveryWhere(geo),
+        ...(categoryIds ? [{ categoryId: { in: categoryIds } }] : []),
+        ...(query.type ? [{ type: query.type }] : []),
+        ...(cursor ? [cursorWhere(cursor)] : []),
+        ...extraWhere,
+      ],
+    };
+
+    const rows = await this.prisma.listing.findMany({
+      where,
+      // Composite ordering matches cursorWhere's (createdAt, id) boundary.
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      // Over-fetch one row to detect the next page.
+      take: limit + 1,
+      select: FEED_CARD_SELECT,
+    });
+
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+
+    // The cursor anchors on the last fetched row — even when the radius
+    // gate filters it out, it's consumed and the next page must continue
+    // past it, or filtered rows would re-surface or stall pagination.
+    const last = page[page.length - 1];
+    const nextCursor =
+      hasMore && last
+        ? encodeCursor({ createdAt: last.createdAt, id: last.id })
+        : null;
+
+    const items = page
+      .map((row) => toFeedCard(row, geo))
+      .filter((card): card is FeedCard => card !== null);
+
+    return { items, nextCursor };
+  }
+
+
+  /**
+   * GET /listings/:slug — public. Only PUBLISHED listings are visible;
+   * drafts and archived rows return 404 so unpublished content stays private.
+   */
+  async findBySlug(slug: string) {
+    const listing = await this.prisma.listing.findUnique({
+      where: { slug },
+      select: LISTING_SELECT,
+    });
+    if (!listing || listing.status !== ListingStatus.PUBLISHED) {
+      throw new NotFoundException('Listing not found');
+    }
+    return listing;
+  }
+
+  /**
+   * PATCH /listings/:id — owner-only (404 for non-owners so existence
+   * isn't leaked). `status: PUBLISHED` triggers full publish validation.
+   */
+  async update(userId: string, listingId: string, dto: UpdateListingDto) {
+    const current = await this.findOwnedListing(userId, listingId);
+
+    const nextType = dto.type ?? current.type;
+    const nextCondition =
+      dto.condition !== undefined ? dto.condition : current.condition;
+    const nextServicePricingType =
+      dto.servicePricingType !== undefined
+        ? dto.servicePricingType
+        : current.servicePricingType;
+
+    const data: Prisma.ListingUpdateInput = {};
+
+    if (dto.title !== undefined && dto.title !== current.title) {
+      data.title = dto.title;
+      // Titles may collide — regenerate a unique slug to match the new title
+      data.slug = await this.generateSlug(dto.title);
+    }
+    if (dto.description !== undefined) data.description = dto.description;
+    if (dto.price !== undefined) data.price = dto.price;
+    if (dto.currency !== undefined) data.currency = dto.currency ?? 'NGN';
+    if (dto.negotiable !== undefined) data.negotiable = dto.negotiable;
+    if (dto.type !== undefined) data.type = dto.type;
+
+    if (dto.condition !== undefined || dto.type !== undefined) {
+      this.assertConditionAllowed(nextType, nextCondition);
+      data.condition =
+        nextType === ListingType.PRODUCT ? nextCondition : null;
+    }
+
+    if (dto.servicePricingType !== undefined || dto.type !== undefined) {
+      this.assertServicePricingTypeAllowed(nextType, nextServicePricingType);
+      data.servicePricingType =
+        nextType === ListingType.SERVICE ? nextServicePricingType : null;
+    }
+
+    if (dto.categoryId !== undefined) {
+      await this.assertValidCategory(dto.categoryId, nextType);
+      data.category = { connect: { id: dto.categoryId } };
+    }
+
+    if (dto.discoveryRadiusKm !== undefined) {
+      data.discoveryRadiusKm = dto.discoveryRadiusKm;
+    }
+
+    let orphanLocationId: string | null = null;
+    if (dto.location !== undefined) {
+      if (dto.location === null) {
+        data.location = { disconnect: true };
+        orphanLocationId = current.locationId;
+      } else if (current.locationId) {
+        data.location = { update: this.locationData(dto.location) };
+      } else {
+        data.location = { create: this.locationData(dto.location) };
+      }
+    }
+
+    if (dto.status !== undefined && dto.status !== current.status) {
+      if (dto.status === ListingStatus.PUBLISHED) {
+        // A location object in this same request satisfies the location gate
+        // even when the row has no locationId yet (the create happens below).
+        // The UI always captures coordinates, so they are publish-required.
+        const locationCoords =
+          dto.location === null
+            ? null
+            : dto.location != null
+              ? {
+                  latitude: dto.location.latitude ?? null,
+                  longitude: dto.location.longitude ?? null,
+                }
+              : current.location;
+        const description =
+          dto.description !== undefined ? dto.description : current.description;
+        await this.assertPublishable({
+          id: current.id,
+          type: nextType,
+          description,
+          condition: nextType === ListingType.PRODUCT ? nextCondition : null,
+          servicePricingType:
+            nextType === ListingType.SERVICE ? nextServicePricingType : null,
+          categoryId:
+            dto.categoryId !== undefined ? dto.categoryId : current.categoryId,
+          locationCoords,
+        });
+      }
+      data.status = dto.status;
+    }
+
+    // videoOrder must reference every video on this listing exactly once —
+    // anything else is ambiguous about the ids it doesn't mention.
+    let videoIds: string[] | null = null;
+    if (dto.videoOrder !== undefined) {
+      const existing = await this.prisma.video.findMany({
+        where: { listingId: current.id },
+        select: { id: true },
+      });
+      videoIds = existing.map((v) => v.id);
+      const provided = new Set(dto.videoOrder);
+      if (
+        provided.size !== dto.videoOrder.length ||
+        provided.size !== videoIds.length ||
+        !dto.videoOrder.every((id) => videoIds!.includes(id))
+      ) {
+        throw new BadRequestException(
+          'videoOrder must contain each of the listing video ids exactly once',
+        );
+      }
+    }
+
+    if (Object.keys(data).length === 0 && dto.videoOrder === undefined) {
+      throw new BadRequestException('No updatable fields provided');
+    }
+
+    let listing;
+    try {
+      const tx: Prisma.PrismaPromise<unknown>[] = [];
+      if (dto.videoOrder !== undefined) {
+        dto.videoOrder.forEach((id, index) => {
+          tx.push(
+            this.prisma.video.update({
+              where: { id },
+              data: { sortOrder: index },
+            }),
+          );
+        });
+      }
+      tx.push(
+        this.prisma.listing.update({
+          where: { id: current.id },
+          data,
+          select: LISTING_SELECT,
+        }),
+      );
+      const results = await this.prisma.$transaction(tx);
+      listing = results[results.length - 1];
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new BadRequestException('A listing with this slug already exists');
+      }
+      throw error;
+    }
+
+    if (orphanLocationId) {
+      await this.prisma.location
+        .delete({ where: { id: orphanLocationId } })
+        .catch(() => undefined);
+    }
+
+    return listing;
+  }
+
+  /** DELETE /listings/:id — soft delete: sets status to ARCHIVED. */
+  async archive(userId: string, listingId: string) {
+    const current = await this.findOwnedListing(userId, listingId);
+    if (current.status === ListingStatus.ARCHIVED) {
+      return this.prisma.listing.findUniqueOrThrow({
+        where: { id: current.id },
+        select: LISTING_SELECT,
+      });
+    }
+    return this.prisma.listing.update({
+      where: { id: current.id },
+      data: { status: ListingStatus.ARCHIVED },
+      select: LISTING_SELECT,
+    });
+  }
+
+  /**
+   * POST /listings/:id/videos — upload a video to
+   * loop-neara/listings/{listingId} and record url + publicId.
+   */
+  async addVideo(userId: string, listingId: string, file: Express.Multer.File) {
+    const listing = await this.findOwnedListing(userId, listingId);
+
+    // Enforce the 3-video cap BEFORE paying for the Cloudinary upload.
+    const count = await this.prisma.video.count({
+      where: { listingId: listing.id },
+    });
+    if (count >= MAX_VIDEOS_PER_LISTING) {
+      throw new BadRequestException(
+        `A listing can have at most ${MAX_VIDEOS_PER_LISTING} videos`,
+      );
+    }
+
+    const uploaded = await this.cloudinary.uploadVideo(
+      file.buffer,
+      `${CloudinaryFolder.Listings}/${listing.id}`,
+    );
+
+    const durationSeconds =
+      typeof uploaded.duration === 'number'
+        ? Math.round(uploaded.duration)
+        : null;
+
+    // Enforce the 30s–3min window server-side (Cloudinary returns duration).
+    if (durationSeconds != null) {
+      if (durationSeconds < MIN_VIDEO_SECONDS) {
+        await this.deleteAssetQuietly(uploaded.public_id, 'video');
+        throw new BadRequestException(
+          `Video must be at least ${MIN_VIDEO_SECONDS} seconds.`,
+        );
+      }
+      if (durationSeconds > MAX_VIDEO_SECONDS) {
+        await this.deleteAssetQuietly(uploaded.public_id, 'video');
+        throw new BadRequestException(
+          `Video must be ${MAX_VIDEO_SECONDS / 60} minutes or less.`,
+        );
+      }
+    }
+
+    try {
+      return await this.prisma.video.create({
+        data: {
+          listingId: listing.id,
+          url: uploaded.secure_url,
+          publicId: uploaded.public_id,
+          thumbnailUrl: this.videoThumbnail(uploaded.secure_url),
+          durationSeconds,
+          sortOrder: count,
+        },
+        select: VIDEO_SELECT,
+      });
+    } catch (error) {
+      await this.deleteAssetQuietly(uploaded.public_id, 'video');
+      throw error;
+    }
+  }
+
+  /**
+   * POST /listings/:id/images — optional photo upload into the same
+   * per-listing Cloudinary folder.
+   */
+  async addImage(
+    userId: string,
+    listingId: string,
+    file: Express.Multer.File,
+    altText?: string,
+  ) {
+    const listing = await this.findOwnedListing(userId, listingId);
+
+    const uploaded = await this.cloudinary.uploadImage(
+      file.buffer,
+      `${CloudinaryFolder.Listings}/${listing.id}`,
+    );
+
+    const count = await this.prisma.image.count({
+      where: { listingId: listing.id },
+    });
+
+    try {
+      return await this.prisma.image.create({
+        data: {
+          listingId: listing.id,
+          url: uploaded.secure_url,
+          publicId: uploaded.public_id,
+          altText: altText ?? null,
+          sortOrder: count,
+        },
+        select: IMAGE_SELECT,
+      });
+    } catch (error) {
+      await this.deleteAssetQuietly(uploaded.public_id, 'image');
+      throw error;
+    }
+  }
+
+  /**
+   * DELETE /listings/:id/media/:mediaId — removes the row and the
+   * Cloudinary asset. Refuses to remove the last video of a PUBLISHED
+   * listing (it must be unpublished or archived first).
+   */
+  async deleteMedia(userId: string, listingId: string, mediaId: string) {
+    const listing = await this.findOwnedListing(userId, listingId);
+
+    const video = await this.prisma.video.findFirst({
+      where: { id: mediaId, listingId: listing.id },
+      select: { id: true, publicId: true },
+    });
+    if (video) {
+      if (
+        listing.status === ListingStatus.PUBLISHED &&
+        (await this.prisma.video.count({ where: { listingId: listing.id } })) <= 1
+      ) {
+        throw new BadRequestException(
+          'Cannot remove the last video of a published listing',
+        );
+      }
+      await this.cloudinary.deleteMedia(video.publicId, 'video');
+      await this.prisma.video.delete({ where: { id: video.id } });
+      return { removed: { kind: 'video', id: video.id } };
+    }
+
+    const image = await this.prisma.image.findFirst({
+      where: { id: mediaId, listingId: listing.id },
+      select: { id: true, publicId: true },
+    });
+    if (image) {
+      await this.cloudinary.deleteMedia(image.publicId, 'image');
+      await this.prisma.image.delete({ where: { id: image.id } });
+      return { removed: { kind: 'image', id: image.id } };
+    }
+
+    throw new NotFoundException('Media not found on this listing');
+  }
+
+  // ---------- helpers ----------
+
+  /**
+   * Full publish gate: 1–3 videos (30s–3min each), a location with
+   * coordinates, a non-empty description, a valid category, condition for
+   * products, and servicePricingType for services.
+   * Called on every →PUBLISHED transition.
+   */
+  private async assertPublishable(current: {
+    id: string;
+    type: ListingType;
+    /** Post-update description — must be non-empty to publish. */
+    description: string | null;
+    condition: unknown;
+    servicePricingType: unknown;
+    categoryId: string;
+    /** Post-update location coordinates — both required to publish. */
+    locationCoords: { latitude: unknown; longitude: unknown } | null;
+  }) {
+    const videos = await this.prisma.video.findMany({
+      where: { listingId: current.id },
+      select: { durationSeconds: true },
+    });
+    if (videos.length === 0) {
+      throw new BadRequestException(
+        'A listing must have at least one video before it can be published',
+      );
+    }
+    if (videos.length > MAX_VIDEOS_PER_LISTING) {
+      throw new BadRequestException(
+        `A listing can have at most ${MAX_VIDEOS_PER_LISTING} videos`,
+      );
+    }
+    // Enforce the 30s–3min window server-side (Cloudinary provides duration)
+    for (const v of videos) {
+      if (v.durationSeconds == null) continue;
+      if (v.durationSeconds < MIN_VIDEO_SECONDS) {
+        throw new BadRequestException(
+          `Each video must be at least ${MIN_VIDEO_SECONDS} seconds.`,
+        );
+      }
+      if (v.durationSeconds > MAX_VIDEO_SECONDS) {
+        throw new BadRequestException(
+          `Each video must be ${MAX_VIDEO_SECONDS / 60} minutes or less.`,
+        );
+      }
+    }
+    if (
+      !current.locationCoords ||
+      current.locationCoords.latitude == null ||
+      current.locationCoords.longitude == null
+    ) {
+      throw new BadRequestException(
+        'A listing must have a location with coordinates before it can be published',
+      );
+    }
+    if (
+      typeof current.description !== 'string' ||
+      current.description.trim() === ''
+    ) {
+      throw new BadRequestException(
+        'A listing must have a description before it can be published',
+      );
+    }
+    await this.assertValidCategory(current.categoryId, current.type);
+    this.assertConditionRequired(current.type, current.condition);
+    this.assertServicePricingTypeRequired(current.type, current.servicePricingType);
+  }
+
+  /**
+   * Resolves a category id to itself plus descendant ids — children and
+   * grandchildren cover the 3-level tree (main → subcategory → leaf).
+   * Used so feed/search filters on a branch match leaf listings too.
+   */
+  private async categorySubtreeIds(categoryId: string): Promise<string[]> {
+    const node = await this.prisma.category.findUnique({
+      where: { id: categoryId },
+      select: {
+        children: {
+          select: { id: true, children: { select: { id: true } } },
+        },
+      },
+    });
+    if (!node) return [categoryId];
+    return [
+      categoryId,
+      ...node.children.flatMap((c) => [
+        c.id,
+        ...c.children.map((g) => g.id),
+      ]),
+    ];
+  }
+
+  /** Category must exist and its type must match the listing type. */
+  private async assertValidCategory(categoryId: string, type: ListingType) {
+    const category = await this.prisma.category.findUnique({
+      where: { id: categoryId },
+      select: { id: true, type: true },
+    });
+    if (!category) {
+      throw new BadRequestException(
+        'categoryId does not match an existing category',
+      );
+    }
+    if (category.type !== type) {
+      throw new BadRequestException(
+        `Category type ${category.type} does not match listing type ${type}`,
+      );
+    }
+    return category;
+  }
+
+  /** Services must not carry a product condition. */
+  private assertConditionAllowed(type: ListingType, condition: unknown) {
+    if (type === ListingType.SERVICE && condition != null) {
+      throw new BadRequestException(
+        'condition is only valid for PRODUCT listings',
+      );
+    }
+  }
+
+  /** Products need a condition to publish; services must not have one. */
+  private assertConditionRequired(type: ListingType, condition: unknown) {
+    if (type === ListingType.PRODUCT && condition == null) {
+      throw new BadRequestException(
+        'PRODUCT listings must have a condition to be published',
+      );
+    }
+    this.assertConditionAllowed(type, condition);
+  }
+
+  /** Products must not carry a servicePricingType. */
+  private assertServicePricingTypeAllowed(
+    type: ListingType,
+    servicePricingType: unknown,
+  ) {
+    if (type === ListingType.PRODUCT && servicePricingType != null) {
+      throw new BadRequestException(
+        'servicePricingType is only valid for SERVICE listings',
+      );
+    }
+  }
+
+  /** Services need a servicePricingType to publish; products must not have one. */
+  private assertServicePricingTypeRequired(
+    type: ListingType,
+    servicePricingType: unknown,
+  ) {
+    if (type === ListingType.SERVICE && servicePricingType == null) {
+      throw new BadRequestException(
+        'SERVICE listings must have a servicePricingType to be published',
+      );
+    }
+    if (
+      servicePricingType != null &&
+      servicePricingType !== ServicePricingType.FIXED &&
+      servicePricingType !== ServicePricingType.STARTING_FROM
+    ) {
+      throw new BadRequestException(
+        'servicePricingType must be FIXED or STARTING_FROM',
+      );
+    }
+    this.assertServicePricingTypeAllowed(type, servicePricingType);
+  }
+
+  /** Resolve the caller's vendor + primary store, or 404 for non-vendors. */
+  private async findVendorStore(userId: string) {
+    const vendor = await this.prisma.vendor.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    if (!vendor) {
+      throw new NotFoundException(
+        'No vendor account — complete vendor onboarding first',
+      );
+    }
+    const store = await this.prisma.store.findFirst({
+      where: { vendorId: vendor.id },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    if (!store) {
+      throw new NotFoundException('Vendor has no store');
+    }
+    return store;
+  }
+
+  /**
+   * Resolve a listing owned by the caller's store. Returns 404 whether the
+   * listing doesn't exist or belongs to another vendor — ownership and
+   * existence are intentionally indistinguishable to non-owners.
+   */
+  private async findOwnedListing(userId: string, listingId: string) {
+    const store = await this.findVendorStore(userId);
+    const listing = await this.prisma.listing.findFirst({
+      where: { id: listingId, storeId: store.id },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        type: true,
+        condition: true,
+        servicePricingType: true,
+        status: true,
+        categoryId: true,
+        locationId: true,
+        location: { select: { latitude: true, longitude: true } },
+      },
+    });
+    if (!listing) {
+      throw new NotFoundException('Listing not found');
+    }
+    return listing;
+  }
+
+  /**
+   * Unique slug from the title. The first candidate is the clean slug;
+   * collisions get a numeric suffix (listing titles are highly duplicable).
+   * The DB @unique constraint is the final guard against races.
+   */
+  private async generateSlug(title: string): Promise<string> {
+    const base = this.slugify(title);
+    for (let i = 0; i < SLUG_ATTEMPTS; i++) {
+      const candidate = i === 0 ? base : `${base}-${i + 1}`;
+      const taken = await this.prisma.listing.findUnique({
+        where: { slug: candidate },
+        select: { id: true },
+      });
+      if (!taken) return candidate;
+    }
+    throw new BadRequestException('Could not generate a unique listing slug');
+  }
+
+  private slugify(title: string): string {
+    const base = title
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '') // strip diacritics
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80);
+    return base || 'listing';
+  }
+
+  /** Cloudinary serves a poster frame when the video extension is .jpg. */
+  private videoThumbnail(videoUrl: string): string | null {
+    return videoUrl.match(/\.[a-zA-Z0-9]+$/)
+      ? videoUrl.replace(/\.[a-zA-Z0-9]+$/, '.jpg')
+      : null;
+  }
+
+  private locationData(dto: ListingLocationDto): Prisma.LocationCreateInput {
+    return {
+      addressLine: dto.addressLine ?? null,
+      city: dto.city ?? null,
+      state: dto.state ?? null,
+      country: dto.country ?? null,
+      postalCode: dto.postalCode ?? null,
+      latitude: dto.latitude ?? null,
+      longitude: dto.longitude ?? null,
+    };
+  }
+
+  /** Best-effort Cloudinary cleanup — never fails the request. */
+  private async deleteAssetQuietly(
+    publicId: string,
+    resourceType: 'image' | 'video',
+  ): Promise<void> {
+    try {
+      await this.cloudinary.deleteMedia(publicId, resourceType);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to delete Cloudinary asset ${publicId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+}

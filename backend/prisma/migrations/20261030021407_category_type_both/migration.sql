@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `Category` MODIFY `type` ENUM('PRODUCT', 'SERVICE', 'BOTH') NOT NULL DEFAULT 'PRODUCT';

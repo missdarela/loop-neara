@@ -1,0 +1,74 @@
+import { ListingCondition, ListingType, ServicePricingType } from '@prisma/client';
+
+/**
+ * Shopper-supplied geographic filter for discovery queries.
+ * `radiusKm` is the SHOPPER's search radius — it is always combined with
+ * the seller-declared `discoveryRadiusKm` via MIN(); the two radius
+ * concepts are intentionally never merged.
+ */
+export interface GeoFilter {
+  latitude: number;
+  longitude: number;
+  /** Shopper search radius in km. */
+  radiusKm: number;
+}
+
+/** Public store identity on a feed card — never contact fields. */
+export interface FeedCardStore {
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+}
+
+export interface FeedCardCategory {
+  name: string;
+  slug: string;
+}
+
+export interface FeedCardLocation {
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+/** Primary video (sortOrder = 0) summary for card surfaces. */
+export interface FeedCardVideo {
+  url: string;
+  thumbnailUrl: string | null;
+  durationSeconds: number | null;
+}
+
+/**
+ * Public discovery card — the ONLY shape the Window Shop feed and search
+ * may emit. Deliberately excludes vendor internals: no contactEmail,
+ * contactPhone, vendor id, user linkage, or Cloudinary publicIds.
+ */
+export interface FeedCard {
+  id: string;
+  slug: string;
+  title: string;
+  type: ListingType;
+  price: string | null;
+  currency: string;
+  negotiable: boolean;
+  /** PRODUCT listings only — null for SERVICE. */
+  condition: ListingCondition | null;
+  /** SERVICE listings only — null for PRODUCT. */
+  servicePricingType: ServicePricingType | null;
+  store: FeedCardStore;
+  category: FeedCardCategory;
+  location: FeedCardLocation | null;
+  video: FeedCardVideo;
+  publishedAt: Date;
+  /**
+   * Shopper→listing distance in km. Only populated when the request
+   * supplied coordinates (GeoFilter); undefined otherwise.
+   */
+  distanceKm?: number;
+}
+
+/** Shared collection envelope: `{ items, nextCursor }` for all public reads. */
+export interface CursorPage<T> {
+  items: T[];
+  nextCursor: string | null;
+}

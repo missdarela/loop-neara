@@ -1,0 +1,173 @@
+/**
+ * Listings API client.
+ *
+ * Handles draft creation and updates. Media upload lives in listing-media.ts.
+ */
+
+import { apiRequest } from "./api";
+import { getStoredToken } from "./token-storage";
+
+export interface ListingDraft {
+  id: string;
+  title: string;
+  slug: string;
+  type: "PRODUCT" | "SERVICE";
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  categoryId?: string;
+  videos?: Array<{
+    id: string;
+    url: string;
+    thumbnailUrl?: string;
+    durationSeconds?: number;
+  }>;
+}
+
+/** Location payload — mirrors backend ListingLocationDto. */
+export interface ListingLocationPayload {
+  addressLine?: string | null;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+  postalCode?: string | null;
+  latitude?: number;
+  longitude?: number;
+}
+
+/** Payload for PATCH /api/listings/:id — every field optional. */
+export interface UpdateListingPayload {
+  title?: string;
+  description?: string | null;
+  type?: "PRODUCT" | "SERVICE";
+  price?: number | null;
+  currency?: string | null;
+  condition?: "NEW" | "USED" | null;
+  negotiable?: boolean;
+  servicePricingType?: "FIXED" | "STARTING_FROM" | null;
+  categoryId?: string;
+  location?: ListingLocationPayload | null;
+  discoveryRadiusKm?: number | null;
+  /** Ids of every video on the listing in display order — first = primary. */
+  videoOrder?: string[];
+  status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+}
+
+interface CreateDraftPayload {
+  title: string;
+  type: "PRODUCT" | "SERVICE";
+  categoryId: string;
+  description?: string;
+}
+
+interface ListingResponse {
+  listing: ListingDraft;
+}
+
+/** Public listing shape — mirrors the backend's LISTING_SELECT. */
+export interface PublicListing {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  type: "PRODUCT" | "SERVICE";
+  condition: "NEW" | "USED" | null;
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  /** Prisma Decimal — arrives as a string in JSON. */
+  price: string | number | null;
+  currency: string;
+  negotiable: boolean;
+  servicePricingType: "FIXED" | "STARTING_FROM" | null;
+  discoveryRadiusKm: number | null;
+  createdAt: string;
+  updatedAt: string;
+  store: { id: string; name: string; slug: string; logoUrl: string | null };
+  category: { id: string; name: string; slug: string; type: string };
+  location: {
+    id: string;
+    addressLine: string | null;
+    city: string | null;
+    state: string | null;
+    country: string | null;
+    postalCode: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  } | null;
+  videos: Array<{
+    id: string;
+    url: string;
+    thumbnailUrl: string | null;
+    durationSeconds: number | null;
+  }>;
+  images: Array<{ id: string; url: string; altText: string | null }>;
+}
+
+interface PublicListingResponse {
+  listing: PublicListing;
+}
+
+/**
+ * Fetches a PUBLISHED listing by slug (GET /listings/:slug).
+ * Public endpoint — no token. Returns null on 404/error.
+ */
+export async function getListingBySlug(
+  slug: string,
+): Promise<PublicListing | null> {
+  try {
+    const { listing } = await apiRequest<PublicListingResponse>(
+      `/listings/${encodeURIComponent(slug)}`,
+    );
+    return listing;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Creates a draft listing. Required before uploading media.
+ * The listing starts in DRAFT status and can be published later.
+ */
+export async function createListingDraft(
+  payload: CreateDraftPayload,
+): Promise<ListingDraft> {
+  const token = getStoredToken();
+  const { listing } = await apiRequest<ListingResponse>("/listings", {
+    method: "POST",
+    body: payload,
+    token,
+  });
+  return listing;
+}
+
+/**
+ * Updates a draft listing (PATCH /api/listings/:id).
+ * Passing `status: "PUBLISHED"` runs the backend's full publish gate
+ * (1–3 videos 30s–3min, location with coordinates, description,
+ * category/type match, condition/pricing rules).
+ */
+export async function updateListing(
+  id: string,
+  payload: UpdateListingPayload,
+): Promise<ListingDraft> {
+  const token = getStoredToken();
+  const { listing } = await apiRequest<ListingResponse>(`/listings/${id}`, {
+    method: "PATCH",
+    body: payload,
+    token,
+  });
+  return listing;
+}
+
+/**
+ * Fetches a listing by ID (for refreshing after upload).
+ */
+export async function getListingById(id: string): Promise<ListingDraft | null> {
+  const token = getStoredToken();
+  try {
+    const { listing } = await apiRequest<ListingResponse>(`/listings/${id}`, {
+      method: "GET",
+      token,
+    });
+    return listing;
+  } catch {
+    return null;
+  }
+}

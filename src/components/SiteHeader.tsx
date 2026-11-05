@@ -1,0 +1,57 @@
+"use client";
+
+/**
+ * Minimal site header that reflects auth state:
+ * logged-out visitors see Log in / Sign up, logged-in users see their
+ * email, an Account link, and a Log out action.
+ */
+
+import Link from "next/link";
+import { MagnifyingGlass } from "@phosphor-icons/react";
+import { useAuth } from "./auth/AuthContext";
+import { SiteMenu } from "./SiteMenu";
+import { ThemeToggle } from "./theme/ThemeToggle";
+
+export function SiteHeader() {
+  const { status } = useAuth();
+
+  return (
+    <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+      <Link
+        href="/"
+        className="shrink-0 whitespace-nowrap text-sm font-semibold uppercase tracking-[0.2em] text-foreground sm:tracking-[0.3em]"
+      >
+        Loop Neara
+      </Link>
+      <nav className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2">
+        {/* Order: search → appearance → more. */}
+        <Link
+          href="/search"
+          aria-label="Search listings"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-surface-muted text-foreground transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <MagnifyingGlass size={18} weight="bold" aria-hidden="true" />
+        </Link>
+        <ThemeToggle />
+        <SiteMenu />
+        {/* Login / Sign-up only shown to unauthenticated visitors. */}
+        {status === "unauthenticated" && (
+          <>
+            <Link
+              href="/login"
+              className="hidden whitespace-nowrap text-foreground hover:text-accent sm:inline"
+            >
+              Log in
+            </Link>
+            <Link
+              href="/register"
+              className="whitespace-nowrap rounded-md bg-accent px-3 py-1.5 font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+            >
+              Sign up
+            </Link>
+          </>
+        )}
+      </nav>
+    </header>
+  );
+}

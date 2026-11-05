@@ -1,0 +1,257 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ListingType {
+  PRODUCT
+  SERVICE
+}
+
+enum ListingCondition {
+  NEW
+  USED
+  LIKE_NEW
+  FAIRLY_USED
+  REFURBISHED
+}
+
+enum ServicePricingType {
+  FIXED
+  STARTING_FROM
+}
+
+enum ListingStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum VendorStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum CategoryType {
+  PRODUCT
+  SERVICE
+  // Branch node — hosts both product and service descendants.
+  // Never selectable as a listing's own category (assertValidCategory
+  // rejects it via type mismatch).
+  BOTH
+}
+
+// What the user signed up to do — steers onboarding only, never
+// restricts access. Seller capability comes from the Vendor record.
+enum PrimaryIntent {
+  SHOPPER
+  SELLER
+}
+
+enum VideoPostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  // Optional — chosen later during profile/vendor setup
+  username     String?  @unique
+  firstName    String
+  lastName     String
+  // SHOPPER | SELLER — picked at signup; flipped to SELLER when the
+  // account gains a Vendor record. Safe default keeps old rows valid.
+  primaryIntent PrimaryIntent @default(SHOPPER)
+  // Nullable to allow OAuth/social-login accounts later
+  passwordHash String?
+  displayName  String?
+  avatarUrl    String?
+  // Cloudinary public_id for the avatar — needed to replace/delete assets
+  avatarPublicId String?
+  bio          String?  @db.VarChar(500)
+  vendor       Vendor?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Vendor {
+  id        String       @id @default(cuid())
+  userId    String       @unique
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Extensible for future verification/suspension workflows; onboarding defaults to ACTIVE
+  status    VendorStatus @default(ACTIVE)
+  stores    Store[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Store {
+  id          String    @id @default(cuid())
+  vendorId    String
+  vendor      Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name        String
+  slug        String    @unique
+  description String?   @db.Text
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  locationId  String?
+  location    Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  // Cloudinary-hosted logo; logoPublicId enables replace/delete of the asset
+  logoUrl       String?
+  logoPublicId  String?
+  contactEmail  String?
+  contactPhone  String?
+  listings    Listing[]
+  videoPosts  VideoPost[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([vendorId])
+  @@index([categoryId])
+  @@index([locationId])
+}
+
+model Category {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  description String?      @db.VarChar(500)
+  // PRODUCT vs SERVICE split; default keeps migration safe on existing rows
+  type        CategoryType @default(PRODUCT)
+  parentId    String?
+  parent      Category?    @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[]   @relation("CategoryHierarchy")
+  stores      Store[]
+  listings    Listing[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([parentId])
+  @@index([type])
+}
+
+model Listing {
+  id          String            @id @default(cuid())
+  storeId     String
+  store       Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  categoryId  String
+  category    Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  locationId  String?
+  location    Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  type        ListingType
+  // Null for services; required in app logic for products
+  condition   ListingCondition?
+  status      ListingStatus     @default(DRAFT)
+  title       String
+  slug        String            @unique
+  description String?           @db.Text
+  // Null for POA / negotiable listings
+  price       Decimal?          @db.Decimal(12, 2)
+  currency    String            @default("NGN") @db.Char(3)
+  // Whether the price is open to negotiation
+  negotiable  Boolean           @default(false)
+  // SERVICE only — how the vendor charges (FIXED or STARTING_FROM)
+  servicePricingType ServicePricingType?
+  // Discovery radius in km — how far from the listing location it should appear in search
+  // null means "Anywhere" (no radius limit)
+  discoveryRadiusKm  Int?
+  videos      Video[]
+  images      Image[]
+  videoPosts  VideoPost[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([storeId])
+  @@index([categoryId])
+  @@index([locationId])
+  @@index([status])
+  @@index([type])
+  // Window Shop / discovery feed — newest-first PUBLISHED listings
+  @@index([status, createdAt])
+}
+
+model Video {
+  id              String   @id @default(cuid())
+  listingId       String
+  listing         Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url             String
+  // Cloudinary public_id — needed to delete the asset
+  publicId        String
+  thumbnailUrl    String?
+  durationSeconds Int?
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([listingId])
+}
+
+model Image {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String
+  // Cloudinary public_id — needed to delete the asset
+  publicId  String
+  altText   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([listingId])
+}
+
+model Location {
+  id          String    @id @default(cuid())
+  addressLine String?
+  city        String?
+  state       String?
+  country     String?
+  postalCode  String?
+  latitude    Decimal?  @db.Decimal(10, 7)
+  longitude   Decimal?  @db.Decimal(10, 7)
+  stores      Store[]
+  listings    Listing[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([latitude, longitude])
+  @@index([city])
+}
+
+/**
+ * General-purpose business video post — separate from product/service
+ * listings. Belongs to a Store; may optionally reference a Listing for
+ * cross-promotion. A post is a single video with an optional caption.
+ *
+ * Lifecycle: DRAFT → (upload video) → PUBLISHED | ARCHIVED.
+ * Only PUBLISHED posts from ACTIVE vendors appear in the public feed
+ * (enforced at query time, not stored here).
+ */
+model VideoPost {
+  id              String          @id @default(cuid())
+  storeId         String
+  store           Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  // Optional soft link to a product/service listing (cross-promotion)
+  listingId       String?
+  listing         Listing?        @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  // Video asset — populated after the upload step
+  videoUrl        String?
+  videoPublicId   String?
+  thumbnailUrl    String?
+  durationSeconds Int?
+  // Instagram-style caption; 2 200 chars matches the platform standard
+  caption         String?         @db.VarChar(2200)
+  status          VideoPostStatus @default(DRAFT)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([storeId])
+  @@index([status, createdAt])
+  @@index([listingId])
+}

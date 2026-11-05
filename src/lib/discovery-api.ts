@@ -1,0 +1,76 @@
+/**
+ * Public discovery API client — anonymous-safe, no token required.
+ * Wraps GET /api/listings/feed (Window Shop) and GET /api/listings/search.
+ */
+
+import { apiRequest } from "./api";
+
+export interface FeedCard {
+  id: string;
+  slug: string;
+  title: string;
+  type: "PRODUCT" | "SERVICE";
+  price: string | null;
+  currency: string;
+  negotiable: boolean;
+  condition: string | null;
+  servicePricingType: string | null;
+  store: { name: string; slug: string; logoUrl: string | null };
+  category: { name: string; slug: string };
+  location: {
+    city: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  } | null;
+  video: { url: string; thumbnailUrl: string | null; durationSeconds: number | null };
+  publishedAt: string;
+  /** Present only when the request supplied geo params. */
+  distanceKm?: number;
+}
+
+export interface FeedPage {
+  items: FeedCard[];
+  nextCursor: string | null;
+}
+
+export interface FeedQuery {
+  cursor?: string;
+  limit?: number;
+  categoryId?: string;
+  type?: "PRODUCT" | "SERVICE";
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+}
+
+function buildQueryString(query: FeedQuery): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== "") {
+      params.set(key, String(value));
+    }
+  }
+  return params.toString();
+}
+
+/** Fetches one Window Shop feed page. Public — no auth token. */
+export async function getFeed(query: FeedQuery = {}): Promise<FeedPage> {
+  const qs = buildQueryString(query);
+  return apiRequest<FeedPage>(`/listings/feed${qs ? `?${qs}` : ""}`);
+}
+
+/**
+ * Keyword search — all feed filters plus `q`. `q` may be omitted to
+ * browse by category/type/geo alone.
+ */
+export interface SearchQuery extends FeedQuery {
+  q?: string;
+}
+
+/** Fetches one search results page. Public — no auth token. */
+export async function searchListings(
+  query: SearchQuery = {},
+): Promise<FeedPage> {
+  const qs = buildQueryString(query);
+  return apiRequest<FeedPage>(`/listings/search${qs ? `?${qs}` : ""}`);
+}

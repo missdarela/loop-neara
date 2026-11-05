@@ -1,0 +1,124 @@
+/**
+ * Listing media upload service.
+ *
+ * Wraps POST /api/listings/:listingId/videos (and the matching delete).
+ * The backend streams the file to Cloudinary — this client never sees or
+ * needs any Cloudinary credential.
+ *
+ * NOTE for the wizard: the draft listing row is POSTed lazily on the
+ * first video upload (Screen 3) — the upload needs a real listing id
+ * for its Cloudinary folder. Publish happens later via PATCH on Screen 7.
+ */
+
+import { API_URL, ApiError } from "./api";
+import { getStoredToken } from "./token-storage";
+
+export interface UploadedVideo {
+  id: string;
+  url: string;
+  thumbnailUrl?: string;
+  durationSeconds?: number;
+}
+
+interface VideoResponse {
+  video?: UploadedVideo;
+  listing?: { videos?: UploadedVideo[] };
+}
+
+/**
+ * Uploads a video file for an existing listing as multipart/form-data
+ * (field name "video"). Uses XHR rather than fetch() because fetch()
+ * can't report upload progress — the wizard shows a live percentage.
+ */
+export function uploadListingVideo(
+  listingId: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<UploadedVideo> {
+  const token = getStoredToken();
+  const form = new FormData();
+  form.append("video", file, file.name);
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}/listings/${listingId}/videos`);
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) {
+        // Cap at 95 — bytes reaching NestJS ≠ Cloudinary done.
+        // The remaining 5% closes once the full server response lands below.
+        onProgress(Math.round((e.loaded / e.total) * 95));
+      }
+    };
+
+    xhr.onload = () => {
+      let body: unknown = null;
+      try {
+        body = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        // Non-JSON response — handled via status code below.
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const data = body as VideoResponse | null;
+        const video = data?.video ?? data?.listing?.videos?.at(-1);
+        if (!video) {
+          reject(
+            new ApiError(500, "Upload succeeded but no video was returned."),
+          );
+          return;
+        }
+        onProgress?.(100);
+        resolve(video);
+        return;
+      }
+
+      const errBody = body as { message?: string | string[] } | null;
+      const message = Array.isArray(errBody?.message)
+        ? errBody.message.join(". ")
+        : errBody?.message;
+      reject(
+        new ApiError(xhr.status, message ?? `Upload failed (${xhr.status})`),
+      );
+    };
+
+    xhr.onerror = () =>
+      reject(
+        new ApiError(
+          0,
+          "Unable to reach the server. Check your connection and try again.",
+        ),
+      );
+
+    // The progress bar hits 100% when the body reaches the API — the
+    // server then forwards the file to Cloudinary, which can take a
+    // while for large videos. Without a timeout a stalled upstream leg
+    // leaves the overlay spinning at 100% forever.
+    xhr.timeout = 300_000;
+    xhr.ontimeout = () =>
+      reject(
+        new ApiError(
+          0,
+          "The upload timed out. Check your connection and try again.",
+        ),
+      );
+
+    xhr.send(form);
+  });
+}
+
+/** Removes an uploaded listing video (DELETE /api/listings/:id/media/:mediaId). */
+export async function deleteListingMedia(
+  listingId: string,
+  mediaId: string,
+): Promise<void> {
+  const token = getStoredToken();
+  const response = await fetch(`${API_URL}/listings/${listingId}/media/${mediaId}`, {
+    method: "DELETE",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    throw new ApiError(response.status, "Could not remove the video.");
+  }
+}

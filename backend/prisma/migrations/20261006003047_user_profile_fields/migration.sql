@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `User` ADD COLUMN `avatarPublicId` VARCHAR(191) NULL,
+    ADD COLUMN `bio` VARCHAR(500) NULL;

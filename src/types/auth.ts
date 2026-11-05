@@ -1,0 +1,57 @@
+/**
+ * Auth-related types mirroring the NestJS backend contract.
+ * Backend source of truth: backend/src/modules/auth (AuthService.PublicUser,
+ * AuthResponse, JwtStrategy.AuthenticatedUser).
+ */
+
+/**
+ * Signup intent — steers onboarding/navigation only, never restricts
+ * access. Seller capability comes from the Vendor record; SHOPPER is
+ * the default for accounts that never picked one.
+ */
+export type PrimaryIntent = "SHOPPER" | "SELLER";
+
+export interface User {
+  id: string;
+  email: string;
+  username: string | null;
+  firstName: string;
+  lastName: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  primaryIntent: PrimaryIntent;
+  createdAt: string;
+}
+
+/** Response body of POST /api/auth/register and POST /api/auth/login. */
+export interface AuthResponse {
+  user: User;
+  accessToken: string;
+}
+
+/** Response body of GET /api/auth/me. */
+export interface MeResponse {
+  user: User;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  primaryIntent?: PrimaryIntent;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+/** POST /api/auth/google body — the Google Identity Services credential (ID token). */
+export interface GoogleAuthInput {
+  idToken: string;
+  primaryIntent?: PrimaryIntent;
+}
+
+/** Response body of POST /api/auth/google — always an authenticated session. */
+export type GoogleAuthResponse = AuthResponse & { isNewUser: boolean };

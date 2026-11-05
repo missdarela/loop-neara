@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `User` ADD COLUMN `primaryIntent` ENUM('SHOPPER', 'SELLER') NOT NULL DEFAULT 'SHOPPER';
