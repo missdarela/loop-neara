@@ -31,6 +31,7 @@ describe('VideoPostsService', () => {
     videoUrl: null,
     videoPublicId: null,
     durationSeconds: null,
+    store: { status: 'ACTIVE' },
   };
 
   const mockDraftPostWithVideo = {
@@ -81,6 +82,7 @@ describe('VideoPostsService', () => {
     });
     mockPrisma.store.findFirst.mockResolvedValue({ id: STORE_ID });
     mockPrisma.videoPost.findFirst.mockResolvedValue(mockDraftPost);
+    mockPrisma.videoPost.update.mockResolvedValue(mockDraftPostWithVideo);
   });
 
   // ─── create ────────────────────────────────────────────────────────────────

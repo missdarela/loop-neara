@@ -194,6 +194,12 @@ export class VideoPostsService {
 
     await this.assertVendorActive(userId);
 
+    if (post.store.status !== 'ACTIVE') {
+      throw new BadRequestException(
+        'This store is deactivated — reactivate it to publish',
+      );
+    }
+
     return this.prisma.videoPost.update({
       where: { id: post.id },
       data: { status: VideoPostStatus.PUBLISHED },
@@ -287,6 +293,7 @@ export class VideoPostsService {
         videoUrl: true,
         videoPublicId: true,
         durationSeconds: true,
+        store: { select: { status: true } },
       },
     });
     if (!post) {

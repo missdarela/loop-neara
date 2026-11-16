@@ -1,6 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
-import { ListingType, ServicePricingType } from '@prisma/client';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  ListingStatus,
+  ListingType,
+  ServicePricingType,
+  VendorStatus,
+} from '@prisma/client';
 import { ListingsService } from './listings.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
@@ -17,8 +22,15 @@ describe('ListingsService', () => {
     vendor: { findUnique: jest.fn() },
     store: { findFirst: jest.fn() },
     category: { findUnique: jest.fn() },
-    listing: { create: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn() },
-    video: { findMany: jest.fn() },
+    listing: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+    location: { delete: jest.fn() },
+    video: { findMany: jest.fn(), update: jest.fn() },
+    $transaction: jest.fn(),
   };
 
   const mockCloudinaryService = {
@@ -329,6 +341,106 @@ describe('ListingsService', () => {
       expect(() =>
         assertServicePricingTypeRequired(ListingType.SERVICE, 'INVALID_TYPE'),
       ).toThrow('servicePricingType must be FIXED or STARTING_FROM');
+    });
+  });
+
+  describe('update — vendor status publish guard', () => {
+    const publishableListing = {
+      id: 'listing-1',
+      title: 'T',
+      description: 'Valid description',
+      type: ListingType.PRODUCT,
+      condition: 'NEW',
+      servicePricingType: null,
+      status: ListingStatus.DRAFT,
+      categoryId: mockCategoryId,
+      locationId: 'loc-1',
+      location: { latitude: 6.5, longitude: 3.37 },
+      store: { status: 'ACTIVE' },
+    };
+
+    beforeEach(() => {
+      mockPrismaService.listing.findFirst.mockResolvedValue(publishableListing);
+      mockPrismaService.category.findUnique.mockResolvedValue({
+        id: mockCategoryId,
+        type: 'PRODUCT',
+      });
+      mockPrismaService.video.findMany.mockResolvedValue([
+        { durationSeconds: 60 },
+      ]);
+      mockPrismaService.$transaction.mockImplementation(
+        (promises: Promise<unknown>[]) => Promise.all(promises),
+      );
+      mockPrismaService.listing.update.mockResolvedValue({
+        ...publishableListing,
+        status: ListingStatus.PUBLISHED,
+      });
+    });
+
+    it('blocks a SUSPENDED vendor from publishing', async () => {
+      // First vendor.findUnique resolves the vendor id (findOwnedListing);
+      // second is assertVendorActive → SUSPENDED.
+      mockPrismaService.vendor.findUnique
+        .mockResolvedValueOnce({ id: mockVendorId })
+        .mockResolvedValueOnce({ status: VendorStatus.SUSPENDED });
+
+      await expect(
+        service.update(mockUserId, 'listing-1', {
+          status: ListingStatus.PUBLISHED,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.listing.update).not.toHaveBeenCalled();
+    });
+
+    it('blocks a PENDING_VERIFICATION vendor from publishing', async () => {
+      mockPrismaService.vendor.findUnique
+        .mockResolvedValueOnce({ id: mockVendorId })
+        .mockResolvedValueOnce({ status: VendorStatus.PENDING_VERIFICATION });
+
+      await expect(
+        service.update(mockUserId, 'listing-1', {
+          status: ListingStatus.PUBLISHED,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('allows an ACTIVE vendor to publish', async () => {
+      mockPrismaService.vendor.findUnique
+        .mockResolvedValueOnce({ id: mockVendorId })
+        .mockResolvedValueOnce({ status: VendorStatus.ACTIVE });
+
+      const result = await service.update(mockUserId, 'listing-1', {
+        status: ListingStatus.PUBLISHED,
+      });
+
+      expect(mockPrismaService.listing.update).toHaveBeenCalled();
+      expect(result.status).toBe(ListingStatus.PUBLISHED);
+    });
+
+    it('blocks publishing into a deactivated store', async () => {
+      mockPrismaService.vendor.findUnique
+        .mockResolvedValueOnce({ id: mockVendorId })
+        .mockResolvedValueOnce({ status: VendorStatus.ACTIVE });
+      mockPrismaService.listing.findFirst.mockResolvedValue({
+        ...publishableListing,
+        store: { status: 'INACTIVE' },
+      });
+
+      await expect(
+        service.update(mockUserId, 'listing-1', {
+          status: ListingStatus.PUBLISHED,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.listing.update).not.toHaveBeenCalled();
+    });
+
+    it('does not check vendor status for non-publish updates', async () => {
+      // Only findVendorId call happens; no status check.
+      const result = await service.update(mockUserId, 'listing-1', {
+        description: 'Updated text',
+      });
+      expect(mockPrismaService.listing.update).toHaveBeenCalled();
+      expect(result).toBeDefined();
     });
   });
 });

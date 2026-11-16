@@ -3,9 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, VendorStatus } from '@prisma/client';
+import { LocationVisibility, Prisma, VendorStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ListingsService } from '../listings/listings.service';
+import { VendorsService } from '../vendors/vendors.service';
 import {
   decodeCursor,
   encodeCursor,
@@ -33,9 +34,20 @@ const PUBLIC_STORE_SELECT = {
   slug: true,
   description: true,
   logoUrl: true,
+  coverUrl: true,
+  locationVisibility: true,
   category: { select: { id: true, name: true, slug: true } },
   location: {
-    select: { city: true, state: true, country: true, latitude: true, longitude: true },
+    select: {
+      addressLine: true,
+      city: true,
+      neighbourhood: true,
+      state: true,
+      country: true,
+      postalCode: true,
+      latitude: true,
+      longitude: true,
+    },
   },
   createdAt: true,
   // Real metric the design surfaces need — eligible public listings only.
@@ -50,18 +62,34 @@ const PUBLIC_STORE_SELECT = {
 
 type StoreRow = Prisma.StoreGetPayload<{ select: typeof PUBLIC_STORE_SELECT }>;
 
-/** Card shape emitted publicly — coordinates stripped after the gate. */
+/** Card shape emitted publicly — coordinates and street address stripped based on visibility. */
 export interface PublicStoreCard {
   id: string;
   name: string;
   slug: string;
   description: string | null;
   logoUrl: string | null;
+  coverUrl: string | null;
   category: { id: string; name: string; slug: string } | null;
-  location: { city: string | null; state: string | null; country: string | null } | null;
+  /**
+   * EXACT  : full location — addressLine, postalCode, city, neighbourhood,
+   *          state, country.
+   * GENERAL: city, neighbourhood, state, country only.
+   * HIDDEN : null.
+   * Coordinates are never returned directly; distanceKm is computed only
+   * for EXACT and exposed as a separate top-level field.
+   */
+  location: {
+    addressLine?: string | null;
+    postalCode?: string | null;
+    city: string | null;
+    neighbourhood: string | null;
+    state: string | null;
+    country: string | null;
+  } | null;
   /** Count of eligible (PUBLISHED + has video) listings — real, not a ranking. */
   listingCount: number;
-  /** Present only when the request supplied geo params. */
+  /** Present only when the request supplied geo params AND visibility allows it. */
   distanceKm?: number;
 }
 
@@ -70,6 +98,7 @@ export class StoresService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly listingsService: ListingsService,
+    private readonly vendorsService: VendorsService,
   ) {}
 
   /**
@@ -87,6 +116,7 @@ export class StoresService {
     }
 
     const and: Prisma.StoreWhereInput[] = [
+      { status: 'ACTIVE' },
       { vendor: { status: VendorStatus.ACTIVE } },
     ];
     const q = query.q?.trim();
@@ -135,34 +165,52 @@ export class StoresService {
   }
 
   /**
-   * GET /stores/:slug — public store profile. 404 for unknown slugs and
-   * for stores whose vendor isn't ACTIVE (same as nonexistent publicly).
+   * GET /stores/:slug — public store profile.
+   * If the slug is in StoreSlugHistory, returns a redirect descriptor.
+   * Suspended vendors' stores answer 404 like nonexistent.
    */
-  async findBySlug(slug: string): Promise<{ store: PublicStoreCard }> {
-    // Gate on the owning vendor's status without exposing it —
-    // suspended/non-active vendors' stores answer 404 like nonexistent.
+  async findBySlug(
+    slug: string,
+  ): Promise<{ store: PublicStoreCard } | { redirect: string }> {
     const store = await this.prisma.store.findFirst({
-      where: { slug, vendor: { status: VendorStatus.ACTIVE } },
+      where: {
+        slug,
+        vendor: { status: VendorStatus.ACTIVE },
+        status: 'ACTIVE',
+      },
       select: PUBLIC_STORE_SELECT,
     });
-    if (!store) throw new NotFoundException('Store not found');
+    if (store) return { store: this.toCard(store) };
 
-    return { store: this.toCard(store) };
+    // Check slug history — return redirect descriptor for old slugs.
+    const currentSlug = await this.vendorsService.resolveSlugRedirect(slug);
+    if (currentSlug) return { redirect: currentSlug };
+
+    throw new NotFoundException('Store not found');
   }
 
   /**
-   * GET /stores/:slug/listings — the store's eligible public listings
-   * (PUBLISHED + has video + geo rules) through the shared discovery
-   * projection. 404 when the store isn't publicly visible.
+   * GET /stores/:slug/listings — the store's eligible public listings.
+   * Also follows slug history so old URLs still return listings.
    */
   async listingsFor(
     slug: string,
     query: FeedQueryDto,
   ): Promise<CursorPage<FeedCard>> {
-    const store = await this.prisma.store.findFirst({
-      where: { slug, vendor: { status: VendorStatus.ACTIVE } },
+    // Try current slug first; fall through to history.
+    let store = await this.prisma.store.findFirst({
+      where: { slug, vendor: { status: VendorStatus.ACTIVE }, status: 'ACTIVE' },
       select: { id: true },
     });
+    if (!store) {
+      const currentSlug = await this.vendorsService.resolveSlugRedirect(slug);
+      if (currentSlug) {
+        store = await this.prisma.store.findFirst({
+          where: { slug: currentSlug, vendor: { status: VendorStatus.ACTIVE }, status: 'ACTIVE' },
+          select: { id: true },
+        });
+      }
+    }
     if (!store) throw new NotFoundException('Store not found');
     return this.listingsService.storeFeed(store.id, query);
   }
@@ -188,12 +236,21 @@ export class StoresService {
     return undefined;
   }
 
-  /** Map a raw store row to the public card; applies the radius gate. */
+  /**
+   * Map a raw store row to the public card, applying location privacy.
+   * EXACT  → full location fields including addressLine.
+   * GENERAL → city/state/country only (default; hides street + coords).
+   * HIDDEN  → null.
+   * Distance is only computed+emitted when visibility allows coordinates
+   * (EXACT only). GENERAL stores participate in bounding-box geo-search
+   * but callers receive no distance value.
+   */
   private toCard(row: StoreRow, geo?: GeoFilter): PublicStoreCard {
-    const { location, _count, ...rest } = row;
+    const { location, locationVisibility, _count, ...rest } = row;
 
     let distanceKm: number | undefined;
-    if (geo && location) {
+    // Only compute distance when the vendor chose EXACT visibility.
+    if (geo && location && locationVisibility === LocationVisibility.EXACT) {
       const lat = Number(location.latitude);
       const lng = Number(location.longitude);
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
@@ -202,11 +259,32 @@ export class StoresService {
       }
     }
 
+    let publicLocation: PublicStoreCard['location'] = null;
+    if (location) {
+      if (locationVisibility === LocationVisibility.EXACT) {
+        publicLocation = {
+          addressLine: location.addressLine,
+          postalCode: location.postalCode,
+          city: location.city,
+          neighbourhood: location.neighbourhood,
+          state: location.state,
+          country: location.country,
+        };
+      } else if (locationVisibility === LocationVisibility.GENERAL) {
+        // No street address, no postal code, no precise coordinates.
+        publicLocation = {
+          city: location.city,
+          neighbourhood: location.neighbourhood,
+          state: location.state,
+          country: location.country,
+        };
+      }
+      // HIDDEN → publicLocation stays null
+    }
+
     return {
       ...rest,
-      location: location
-        ? { city: location.city, state: location.state, country: location.country }
-        : null,
+      location: publicLocation,
       listingCount: _count.listings,
       ...(distanceKm !== undefined ? { distanceKm } : {}),
     };

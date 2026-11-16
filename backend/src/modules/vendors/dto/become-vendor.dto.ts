@@ -47,6 +47,13 @@ export class StoreLocationDto {
   @IsString()
   @MaxLength(100)
   @trim()
+  neighbourhood?: string | null;
+
+  @IsOptional()
+  @emptyToNull()
+  @IsString()
+  @MaxLength(100)
+  @trim()
   state?: string | null;
 
   @IsOptional()

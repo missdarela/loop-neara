@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -7,8 +8,10 @@ import {
 import {
   ListingStatus,
   ListingType,
+  LocationVisibility,
   Prisma,
   ServicePricingType,
+  VendorStatus,
 } from '@prisma/client';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { CloudinaryFolder } from '../../cloudinary/cloudinary.constants';
@@ -47,6 +50,7 @@ const LOCATION_SELECT = {
   id: true,
   addressLine: true,
   city: true,
+  neighbourhood: true,
   state: true,
   country: true,
   postalCode: true,
@@ -87,6 +91,24 @@ const LISTING_SELECT = {
   location: { select: LOCATION_SELECT },
   videos: { select: VIDEO_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
   images: { select: IMAGE_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
+} satisfies Prisma.ListingSelect;
+
+/**
+ * Public detail shape — LISTING_SELECT plus store.locationVisibility,
+ * which findBySlug consumes to mask precise coordinates for
+ * HIDDEN-visibility stores and strips before returning.
+ */
+const PUBLIC_LISTING_SELECT = {
+  ...LISTING_SELECT,
+  store: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      logoUrl: true,
+      locationVisibility: true,
+    },
+  },
 } satisfies Prisma.ListingSelect;
 
 /** Lighter shape for vendor list views — media included, no store/category joins. */
@@ -169,13 +191,13 @@ export class ListingsService {
   }
 
   /**
-   * GET /vendors/me/listings — every listing owned by the caller's
-   * primary store, in all statuses (drafts included), newest first.
+   * GET /vendors/me/listings — every listing across ALL of the caller's
+   * stores, in all statuses (drafts included), newest first.
    */
   async findByVendor(userId: string) {
-    const store = await this.findVendorStore(userId);
+    const vendorId = await this.findVendorId(userId);
     return this.prisma.listing.findMany({
-      where: { storeId: store.id },
+      where: { store: { vendorId } },
       orderBy: { createdAt: 'desc' },
       select: VENDOR_LISTING_SELECT,
     });
@@ -309,17 +331,52 @@ export class ListingsService {
 
   /**
    * GET /listings/:slug — public. Only PUBLISHED listings are visible;
-   * drafts and archived rows return 404 so unpublished content stays private.
+   * drafts, archived rows and listings of suspended vendors or
+   * deactivated stores return 404 so unpublished content stays private.
    */
   async findBySlug(slug: string) {
-    const listing = await this.prisma.listing.findUnique({
-      where: { slug },
-      select: LISTING_SELECT,
+    const listing = await this.prisma.listing.findFirst({
+      where: {
+        slug,
+        status: ListingStatus.PUBLISHED,
+        store: { status: 'ACTIVE', vendor: { status: VendorStatus.ACTIVE } },
+      },
+      select: PUBLIC_LISTING_SELECT,
     });
-    if (!listing || listing.status !== ListingStatus.PUBLISHED) {
+    if (!listing) {
       throw new NotFoundException('Listing not found');
     }
-    return listing;
+
+    // Strip internal store fields; apply location privacy by visibility.
+    // EXACT  : full location including addressLine, postalCode, coords.
+    // GENERAL: city, neighbourhood, state, country only — no street,
+    //          no postal code, no precise coordinates.
+    // HIDDEN : entire location block nulled out.
+    const { locationVisibility, ...publicStore } = listing.store;
+    let location = listing.location;
+    if (location) {
+      if (locationVisibility === LocationVisibility.HIDDEN) {
+        location = {
+          ...location,
+          addressLine: null,
+          neighbourhood: null,
+          postalCode: null,
+          latitude: null,
+          longitude: null,
+        };
+      } else if (locationVisibility === LocationVisibility.GENERAL) {
+        location = {
+          ...location,
+          addressLine: null,
+          postalCode: null,
+          latitude: null,
+          longitude: null,
+        };
+      }
+      // EXACT: nothing masked
+    }
+
+    return { ...listing, store: publicStore, location };
   }
 
   /**
@@ -385,6 +442,14 @@ export class ListingsService {
 
     if (dto.status !== undefined && dto.status !== current.status) {
       if (dto.status === ListingStatus.PUBLISHED) {
+        // Security: suspended/non-active vendors cannot publish listings.
+        await this.assertVendorActive(userId);
+        // And a deactivated store cannot receive newly published listings.
+        if (current.store.status !== 'ACTIVE') {
+          throw new BadRequestException(
+            'This store is deactivated — reactivate it to publish listings',
+          );
+        }
         // A location object in this same request satisfies the location gate
         // even when the row has no locationId yet (the create happens below).
         // The UI always captures coordinates, so they are publish-required.
@@ -796,8 +861,12 @@ export class ListingsService {
     this.assertServicePricingTypeAllowed(type, servicePricingType);
   }
 
-  /** Resolve the caller's vendor + primary store, or 404 for non-vendors. */
-  private async findVendorStore(userId: string) {
+  /**
+   * Resolve the caller's vendor, or 404 for non-vendors.
+   * Returns the vendor id — does NOT pick a specific store, so multi-store
+   * vendors can interact with any of their stores.
+   */
+  private async findVendorId(userId: string): Promise<string> {
     const vendor = await this.prisma.vendor.findUnique({
       where: { userId },
       select: { id: true },
@@ -807,26 +876,37 @@ export class ListingsService {
         'No vendor account — complete vendor onboarding first',
       );
     }
+    return vendor.id;
+  }
+
+  /**
+   * Resolve the caller's primary (earliest) ACTIVE store for use-cases
+   * that still need a default store (e.g. listing creation without a
+   * storeId). Drafts and listings cannot be attached to deactivated
+   * stores.
+   */
+  private async findVendorStore(userId: string) {
+    const vendorId = await this.findVendorId(userId);
     const store = await this.prisma.store.findFirst({
-      where: { vendorId: vendor.id },
+      where: { vendorId, status: 'ACTIVE' },
       orderBy: { createdAt: 'asc' },
       select: { id: true },
     });
     if (!store) {
-      throw new NotFoundException('Vendor has no store');
+      throw new NotFoundException('Vendor has no active store');
     }
     return store;
   }
 
   /**
-   * Resolve a listing owned by the caller's store. Returns 404 whether the
-   * listing doesn't exist or belongs to another vendor — ownership and
-   * existence are intentionally indistinguishable to non-owners.
+   * Resolve a listing owned by ANY store belonging to the caller's vendor.
+   * Returns 404 whether the listing doesn't exist or belongs to another
+   * vendor — ownership and existence are intentionally indistinguishable.
    */
   private async findOwnedListing(userId: string, listingId: string) {
-    const store = await this.findVendorStore(userId);
+    const vendorId = await this.findVendorId(userId);
     const listing = await this.prisma.listing.findFirst({
-      where: { id: listingId, storeId: store.id },
+      where: { id: listingId, store: { vendorId } },
       select: {
         id: true,
         title: true,
@@ -838,12 +918,29 @@ export class ListingsService {
         categoryId: true,
         locationId: true,
         location: { select: { latitude: true, longitude: true } },
+        store: { select: { status: true } },
       },
     });
     if (!listing) {
       throw new NotFoundException('Listing not found');
     }
     return listing;
+  }
+
+  /**
+   * Throws ForbiddenException when the calling user's vendor account is not
+   * ACTIVE. Used to block SUSPENDED vendors from publishing listings.
+   */
+  private async assertVendorActive(userId: string): Promise<void> {
+    const vendor = await this.prisma.vendor.findUnique({
+      where: { userId },
+      select: { status: true },
+    });
+    if (!vendor || vendor.status !== VendorStatus.ACTIVE) {
+      throw new ForbiddenException(
+        'Your vendor account is not active. Publishing is not allowed.',
+      );
+    }
   }
 
   /**

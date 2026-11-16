@@ -140,10 +140,16 @@ describe('toFeedCard projection', () => {
     servicePricingType: null,
     discoveryRadiusKm: 50,
     createdAt: new Date('2026-10-08T00:00:00Z'),
-    store: { name: 'Bag Store', slug: 'bag-store', logoUrl: 'https://x/logo.png' },
+    store: {
+      name: 'Bag Store',
+      slug: 'bag-store',
+      logoUrl: 'https://x/logo.png',
+      locationVisibility: 'EXACT',
+    },
     category: { name: 'Fashion', slug: 'fashion' },
     location: {
       city: 'Lagos',
+      neighbourhood: 'Ikeja',
       latitude: new Prisma.Decimal(6.5244),
       longitude: new Prisma.Decimal(3.3792),
     },
@@ -179,6 +185,49 @@ describe('toFeedCard projection', () => {
   it('drops rows failing the radius gate', () => {
     const far: GeoFilter = { latitude: 9.0765, longitude: 7.3986, radiusKm: 10 };
     expect(toFeedCard(row, far)).toBeNull();
+  });
+
+  it('EXACT visibility exposes coordinates, neighbourhood and distanceKm', () => {
+    const card = toFeedCard(row, GEO)!;
+    expect(card.location?.latitude).not.toBeNull();
+    expect(card.location?.longitude).not.toBeNull();
+    expect(card.location?.neighbourhood).toBe('Ikeja');
+    expect(card.distanceKm).toBeDefined();
+  });
+
+  it('GENERAL visibility exposes city + neighbourhood but not coordinates or distance', () => {
+    const general = {
+      ...row,
+      store: { ...row.store, locationVisibility: 'GENERAL' },
+    } as unknown as FeedCardRow;
+    const card = toFeedCard(general, GEO)!;
+    expect(card.location).toEqual({
+      city: 'Lagos',
+      neighbourhood: 'Ikeja',
+      latitude: null,
+      longitude: null,
+    });
+    expect(card.distanceKm).toBeUndefined();
+    // Radius gate still passes — coordinates used internally for proximity matching.
+    expect(card).not.toBeNull();
+  });
+
+  it('HIDDEN visibility: entire location block is null — no city, neighbourhood, coords or distance', () => {
+    const hidden = {
+      ...row,
+      store: { ...row.store, locationVisibility: 'HIDDEN' },
+    } as unknown as FeedCardRow;
+    const card = toFeedCard(hidden, GEO)!;
+    expect(card.location).toBeNull();
+    expect(card.distanceKm).toBeUndefined();
+    // Radius gate still passes — coordinates are used internally, not exposed.
+    expect(card).not.toBeNull();
+    // Regression: no public location fields must leak through.
+    const json = JSON.stringify(card);
+    expect(json).not.toContain('Lagos');
+    expect(json).not.toContain('Ikeja');
+    expect(json).not.toContain('latitude');
+    expect(json).not.toContain('longitude');
   });
 
   it('suppresses condition on SERVICE and vice versa', () => {

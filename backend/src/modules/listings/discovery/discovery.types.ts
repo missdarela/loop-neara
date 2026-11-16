@@ -27,7 +27,11 @@ export interface FeedCardCategory {
 
 export interface FeedCardLocation {
   city: string | null;
+  /** Exposed for GENERAL and EXACT visibility; null for HIDDEN. */
+  neighbourhood: string | null;
+  /** Null for GENERAL and HIDDEN — only populated for EXACT. */
   latitude: number | null;
+  /** Null for GENERAL and HIDDEN — only populated for EXACT. */
   longitude: number | null;
 }
 

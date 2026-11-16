@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { LocationVisibility, Prisma } from '@prisma/client';
 import { passesRadiusGate } from './discovery-eligibility';
 import type { FeedCard, GeoFilter } from './discovery.types';
 
@@ -21,9 +21,11 @@ export const FEED_CARD_SELECT = {
   servicePricingType: true,
   discoveryRadiusKm: true, // eligibility only — never emitted on the card
   createdAt: true,
-  store: { select: { name: true, slug: true, logoUrl: true } },
+  store: {
+    select: { name: true, slug: true, logoUrl: true, locationVisibility: true },
+  },
   category: { select: { name: true, slug: true } },
-  location: { select: { city: true, latitude: true, longitude: true } },
+  location: { select: { city: true, neighbourhood: true, latitude: true, longitude: true } },
   // Primary video = sortOrder 0 (upload order; reordered via videoOrder PATCH)
   videos: {
     select: { url: true, thumbnailUrl: true, durationSeconds: true },
@@ -61,12 +63,24 @@ export function toFeedCard(row: FeedCardRow, geo?: GeoFilter): FeedCard | null {
       logoUrl: row.store.logoUrl,
     },
     category: { name: row.category.name, slug: row.category.slug },
+    // Privacy: apply location visibility to the feed card.
+    // EXACT  : city, neighbourhood, and precise listing coordinates.
+    // GENERAL: city and neighbourhood only — no coordinates, no distance.
+    // HIDDEN : entire location block is null — no public location data.
+    // Internal coordinates on `row` are still used by passesRadiusGate
+    // above, so proximity matching is preserved regardless of visibility.
     location: row.location
-      ? {
-          city: row.location.city,
-          latitude: toNumber(row.location.latitude),
-          longitude: toNumber(row.location.longitude),
-        }
+      ? (() => {
+          const vis = row.store.locationVisibility;
+          if (vis === LocationVisibility.HIDDEN) return null;
+          const isGeneral = vis === LocationVisibility.GENERAL;
+          return {
+            city: row.location.city,
+            neighbourhood: row.location.neighbourhood,
+            latitude: isGeneral ? null : toNumber(row.location.latitude),
+            longitude: isGeneral ? null : toNumber(row.location.longitude),
+          };
+        })()
       : null,
     video: {
       url: video.url,
@@ -79,7 +93,10 @@ export function toFeedCard(row: FeedCardRow, geo?: GeoFilter): FeedCard | null {
   if (geo) {
     const distanceKm = passesRadiusGate(row, geo);
     if (distanceKm == null) return null;
-    card.distanceKm = Math.round(distanceKm * 10) / 10;
+    // Distances reveal precise proximity — suppress for GENERAL and HIDDEN.
+    if (row.store.locationVisibility === LocationVisibility.EXACT) {
+      card.distanceKm = Math.round(distanceKm * 10) / 10;
+    }
   }
 
   return card;

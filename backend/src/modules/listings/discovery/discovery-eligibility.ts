@@ -1,4 +1,4 @@
-import { ListingStatus, Prisma, VendorStatus } from '@prisma/client';
+import { ListingStatus, Prisma, StoreStatus, VendorStatus } from '@prisma/client';
 import type { GeoFilter } from './discovery.types';
 
 /**
@@ -28,8 +28,12 @@ export function discoveryWhere(geo?: GeoFilter): Prisma.ListingWhereInput {
   const where: Prisma.ListingWhereInput = {
     status: ListingStatus.PUBLISHED,
     videos: { some: {} },
-    // Listings from suspended/pending vendors must never appear publicly.
-    store: { vendor: { status: VendorStatus.ACTIVE } },
+    // Listings from suspended/pending vendors or deactivated stores
+    // must never appear publicly.
+    store: {
+      status: StoreStatus.ACTIVE,
+      vendor: { status: VendorStatus.ACTIVE },
+    },
   };
 
   if (geo) {

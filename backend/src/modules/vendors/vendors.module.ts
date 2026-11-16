@@ -7,6 +7,6 @@ import { VendorsService } from './vendors.service';
   imports: [ListingsModule],
   controllers: [VendorsController],
   providers: [VendorsService],
-  exports: [VendorsService],
+  exports: [VendorsService],   // consumed by StoresModule for slug redirect
 })
 export class VendorsModule {}
