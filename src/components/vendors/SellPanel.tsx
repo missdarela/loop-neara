@@ -53,7 +53,9 @@ export function SellPanel() {
         if (!cancelled) setVendor(v);
       } catch (e) {
         // 404 = not a vendor yet — show the setup form; anything else surfaces
-        if (!cancelled && !(e instanceof ApiError && e.status === 404)) {
+        if (e instanceof ApiError && e.status === 404) {
+          if (!cancelled) router.replace("/sell/onboarding");
+        } else if (!cancelled) {
           setError("Couldn’t check your vendor status. Try again.");
         }
       } finally {
@@ -64,7 +66,7 @@ export function SellPanel() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

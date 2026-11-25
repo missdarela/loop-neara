@@ -25,8 +25,15 @@ async function bootstrap(): Promise<void> {
     'frontendUrl',
     'http://localhost:3000',
   );
+  const nodeEnv = configService.get<string>('nodeEnv', 'development');
+  const allowedOrigins = frontendUrl.split(',').map((origin) => origin.trim());
   app.enableCors({
-    origin: frontendUrl.split(',').map((origin) => origin.trim()),
+    // In dev, also accept any localhost/127.0.0.1 port — IDE browser
+    // previews proxy the frontend through arbitrary local ports.
+    origin:
+      nodeEnv === 'development'
+        ? [...allowedOrigins, /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/]
+        : allowedOrigins,
     credentials: true,
   });
 
