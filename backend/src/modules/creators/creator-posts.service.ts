@@ -1,0 +1,449 @@
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { CreatorMediaType, CreatorPostStatus, Prisma } from '@prisma/client';
+import { CloudinaryService } from '../../cloudinary/cloudinary.service';
+import { CloudinaryFolder } from '../../cloudinary/cloudinary.constants';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  CreateCreatorPostDto,
+  UpdateCreatorPostDto,
+} from './dto/creator.dto';
+
+/** Media rules enforced at publish time (and partially at upload time). */
+const MAX_MEDIA_PER_POST = 10;
+const MAX_IMAGES_PER_POST = 10;
+
+/**
+ * Owner-facing post shape — includes DRAFT/ARCHIVED posts and media
+ * internals needed by the studio (publicId stays server-side only in
+ * selects that feed the API; it is stripped before returning).
+ */
+const POST_SELECT = {
+  id: true,
+  caption: true,
+  locationLabel: true,
+  topics: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  media: {
+    select: {
+      id: true,
+      type: true,
+      url: true,
+      thumbnailUrl: true,
+      durationSeconds: true,
+      altText: true,
+      sortOrder: true,
+    },
+    orderBy: { sortOrder: 'asc' as const },
+  },
+} satisfies Prisma.CreatorPostSelect;
+
+type PostRow = Prisma.CreatorPostGetPayload<{ select: typeof POST_SELECT }>;
+
+function toApiPost(row: PostRow) {
+  return {
+    ...row,
+    topics: Array.isArray(row.topics) ? row.topics : [],
+    media: row.media.map((m) => ({
+      id: m.id,
+      type: m.type,
+      url: m.url,
+      thumbnailUrl: m.thumbnailUrl,
+      durationSeconds: m.durationSeconds,
+      altText: m.altText,
+      sortOrder: m.sortOrder,
+    })),
+  };
+}
+
+@Injectable()
+export class CreatorPostsService {
+  private readonly logger = new Logger(CreatorPostsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cloudinary: CloudinaryService,
+  ) {}
+
+  // ─── CRUD ────────────────────────────────────────────────────────────
+
+  /** POST /creators/me/posts — create a DRAFT post for the caller. */
+  async create(userId: string, dto: CreateCreatorPostDto) {
+    const profile = await this.requireProfile(userId);
+    const post = await this.prisma.creatorPost.create({
+      data: {
+        creator: { connect: { id: profile.id } },
+        caption: dto.caption ?? null,
+        locationLabel: dto.locationLabel ?? null,
+        topics: dto.topics ?? [],
+        status: CreatorPostStatus.DRAFT,
+      },
+      select: POST_SELECT,
+    });
+    return { post: toApiPost(post) };
+  }
+
+  /** GET /creators/me/posts — all of the caller's posts, newest first. */
+  async listMine(userId: string) {
+    const profile = await this.requireProfile(userId);
+    const posts = await this.prisma.creatorPost.findMany({
+      where: { creatorId: profile.id },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: POST_SELECT,
+    });
+    return { posts: posts.map(toApiPost) };
+  }
+
+  /** GET /creators/me/posts/:id — one owned post. */
+  async getMine(userId: string, postId: string) {
+    const post = await this.findOwnedPost(userId, postId);
+    const full = await this.prisma.creatorPost.findUniqueOrThrow({
+      where: { id: post.id },
+      select: POST_SELECT,
+    });
+    return { post: toApiPost(full) };
+  }
+
+  /**
+   * PATCH /creators/me/posts/:id — caption/location/topics edits.
+   * Allowed on DRAFT and PUBLISHED; ARCHIVED posts are frozen.
+   */
+  async update(userId: string, postId: string, dto: UpdateCreatorPostDto) {
+    const post = await this.findOwnedPost(userId, postId);
+    if (post.status === CreatorPostStatus.ARCHIVED) {
+      throw new BadRequestException('Archived posts cannot be edited');
+    }
+
+    const data: Prisma.CreatorPostUpdateInput = {};
+    if (dto.caption !== undefined) data.caption = dto.caption;
+    if (dto.locationLabel !== undefined) data.locationLabel = dto.locationLabel;
+    if (dto.topics !== undefined) data.topics = dto.topics;
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException('No updatable fields provided');
+    }
+
+    const updated = await this.prisma.creatorPost.update({
+      where: { id: post.id },
+      data,
+      select: POST_SELECT,
+    });
+    return { post: toApiPost(updated) };
+  }
+
+  // ─── media ───────────────────────────────────────────────────────────
+
+  /**
+   * POST /creators/me/posts/:id/media — attach one image or video to a
+   * DRAFT post. Type is derived from the uploaded MIME type; the client
+   * never declares it. Enforces: ≤1 video, ≤10 media total.
+   */
+  async addMedia(userId: string, postId: string, file: Express.Multer.File) {
+    const post = await this.findOwnedPost(userId, postId);
+    if (post.status !== CreatorPostStatus.DRAFT) {
+      throw new BadRequestException(
+        'Only DRAFT posts accept media changes. Archive the post first.',
+      );
+    }
+
+    const type = mediaTypeFromMime(file.mimetype);
+    if (!type) {
+      throw new BadRequestException(
+        'Unsupported media type — upload a JPEG/PNG/WebP image or a video file',
+      );
+    }
+
+    const existing = await this.prisma.creatorPostMedia.findMany({
+      where: { postId: post.id },
+      select: { type: true },
+    });
+    if (existing.length >= MAX_MEDIA_PER_POST) {
+      throw new BadRequestException(
+        `A post can have at most ${MAX_MEDIA_PER_POST} media items`,
+      );
+    }
+    if (type === CreatorMediaType.VIDEO) {
+      if (existing.some((m) => m.type === CreatorMediaType.VIDEO)) {
+        throw new BadRequestException('A post can contain only one video');
+      }
+    } else if (
+      existing.filter((m) => m.type === CreatorMediaType.IMAGE).length >=
+      MAX_IMAGES_PER_POST
+    ) {
+      throw new BadRequestException(
+        `A post can have at most ${MAX_IMAGES_PER_POST} images`,
+      );
+    }
+
+    const folder = `${CloudinaryFolder.CreatorPosts}/${post.id}`;
+    const uploaded =
+      type === CreatorMediaType.VIDEO
+        ? await this.cloudinary.uploadVideo(file.buffer, folder)
+        : await this.cloudinary.uploadImage(file.buffer, folder);
+
+    const durationSeconds =
+      typeof uploaded.duration === 'number'
+        ? Math.round(uploaded.duration)
+        : null;
+
+    try {
+      const media = await this.prisma.creatorPostMedia.create({
+        data: {
+          postId: post.id,
+          type,
+          url: uploaded.secure_url,
+          publicId: uploaded.public_id,
+          thumbnailUrl:
+            type === CreatorMediaType.VIDEO
+              ? this.videoThumbnail(uploaded.secure_url)
+              : null,
+          durationSeconds,
+          sortOrder: existing.length,
+        },
+        select: {
+          id: true,
+          type: true,
+          url: true,
+          thumbnailUrl: true,
+          durationSeconds: true,
+          altText: true,
+          sortOrder: true,
+        },
+      });
+      return { media };
+    } catch (error) {
+      await this.deleteAssetQuietly(uploaded.public_id, type);
+      throw error;
+    }
+  }
+
+  /** DELETE /creators/me/posts/:id/media/:mediaId — remove one item (DRAFT). */
+  async removeMedia(userId: string, postId: string, mediaId: string) {
+    const post = await this.findOwnedPost(userId, postId);
+    if (post.status !== CreatorPostStatus.DRAFT) {
+      throw new BadRequestException(
+        'Only DRAFT posts accept media changes. Archive the post first.',
+      );
+    }
+    const media = await this.prisma.creatorPostMedia.findFirst({
+      where: { id: mediaId, postId: post.id },
+      select: { id: true, type: true, publicId: true },
+    });
+    if (!media) {
+      throw new NotFoundException('Media not found');
+    }
+
+    await this.prisma.creatorPostMedia.delete({ where: { id: media.id } });
+    await this.deleteAssetQuietly(media.publicId, media.type);
+    return { deleted: { id: media.id } };
+  }
+
+  /**
+   * POST /creators/me/posts/:id/media/reorder — persist carousel/mixed
+   * ordering. `mediaIds` must be exactly the post's current media set.
+   */
+  async reorderMedia(
+    userId: string,
+    postId: string,
+    mediaIds: string[],
+  ) {
+    const post = await this.findOwnedPost(userId, postId);
+    if (post.status !== CreatorPostStatus.DRAFT) {
+      throw new BadRequestException(
+        'Only DRAFT posts accept media changes. Archive the post first.',
+      );
+    }
+
+    const existing = await this.prisma.creatorPostMedia.findMany({
+      where: { postId: post.id },
+      select: { id: true },
+    });
+    const existingIds = new Set(existing.map((m) => m.id));
+    const givenIds = new Set(mediaIds);
+    const sameSet =
+      existingIds.size === givenIds.size &&
+      [...existingIds].every((id) => givenIds.has(id));
+    if (!sameSet) {
+      throw new BadRequestException(
+        'mediaIds must contain exactly the post’s current media ids',
+      );
+    }
+
+    await this.prisma.$transaction(
+      mediaIds.map((id, index) =>
+        this.prisma.creatorPostMedia.update({
+          where: { id },
+          data: { sortOrder: index },
+        }),
+      ),
+    );
+
+    const full = await this.prisma.creatorPost.findUniqueOrThrow({
+      where: { id: post.id },
+      select: POST_SELECT,
+    });
+    return { post: toApiPost(full) };
+  }
+
+  // ─── lifecycle ───────────────────────────────────────────────────────
+
+  /**
+   * POST /creators/me/posts/:id/publish — DRAFT → PUBLISHED.
+   * Validates the media composition rules; idempotent when already live.
+   */
+  async publish(userId: string, postId: string) {
+    const post = await this.findOwnedPost(userId, postId);
+    if (post.status === CreatorPostStatus.PUBLISHED) {
+      const full = await this.prisma.creatorPost.findUniqueOrThrow({
+        where: { id: post.id },
+        select: POST_SELECT,
+      });
+      return { post: toApiPost(full) };
+    }
+    if (post.status === CreatorPostStatus.ARCHIVED) {
+      throw new BadRequestException(
+        'Archived posts cannot be published. Create a new post.',
+      );
+    }
+
+    const media = await this.prisma.creatorPostMedia.findMany({
+      where: { postId: post.id },
+      select: { type: true },
+    });
+    this.assertPublishableMedia(media.map((m) => m.type));
+
+    const updated = await this.prisma.creatorPost.update({
+      where: { id: post.id },
+      data: { status: CreatorPostStatus.PUBLISHED },
+      select: POST_SELECT,
+    });
+    return { post: toApiPost(updated) };
+  }
+
+  /** POST /creators/me/posts/:id/archive — any status → ARCHIVED. */
+  async archive(userId: string, postId: string) {
+    const post = await this.findOwnedPost(userId, postId);
+    const updated = await this.prisma.creatorPost.update({
+      where: { id: post.id },
+      data: { status: CreatorPostStatus.ARCHIVED },
+      select: POST_SELECT,
+    });
+    return { post: toApiPost(updated) };
+  }
+
+  /** DELETE /creators/me/posts/:id — hard delete + Cloudinary cleanup. */
+  async remove(userId: string, postId: string) {
+    const post = await this.findOwnedPost(userId, postId);
+    const media = await this.prisma.creatorPostMedia.findMany({
+      where: { postId: post.id },
+      select: { type: true, publicId: true },
+    });
+    for (const m of media) {
+      await this.deleteAssetQuietly(m.publicId, m.type);
+    }
+    await this.prisma.creatorPost.delete({ where: { id: post.id } });
+    return { deleted: { id: post.id } };
+  }
+
+  // ─── helpers ─────────────────────────────────────────────────────────
+
+  private async requireProfile(userId: string) {
+    const profile = await this.prisma.creatorProfile.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    if (!profile) {
+      throw new NotFoundException(
+        'No creator profile — activate creator first',
+      );
+    }
+    return profile;
+  }
+
+  /**
+   * Resolve a post owned by the caller's creator profile. 404 whether it
+   * doesn't exist or belongs to someone else — intentionally indistinct.
+   */
+  private async findOwnedPost(userId: string, postId: string) {
+    const profile = await this.requireProfile(userId);
+    const post = await this.prisma.creatorPost.findFirst({
+      where: { id: postId, creatorId: profile.id },
+      select: { id: true, status: true },
+    });
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+    return post;
+  }
+
+  /**
+   * Publish gate — the composition rules for every creator post format:
+   *  - at least one media item
+   *  - at most one video
+   *  - at most 10 media items total
+   *  - image-only posts: 1 image (single) or 2–10 (carousel)
+   *  - mixed posts: 1 video + 1–9 images
+   */
+  private assertPublishableMedia(types: CreatorMediaType[]) {
+    if (types.length === 0) {
+      throw new BadRequestException('Add at least one media item');
+    }
+    if (types.length > MAX_MEDIA_PER_POST) {
+      throw new BadRequestException(
+        `A post can have at most ${MAX_MEDIA_PER_POST} media items`,
+      );
+    }
+    const videos = types.filter((t) => t === CreatorMediaType.VIDEO).length;
+    const images = types.length - videos;
+    if (videos > 1) {
+      throw new BadRequestException('A post can contain only one video');
+    }
+    if (videos === 0) {
+      // Single image or carousel — both valid (1..10 images).
+      return;
+    }
+    if (images > MAX_IMAGES_PER_POST - 1) {
+      throw new BadRequestException(
+        `A mixed post can have at most ${MAX_IMAGES_PER_POST - 1} images alongside the video`,
+      );
+    }
+  }
+
+  private videoThumbnail(videoUrl: string): string | null {
+    return videoUrl.match(/\.[a-zA-Z0-9]+$/)
+      ? videoUrl.replace(/\.[a-zA-Z0-9]+$/, '.jpg')
+      : null;
+  }
+
+  private async deleteAssetQuietly(
+    publicId: string,
+    type: CreatorMediaType,
+  ): Promise<void> {
+    try {
+      await this.cloudinary.deleteMedia(
+        publicId,
+        type === CreatorMediaType.VIDEO ? 'video' : 'image',
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Failed to delete Cloudinary asset ${publicId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+}
+
+/** Derive the media kind from the uploaded MIME type — never trusted input. */
+export function mediaTypeFromMime(
+  mime: string,
+): CreatorMediaType | null {
+  if (/^image\/(jpeg|png|webp)/.test(mime)) return CreatorMediaType.IMAGE;
+  if (/^video\//.test(mime)) return CreatorMediaType.VIDEO;
+  return null;
+}

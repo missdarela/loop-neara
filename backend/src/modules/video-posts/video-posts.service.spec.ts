@@ -31,7 +31,11 @@ describe('VideoPostsService', () => {
     videoUrl: null,
     videoPublicId: null,
     durationSeconds: null,
-    store: { status: 'ACTIVE' },
+    store: {
+      status: 'ACTIVE',
+      contactEmailVerified: true,
+      contactPhoneVerified: false,
+    },
   };
 
   const mockDraftPostWithVideo = {
@@ -300,6 +304,27 @@ describe('VideoPostsService', () => {
         .mockResolvedValueOnce({ status: VendorStatus.PENDING_VERIFICATION });
       await expect(service.publish(USER_ID, POST_ID)).rejects.toThrow(
         ForbiddenException,
+      );
+    });
+
+    it('refuses to publish when no contact method is verified', async () => {
+      mockPrisma.videoPost.findFirst.mockResolvedValue({
+        ...mockDraftPostWithVideo,
+        store: {
+          status: 'ACTIVE',
+          contactEmailVerified: false,
+          contactPhoneVerified: false,
+        },
+      });
+      const promise = service.publish(USER_ID, POST_ID);
+      await expect(promise).rejects.toThrow(BadRequestException);
+      await expect(promise).rejects.toThrow(
+        'Verify a contact email or phone number',
+      );
+      expect(mockPrisma.videoPost.update).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: VideoPostStatus.PUBLISHED },
+        }),
       );
     });
 

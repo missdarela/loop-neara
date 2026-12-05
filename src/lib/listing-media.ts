@@ -108,6 +108,56 @@ export function uploadListingVideo(
   });
 }
 
+export interface UploadedImage {
+  id: string;
+  url: string;
+  altText?: string | null;
+}
+
+interface ImageResponse {
+  image?: UploadedImage;
+}
+
+/**
+ * Uploads an optional listing photo (multipart form-data, field "image",
+ * optional "altText"). Images only — jpeg/png/webp, ≤10 MB server-side.
+ */
+export function uploadListingImage(
+  listingId: string,
+  file: File,
+  altText?: string,
+): Promise<UploadedImage> {
+  const token = getStoredToken();
+  const form = new FormData();
+  form.append("image", file, file.name);
+  if (altText) form.append("altText", altText);
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}/listings/${listingId}/images`);
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+
+    xhr.onload = () => {
+      let body: ImageResponse & { message?: string | string[] } | null = null;
+      try {
+        body = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        // handled via status below
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && body?.image) {
+        resolve(body.image);
+        return;
+      }
+      const message = Array.isArray(body?.message)
+        ? body.message.join(". ")
+        : body?.message;
+      reject(new Error(message ?? `Upload failed (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error("Network error during upload."));
+    xhr.send(form);
+  });
+}
+
 /** Removes an uploaded listing video (DELETE /api/listings/:id/media/:mediaId). */
 export async function deleteListingMedia(
   listingId: string,

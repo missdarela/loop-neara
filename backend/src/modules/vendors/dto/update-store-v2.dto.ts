@@ -99,6 +99,25 @@ export class UpdateStoreV2Dto {
   @IsBoolean()
   pickupAvailable?: boolean;
 
+  /** Public contact visibility — verified methods only reach the public
+   *  projection when both verified AND enabled here. */
+  @IsOptional()
+  @IsBoolean()
+  contactPhoneVisible?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  contactWhatsappVisible?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  contactEmailVisible?: boolean;
+
+  /** Whether shoppers can start FYND conversations with this store. */
+  @IsOptional()
+  @IsBoolean()
+  messagingEnabled?: boolean;
+
   @IsOptional()
   @IsEnum(LocationVisibility)
   locationVisibility?: LocationVisibility;

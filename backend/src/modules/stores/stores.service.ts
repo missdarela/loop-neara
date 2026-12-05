@@ -19,6 +19,11 @@ import type {
 } from '../listings/discovery/discovery.types';
 import { StoreQueryDto } from './dto/store-query.dto';
 import { FeedQueryDto } from '../listings/dto/feed-query.dto';
+import {
+  PUBLIC_CONTACT_STORE_SELECT,
+  toPublicContact,
+  type PublicContact,
+} from './public-contact';
 
 const DEFAULT_STORE_LIMIT = 10;
 
@@ -36,6 +41,9 @@ const PUBLIC_STORE_SELECT = {
   logoUrl: true,
   coverUrl: true,
   locationVisibility: true,
+  // Raw contact fields are selected ONLY so toPublicContact can gate
+  // them — they are stripped in toCard and never reach the response.
+  ...PUBLIC_CONTACT_STORE_SELECT,
   category: { select: { id: true, name: true, slug: true } },
   location: {
     select: {
@@ -91,6 +99,8 @@ export interface PublicStoreCard {
   listingCount: number;
   /** Present only when the request supplied geo params AND visibility allows it. */
   distanceKm?: number;
+  /** Gated public contact channels — verified AND vendor-enabled only. */
+  contact: PublicContact;
 }
 
 @Injectable()
@@ -246,7 +256,20 @@ export class StoresService {
    * but callers receive no distance value.
    */
   private toCard(row: StoreRow, geo?: GeoFilter): PublicStoreCard {
-    const { location, locationVisibility, _count, ...rest } = row;
+    const {
+      location,
+      locationVisibility,
+      _count,
+      contactEmail,
+      contactPhone,
+      contactEmailVerified,
+      contactPhoneVerified,
+      contactPhoneVisible,
+      contactWhatsappVisible,
+      contactEmailVisible,
+      messagingEnabled,
+      ...rest
+    } = row;
 
     let distanceKm: number | undefined;
     // Only compute distance when the vendor chose EXACT visibility.
@@ -286,6 +309,16 @@ export class StoresService {
       ...rest,
       location: publicLocation,
       listingCount: _count.listings,
+      contact: toPublicContact({
+        contactEmail,
+        contactPhone,
+        contactEmailVerified,
+        contactPhoneVerified,
+        contactPhoneVisible,
+        contactWhatsappVisible,
+        contactEmailVisible,
+        messagingEnabled,
+      }),
       ...(distanceKm !== undefined ? { distanceKm } : {}),
     };
   }

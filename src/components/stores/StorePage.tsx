@@ -19,6 +19,7 @@ import {
 import { getStore, getStoreListings, type StoreCard } from "@/lib/stores-api";
 import type { FeedPage } from "@/lib/discovery-api";
 import { FeedGridCard } from "@/components/feed/FeedGridCard";
+import { ContactActions } from "@/components/contact/ContactActions";
 
 export function StorePage({
   slug,
@@ -181,6 +182,12 @@ export function StorePage({
               {store.description}
             </p>
           )}
+          <div className="mt-4">
+            <ContactActions
+              storeId={store.id}
+              contact={store.contact}
+            />
+          </div>
         </div>
       </header>
 

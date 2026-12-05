@@ -200,6 +200,17 @@ export class VideoPostsService {
       );
     }
 
+    // Same contact-verification gate as listings: an unverified store
+    // must not put content into public discovery.
+    if (
+      !post.store.contactEmailVerified &&
+      !post.store.contactPhoneVerified
+    ) {
+      throw new BadRequestException(
+        'Verify a contact email or phone number before publishing',
+      );
+    }
+
     return this.prisma.videoPost.update({
       where: { id: post.id },
       data: { status: VideoPostStatus.PUBLISHED },
@@ -293,7 +304,13 @@ export class VideoPostsService {
         videoUrl: true,
         videoPublicId: true,
         durationSeconds: true,
-        store: { select: { status: true } },
+        store: {
+          select: {
+            status: true,
+            contactEmailVerified: true,
+            contactPhoneVerified: true,
+          },
+        },
       },
     });
     if (!post) {

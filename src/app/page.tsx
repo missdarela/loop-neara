@@ -1,5 +1,5 @@
 import { WindowShopFeed } from "@/components/feed/WindowShopFeed";
-import { getFeed, type FeedPage } from "@/lib/discovery-api";
+import { getUnifiedFeed, type UnifiedFeedPage } from "@/lib/creators-api";
 
 // The feed changes constantly — never serve a build-time snapshot.
 export const dynamic = "force-dynamic";
@@ -34,10 +34,10 @@ export default async function Home({
       ? { lat, lng, radiusKm }
       : null;
 
-  let initialPage: FeedPage | null = null;
+  let initialPage: UnifiedFeedPage | null = null;
   let initialError: string | null = null;
   try {
-    initialPage = await getFeed({ limit: 10, ...(geo ?? {}) });
+    initialPage = await getUnifiedFeed({ limit: 10, ...(geo ?? {}) });
   } catch {
     initialError =
       "We couldn't reach the shop right now. Check your connection and try again.";

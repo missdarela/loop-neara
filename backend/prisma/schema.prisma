@@ -93,10 +93,47 @@ enum ContactVerificationType {
   PHONE
 }
 
+// Message payload types — TEXT only in v1; the enum leaves room for
+// future media/system message types without a schema rewrite.
+enum MessageType {
+  TEXT
+}
+
+// Why a conversation was reported.
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  INAPPROPRIATE
+  OTHER
+}
+
+// Lifecycle of a creator post — mirrors the listing/video-post pattern.
+enum CreatorPostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// Media kind inside a creator post (a post may mix at most one video
+// with images; ordering lives on CreatorPostMedia.sortOrder).
+enum CreatorMediaType {
+  VIDEO
+  IMAGE
+}
+
+// Moderation lifecycle of a report.
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
   // Optional — chosen later during profile/vendor setup
+  creatorProfile  CreatorProfile?
+  creatorFollows  CreatorFollow[]         @relation("CreatorFollower")
   username     String?  @unique
   firstName    String
   lastName     String
@@ -112,6 +149,13 @@ model User {
   bio          String?  @db.VarChar(500)
   vendor          Vendor?
   onboardingDraft OnboardingDraft?
+  // Messaging participation (1:1 conversations)
+  conversations   ConversationParticipant[]
+  sentMessages    Message[]                 @relation("MessageSender")
+  blocksMade      UserBlock[]               @relation("Blocker")
+  blocksReceived  UserBlock[]               @relation("Blocked")
+  reportsMade     MessageReport[]           @relation("Reporter")
+  reportsReceived MessageReport[]           @relation("ReportedUser")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
@@ -150,6 +194,13 @@ model Store {
   // Whether each contact method has been verified
   contactEmailVerified Boolean          @default(false)
   contactPhoneVerified Boolean          @default(false)
+  // Public contact visibility — a verified method is NEVER automatically
+  // public; the vendor opts each channel in explicitly. Messaging is
+  // FYND-internal (exposes no contact details) so it defaults to on.
+  contactPhoneVisible    Boolean        @default(false)
+  contactWhatsappVisible Boolean        @default(false)
+  contactEmailVisible    Boolean        @default(false)
+  messagingEnabled       Boolean        @default(true)
   // Fulfilment options
   deliveryAvailable Boolean            @default(false)
   pickupAvailable   Boolean            @default(false)
@@ -165,6 +216,8 @@ model Store {
   verificationTokens  ContactVerificationToken[]
   listings    Listing[]
   videoPosts  VideoPost[]
+  conversations Conversation[]
+  messages      Message[]
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -222,6 +275,8 @@ model Listing {
   videos      Video[]
   images      Image[]
   videoPosts  VideoPost[]
+  conversations Conversation[]
+  messages      Message[]
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
@@ -447,4 +502,196 @@ model ContactVerificationToken {
 
   @@index([storeId])
   @@index([token])
+}
+
+// ─── Messaging (Batch 1) ─────────────────────────────────────────────────────
+
+/**
+ * A 1:1 direct conversation between two User accounts. Conversations are
+ * user-scoped, not store-scoped: a shopper messaging the same vendor via
+ * different stores reuses one conversation. `participantKey` is the sorted
+ * "userA:userB" pair — DB-unique so concurrent starts cannot duplicate.
+ * storeId/listingId capture the INITIAL context the conversation was
+ * opened from (SetNull if that store/listing is later removed).
+ */
+model Conversation {
+  id             String   @id @default(cuid())
+  participantKey String   @unique
+  storeId        String?
+  store          Store?   @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  listingId      String?
+  listing        Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  lastMessageAt  DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  participants ConversationParticipant[]
+  messages     Message[]
+  reports      MessageReport[]
+
+  @@index([lastMessageAt])
+}
+
+/** Membership + per-user read position for a conversation. */
+model ConversationParticipant {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt       DateTime     @default(now())
+  lastReadAt     DateTime?
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+/**
+ * A single TEXT message. Optional storeId/listingId carry the context the
+ * sender was viewing (e.g. "about this listing") without changing the
+ * conversation's initial context.
+ */
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User        @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  content        String      @db.VarChar(2000)
+  messageType    MessageType @default(TEXT)
+  storeId        String?
+  store          Store?      @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  listingId      String?
+  listing        Listing?    @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime    @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+/**
+ * A user report against a conversation. Private — only the reporter and
+ * the reported participant are identifiable; moderation happens later.
+ */
+model MessageReport {
+  id              String       @id @default(cuid())
+  conversationId  String
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reporterId      String
+  reporter        User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUserId  String
+  reportedUser    User         @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reason          ReportReason
+  description     String?      @db.VarChar(1000)
+  status          ReportStatus @default(OPEN)
+  createdAt       DateTime     @default(now())
+
+  @@index([conversationId])
+  @@index([reporterId])
+  @@index([status])
+}
+
+/**
+ * One-directional user block. Either direction blocks new conversations
+ * and makes existing conversations read-only for the pair.
+ */
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+// ─── Creators (Batch 3) ──────────────────────────────────────────────────────
+
+/**
+ * Public creator identity — one per User, independent of Vendor capability.
+ * `username` is the public handle (unique, case-insensitive via MySQL
+ * collation). `locationLabel` is a free-text GENERAL location ("Lagos,
+ * Nigeria") — never a street address or coordinates.
+ * `topics` is a JSON string[] of content interests (validated in service).
+ * The avatar is the user's account avatar — one avatar system, no dupes.
+ */
+model CreatorProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username      String   @unique @db.VarChar(30)
+  displayName   String   @db.VarChar(80)
+  bio           String?  @db.VarChar(500)
+  locationLabel String?  @db.VarChar(120)
+  topics        Json?    // string[] — content interests
+  posts         CreatorPost[]
+  followers     CreatorFollow[] @relation("FollowedCreator")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([username])
+}
+
+/**
+ * Independent creator post — NOT tied to any Store or Listing.
+ * Media lives in CreatorPostMedia (ordered); a post may be a single
+ * video, a single image, an image carousel (2–10), or video+images.
+ * Lifecycle: DRAFT → PUBLISHED | ARCHIVED (same pattern as listings).
+ */
+model CreatorPost {
+  id          String             @id @default(cuid())
+  creatorId   String
+  creator     CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  caption     String?            @db.VarChar(2200)
+  locationLabel String?          @db.VarChar(120)
+  topics      Json?              // string[] — per-post content topics
+  status      CreatorPostStatus  @default(DRAFT)
+  media       CreatorPostMedia[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([creatorId])
+  @@index([status, createdAt])
+}
+
+/**
+ * One media item inside a creator post. `sortOrder` preserves the
+ * creator's chosen ordering (carousel slides / mixed-media sequence).
+ * publicId enables Cloudinary cleanup on replace/delete.
+ */
+model CreatorPostMedia {
+  id              String           @id @default(cuid())
+  postId          String
+  post            CreatorPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  type            CreatorMediaType
+  url             String
+  publicId        String
+  thumbnailUrl    String?
+  durationSeconds Int?
+  altText         String?          @db.VarChar(200)
+  sortOrder       Int              @default(0)
+  createdAt       DateTime         @default(now())
+
+  @@index([postId])
+}
+
+/**
+ * One-directional follow: a User follows a CreatorProfile.
+ * Unique per (follower, creator) pair — duplicates impossible.
+ * Self-follow is blocked in the service (follower.userId ≠ creator.userId).
+ */
+model CreatorFollow {
+  id         String          @id @default(cuid())
+  followerId String
+  follower   User            @relation("CreatorFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  creatorId  String
+  creator    CreatorProfile  @relation("FollowedCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime        @default(now())
+
+  @@unique([followerId, creatorId])
+  @@index([creatorId])
 }

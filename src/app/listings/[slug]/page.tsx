@@ -1,7 +1,10 @@
+import Link from "next/link";
 import { MapPin, Storefront } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getListingBySlug } from "@/lib/listings-api";
+import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { ContactActions } from "@/components/contact/ContactActions";
 
 /**
  * Public listing detail — fetches the published listing by slug.
@@ -46,7 +49,6 @@ export default async function ListingDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  const video = listing.videos[0] ?? null;
   const locationText = listing.location
     ? [listing.location.city, listing.location.state, listing.location.country]
         .filter(Boolean)
@@ -56,19 +58,8 @@ export default async function ListingDetailPage({ params }: PageProps) {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-6">
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr]">
-        {/* Video */}
-        {video && (
-          <div className="mx-auto w-full max-w-[280px] md:mx-0 md:max-w-none">
-            <video
-              src={video.url}
-              poster={video.thumbnailUrl ?? undefined}
-              controls
-              playsInline
-              preload="metadata"
-              className="aspect-[9/16] max-h-[72dvh] w-full rounded-3xl bg-black object-contain"
-            />
-          </div>
-        )}
+        {/* Media — all videos + images via the gallery */}
+        <ListingMediaGallery videos={listing.videos} images={listing.images} />
 
         {/* Details */}
         <div className="flex min-w-0 flex-col">
@@ -114,16 +105,38 @@ export default async function ListingDetailPage({ params }: PageProps) {
             </p>
           )}
 
-          {/* Store */}
-          <div className="mt-8 flex items-center gap-3 rounded-2xl border border-border bg-surface p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted">
-              <Storefront size={20} className="text-muted" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">
-                {listing.store.name}
-              </p>
-              <p className="text-xs text-muted">Vendor on LOOP NEARA</p>
+          {/* Store — links through to the public store page; contact
+              actions appear only for verified + vendor-enabled channels. */}
+          <div className="mt-8 rounded-2xl border border-border bg-surface p-4">
+            <Link
+              href={`/stores/${listing.store.slug}`}
+              className="flex items-center gap-3 transition-opacity hover:opacity-80"
+            >
+              {listing.store.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL
+                <img
+                  src={listing.store.logoUrl}
+                  alt={`${listing.store.name} logo`}
+                  className="h-10 w-10 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted">
+                  <Storefront size={20} className="text-muted" aria-hidden="true" />
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">
+                  {listing.store.name}
+                </p>
+                <p className="text-xs text-muted">View store</p>
+              </div>
+            </Link>
+            <div className="mt-4">
+              <ContactActions
+                storeId={listing.store.id}
+                listingId={listing.id}
+                contact={listing.store.contact}
+              />
             </div>
           </div>
         </div>

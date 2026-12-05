@@ -28,6 +28,10 @@ import type {
   FeedCard,
   GeoFilter,
 } from './discovery/discovery.types';
+import {
+  PUBLIC_CONTACT_STORE_SELECT,
+  toPublicContact,
+} from '../stores/public-contact';
 
 const VIDEO_SELECT = {
   id: true,
@@ -107,6 +111,9 @@ const PUBLIC_LISTING_SELECT = {
       slug: true,
       logoUrl: true,
       locationVisibility: true,
+      // Raw contact fields selected only for gating — stripped before
+      // the response leaves findBySlug (see toPublicContact).
+      ...PUBLIC_CONTACT_STORE_SELECT,
     },
   },
 } satisfies Prisma.ListingSelect;
@@ -114,6 +121,9 @@ const PUBLIC_LISTING_SELECT = {
 /** Lighter shape for vendor list views — media included, no store/category joins. */
 const VENDOR_LISTING_SELECT = {
   id: true,
+  // Owning store id — lets the vendor dashboard group/filter listings
+  // per store without a join.
+  storeId: true,
   title: true,
   slug: true,
   description: true,
@@ -352,7 +362,31 @@ export class ListingsService {
     // GENERAL: city, neighbourhood, state, country only — no street,
     //          no postal code, no precise coordinates.
     // HIDDEN : entire location block nulled out.
-    const { locationVisibility, ...publicStore } = listing.store;
+    const {
+      locationVisibility,
+      contactEmail,
+      contactPhone,
+      contactEmailVerified,
+      contactPhoneVerified,
+      contactPhoneVisible,
+      contactWhatsappVisible,
+      contactEmailVisible,
+      messagingEnabled,
+      ...publicStoreBase
+    } = listing.store;
+    const publicStore = {
+      ...publicStoreBase,
+      contact: toPublicContact({
+        contactEmail,
+        contactPhone,
+        contactEmailVerified,
+        contactPhoneVerified,
+        contactPhoneVisible,
+        contactWhatsappVisible,
+        contactEmailVisible,
+        messagingEnabled,
+      }),
+    };
     let location = listing.location;
     if (location) {
       if (locationVisibility === LocationVisibility.HIDDEN) {
@@ -448,6 +482,18 @@ export class ListingsService {
         if (current.store.status !== 'ACTIVE') {
           throw new BadRequestException(
             'This store is deactivated — reactivate it to publish listings',
+          );
+        }
+        // Security: a store must prove ownership of at least one contact
+        // method (email or phone) before it can put listings in public
+        // discovery. Supplying a contact is not verification — the flag
+        // is only set by confirming a verification token.
+        if (
+          !current.store.contactEmailVerified &&
+          !current.store.contactPhoneVerified
+        ) {
+          throw new BadRequestException(
+            'Verify a contact email or phone number before publishing listings',
           );
         }
         // A location object in this same request satisfies the location gate
@@ -918,7 +964,13 @@ export class ListingsService {
         categoryId: true,
         locationId: true,
         location: { select: { latitude: true, longitude: true } },
-        store: { select: { status: true } },
+        store: {
+          select: {
+            status: true,
+            contactEmailVerified: true,
+            contactPhoneVerified: true,
+          },
+        },
       },
     });
     if (!listing) {

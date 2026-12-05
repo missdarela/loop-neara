@@ -23,6 +23,9 @@ export interface LocationForm {
 export interface DraftForm {
   storeName: string;
   slug: string;
+  /** Frontend-only: true once the vendor hand-edits the slug in Step 3.
+   *  Not persisted — a restored draft with a saved slug counts as customized. */
+  slugCustomized: boolean;
   description: string;
   businessTypes: BusinessType[];
   primaryCategoryId: string;
@@ -44,6 +47,7 @@ export interface DraftForm {
 export const EMPTY_FORM: DraftForm = {
   storeName: "",
   slug: "",
+  slugCustomized: false,
   description: "",
   businessTypes: [],
   primaryCategoryId: "",

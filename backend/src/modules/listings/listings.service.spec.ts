@@ -356,7 +356,11 @@ describe('ListingsService', () => {
       categoryId: mockCategoryId,
       locationId: 'loc-1',
       location: { latitude: 6.5, longitude: 3.37 },
-      store: { status: 'ACTIVE' },
+      store: {
+        status: 'ACTIVE',
+        contactEmailVerified: true,
+        contactPhoneVerified: false,
+      },
     };
 
     beforeEach(() => {
@@ -415,6 +419,47 @@ describe('ListingsService', () => {
 
       expect(mockPrismaService.listing.update).toHaveBeenCalled();
       expect(result.status).toBe(ListingStatus.PUBLISHED);
+    });
+
+    it('blocks publishing when no contact method is verified', async () => {
+      mockPrismaService.vendor.findUnique
+        .mockResolvedValueOnce({ id: mockVendorId })
+        .mockResolvedValueOnce({ status: VendorStatus.ACTIVE });
+      mockPrismaService.listing.findFirst.mockResolvedValue({
+        ...publishableListing,
+        store: {
+          status: 'ACTIVE',
+          contactEmailVerified: false,
+          contactPhoneVerified: false,
+        },
+      });
+
+      const promise = service.update(mockUserId, 'listing-1', {
+        status: ListingStatus.PUBLISHED,
+      });
+      await expect(promise).rejects.toThrow(BadRequestException);
+      await expect(promise).rejects.toThrow(
+        'Verify a contact email or phone number',
+      );
+    });
+
+    it('allows publishing when only the phone contact is verified', async () => {
+      mockPrismaService.vendor.findUnique
+        .mockResolvedValueOnce({ id: mockVendorId })
+        .mockResolvedValueOnce({ status: VendorStatus.ACTIVE });
+      mockPrismaService.listing.findFirst.mockResolvedValue({
+        ...publishableListing,
+        store: {
+          status: 'ACTIVE',
+          contactEmailVerified: false,
+          contactPhoneVerified: true,
+        },
+      });
+
+      const result = await service.update(mockUserId, 'listing-1', {
+        status: ListingStatus.PUBLISHED,
+      });
+      expect(result).toBeDefined();
     });
 
     it('blocks publishing into a deactivated store', async () => {

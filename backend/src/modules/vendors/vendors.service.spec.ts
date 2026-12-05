@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -12,9 +11,11 @@ import {
   StoreStatus,
   VendorStatus,
 } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 import { VendorsService } from './vendors.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
+import { MailService } from '../../mail/mail.service';
 
 /**
  * Unit tests for VendorsService — Phase 1 vendor foundation.
@@ -101,6 +102,19 @@ describe('VendorsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         VendorsService,
+        {
+          // No Resend key in tests → dev fallback returns raw tokens,
+          // matching the pre-existing dev behaviour the suite asserts.
+          provide: MailService,
+          useValue: {
+            emailConfigured: false,
+            sendVerificationEmail: jest.fn(),
+          },
+        },
+        {
+          provide: ConfigService,
+          useValue: { get: jest.fn((_key: string, fallback?: unknown) => fallback) },
+        },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: CloudinaryService, useValue: mockCloudinary },
       ],
@@ -391,6 +405,46 @@ describe('VendorsService', () => {
     });
   });
 
+  describe('reactivateStore', () => {
+    it('sets an INACTIVE store back to ACTIVE', async () => {
+      mockPrisma.store.findFirst.mockResolvedValue({
+        ...baseStore,
+        status: StoreStatus.INACTIVE,
+      });
+      mockPrisma.store.update.mockResolvedValue(baseStore);
+      const result = await service.reactivateStore(USER_ID, STORE_ID);
+      expect(result.reactivated).toBe(true);
+      expect(mockPrisma.store.update).toHaveBeenCalledWith({
+        where: { id: STORE_ID },
+        data: { status: StoreStatus.ACTIVE },
+      });
+    });
+
+    it('is idempotent for already-active stores', async () => {
+      const result = await service.reactivateStore(USER_ID, STORE_ID);
+      expect(result.reactivated).toBe(true);
+      expect(mockPrisma.store.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects suspended stores', async () => {
+      mockPrisma.store.findFirst.mockResolvedValue({
+        ...baseStore,
+        status: StoreStatus.SUSPENDED,
+      });
+      await expect(
+        service.reactivateStore(USER_ID, STORE_ID),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.store.update).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 for a store owned by another vendor', async () => {
+      mockPrisma.store.findFirst.mockResolvedValue(null);
+      await expect(
+        service.reactivateStore(USER_ID, STORE_ID),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
   // ═══════════════════ service coverage (F) ══════════════════════
 
   describe('setServiceCoverage', () => {
@@ -485,6 +539,65 @@ describe('VendorsService', () => {
         }),
       ).rejects.toThrow('expired');
     });
+
+    it('rejects an already-used token (query requires verifiedAt: null)', async () => {
+      // A consumed token has verifiedAt set; the lookup filters it out
+      // so it can never be replayed.
+      mockPrisma.contactVerificationToken.findFirst.mockResolvedValue(null);
+      await expect(
+        service.confirmContactVerification(USER_ID, STORE_ID, {
+          token: 'abc',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(
+        mockPrisma.contactVerificationToken.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ verifiedAt: null }),
+        }),
+      );
+    });
+
+    it('verifying PHONE sets contactPhoneVerified, not contactEmailVerified', async () => {
+      mockPrisma.contactVerificationToken.findFirst.mockResolvedValue({
+        id: 'tok-2',
+        type: 'PHONE',
+        token: 'xyz',
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+      mockPrisma.contactVerificationToken.update.mockResolvedValue({});
+      mockPrisma.store.update.mockResolvedValue(baseStore);
+
+      await service.confirmContactVerification(USER_ID, STORE_ID, {
+        token: 'xyz',
+      });
+
+      expect(mockPrisma.store.update).toHaveBeenCalledWith({
+        where: { id: STORE_ID },
+        data: { contactPhoneVerified: true },
+      });
+    });
+
+    it('changing the email deletes pending EMAIL verification tokens', async () => {
+      mockPrisma.store.update.mockResolvedValue(baseStore);
+
+      await service.updateStore(USER_ID, STORE_ID, {
+        contactEmail: 'new@example.com',
+      });
+
+      expect(
+        mockPrisma.contactVerificationToken.deleteMany,
+      ).toHaveBeenCalledWith({
+        where: { storeId: STORE_ID, type: 'EMAIL', verifiedAt: null },
+      });
+      expect(
+        mockPrisma.contactVerificationToken.deleteMany,
+      ).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ type: 'PHONE' }),
+        }),
+      );
+    });
   });
 
   // ═══════════════════ onboarding draft (C) ══════════════════════
@@ -509,6 +622,47 @@ describe('VendorsService', () => {
         service.saveDraft(USER_ID, { storeName: 'X' }),
       ).rejects.toThrow(ConflictException);
     });
+
+    it('persists primary and secondary category ids on the draft', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue(null);
+      mockPrisma.onboardingDraft.upsert.mockResolvedValue({ id: 'd1' });
+      mockPrisma.category.findUnique.mockResolvedValue({ id: CATEGORY_ID });
+      mockPrisma.category.findMany.mockResolvedValue([{ id: 'cat-2' }]);
+
+      await service.saveDraft(USER_ID, {
+        primaryCategoryId: CATEGORY_ID,
+        secondaryCategoryIds: ['cat-2'],
+      });
+
+      expect(mockPrisma.onboardingDraft.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({
+            primaryCategoryId: CATEGORY_ID,
+            secondaryCategoryIds: ['cat-2'],
+          }),
+        }),
+      );
+    });
+
+    it('rejects an unknown primary category id', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue(null);
+      mockPrisma.category.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.saveDraft(USER_ID, { primaryCategoryId: 'bad-cat' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.onboardingDraft.upsert).not.toHaveBeenCalled();
+    });
+
+    it('rejects unknown secondary category ids', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue(null);
+      mockPrisma.category.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.saveDraft(USER_ID, { secondaryCategoryIds: ['bad-cat'] }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.onboardingDraft.upsert).not.toHaveBeenCalled();
+    });
   });
 
   describe('completeDraft', () => {
@@ -520,8 +674,8 @@ describe('VendorsService', () => {
       slug: null,
       description: 'Desc',
       businessTypes: [BusinessType.ONLINE],
-      primaryCategoryId: null,
-      secondaryCategoryIds: [],
+      primaryCategoryId: CATEGORY_ID,
+      secondaryCategoryIds: ['cat-2'],
       logoUrl: null,
       logoPublicId: null,
       coverUrl: null,
@@ -530,7 +684,9 @@ describe('VendorsService', () => {
       locationVisibility: LocationVisibility.GENERAL,
       contactEmail: 'd@example.com',
       contactPhone: null,
-      contactEmailVerified: true,
+      // Drafts can never hold a genuinely verified contact — verification
+      // is store-scoped and only exists post-creation.
+      contactEmailVerified: false,
       contactPhoneVerified: false,
       deliveryAvailable: true,
       pickupAvailable: false,
@@ -542,6 +698,8 @@ describe('VendorsService', () => {
       mockPrisma.onboardingDraft.findUnique.mockResolvedValue(validDraft);
       mockPrisma.store.findUnique.mockResolvedValue(null);
       mockPrisma.storeSlugHistory.findUnique.mockResolvedValue(null);
+      mockPrisma.category.findUnique.mockResolvedValue({ id: CATEGORY_ID });
+      mockPrisma.category.findMany.mockResolvedValue([{ id: 'cat-2' }]);
       mockPrisma.vendor.create.mockResolvedValue({
         stores: [{ id: 'new-store' }],
       });
@@ -565,6 +723,17 @@ describe('VendorsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('requires a primary category', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
+        ...validDraft,
+        primaryCategoryId: null,
+      });
+      await expect(
+        service.completeDraft(USER_ID, { termsAccepted: true }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
     it('requires at least one contact method', async () => {
       mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
         ...validDraft,
@@ -576,15 +745,35 @@ describe('VendorsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('requires at least one verified contact', async () => {
-      mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
-        ...validDraft,
-        contactEmailVerified: false,
-        contactPhoneVerified: false,
+    it('completes onboarding with no verified contact and creates an unverified store', async () => {
+      mockPrisma.vendor.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({
+          id: VENDOR_ID,
+          status: VendorStatus.ACTIVE,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          stores: [baseStore],
+        });
+
+      await service.completeDraft(USER_ID, { termsAccepted: true });
+
+      expect(mockPrisma.vendor.create).toHaveBeenCalled();
+      const createData = mockPrisma.vendor.create.mock.calls[0][0].data
+        .stores.create;
+      // Supplied contacts are NOT verified — flags must be unset/false.
+      expect(createData.contactEmailVerified ?? false).toBe(false);
+      expect(createData.contactPhoneVerified ?? false).toBe(false);
+    });
+
+    it('an existing vendor is not blocked by the unverified draft on retry', async () => {
+      // vendor.findUnique resolves a vendor → completeDraft returns the
+      // existing profile without ever touching verification flags.
+      const profile = await service.completeDraft(USER_ID, {
+        termsAccepted: true,
       });
-      await expect(
-        service.completeDraft(USER_ID, { termsAccepted: true }),
-      ).rejects.toThrow('verified');
+      expect(profile.id).toBe(VENDOR_ID);
+      expect(mockPrisma.vendor.create).not.toHaveBeenCalled();
     });
 
     it('atomically creates vendor + store and marks draft completed', async () => {
@@ -620,6 +809,118 @@ describe('VendorsService', () => {
         where: { id: USER_ID },
         data: { primaryIntent: 'SELLER' },
       });
+    });
+
+    it('persists primary and secondary category relationships on the new store', async () => {
+      mockPrisma.vendor.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({
+          id: VENDOR_ID,
+          status: VendorStatus.ACTIVE,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          stores: [baseStore],
+        });
+
+      await service.completeDraft(USER_ID, { termsAccepted: true });
+
+      // Primary category connected on the store
+      expect(mockPrisma.vendor.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            stores: expect.objectContaining({
+              create: expect.objectContaining({
+                category: { connect: { id: CATEGORY_ID } },
+              }),
+            }),
+          }),
+        }),
+      );
+      // Secondary categories written, primary filtered out
+      expect(mockPrisma.storeSecondaryCategory.createMany).toHaveBeenCalledWith({
+        data: [{ storeId: 'new-store', categoryId: 'cat-2' }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('rejects completion when a secondary category id does not exist', async () => {
+      mockPrisma.vendor.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.category.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.completeDraft(USER_ID, { termsAccepted: true }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('uses an explicit draft slug for the new store', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
+        ...validDraft,
+        slug: 'custom-store-url',
+      });
+      mockPrisma.vendor.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({
+          id: VENDOR_ID,
+          status: VendorStatus.ACTIVE,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          stores: [baseStore],
+        });
+
+      await service.completeDraft(USER_ID, { termsAccepted: true });
+
+      expect(mockPrisma.vendor.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            stores: expect.objectContaining({
+              create: expect.objectContaining({ slug: 'custom-store-url' }),
+            }),
+          }),
+        }),
+      );
+    });
+
+    it('rejects an explicit draft slug that is already taken', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
+        ...validDraft,
+        slug: 'taken-slug',
+      });
+      mockPrisma.vendor.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.store.findUnique.mockResolvedValue({ id: 'other-store' });
+
+      await expect(
+        service.completeDraft(USER_ID, { termsAccepted: true }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects an explicit draft slug reserved in slug history', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
+        ...validDraft,
+        slug: 'old-slug',
+      });
+      mockPrisma.vendor.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.store.findUnique.mockResolvedValue(null);
+      mockPrisma.storeSlugHistory.findUnique.mockResolvedValue({ id: 'h1' });
+
+      await expect(
+        service.completeDraft(USER_ID, { termsAccepted: true }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a malformed explicit draft slug', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
+        ...validDraft,
+        slug: 'Bad Slug!',
+      });
+      mockPrisma.vendor.findUnique.mockResolvedValueOnce(null);
+
+      await expect(
+        service.completeDraft(USER_ID, { termsAccepted: true }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('is idempotent — returns existing vendor on repeat submit', async () => {
@@ -825,6 +1126,113 @@ describe('VendorsService', () => {
   });
 
   // ═══════════════════ slug redirect (E) ═════════════════════════
+
+  describe('getDraftStatus', () => {
+    it('returns null draft when the user has no onboarding draft', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue(null);
+      mockPrisma.vendor.findUnique.mockResolvedValue(null);
+
+      const result = await service.getDraftStatus(USER_ID);
+
+      expect(result).toEqual({ draft: null, hasVendor: false });
+      expect(mockPrisma.onboardingDraft.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: USER_ID } }),
+      );
+    });
+
+    it('returns status and currentStep for an IN_PROGRESS draft', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
+        status: OnboardingDraftStatus.IN_PROGRESS,
+        currentStep: 3,
+      });
+      mockPrisma.vendor.findUnique.mockResolvedValue(null);
+
+      const result = await service.getDraftStatus(USER_ID);
+
+      expect(result).toEqual({
+        draft: { status: 'IN_PROGRESS', currentStep: 3 },
+        hasVendor: false,
+      });
+    });
+
+    it('returns COMPLETED and ABANDONED drafts without filtering', async () => {
+      for (const status of [
+        OnboardingDraftStatus.COMPLETED,
+        OnboardingDraftStatus.ABANDONED,
+      ]) {
+        mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
+          status,
+          currentStep: 1,
+        });
+        mockPrisma.vendor.findUnique.mockResolvedValue(null);
+        const result = await service.getDraftStatus(USER_ID);
+        expect(result.draft?.status).toBe(status);
+      }
+    });
+
+    it('reports hasVendor when the user already has a vendor profile', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue({
+        status: OnboardingDraftStatus.IN_PROGRESS,
+        currentStep: 2,
+      });
+      mockPrisma.vendor.findUnique.mockResolvedValue({ id: VENDOR_ID });
+
+      const result = await service.getDraftStatus(USER_ID);
+
+      expect(result.hasVendor).toBe(true);
+      expect(mockPrisma.vendor.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: USER_ID } }),
+      );
+    });
+
+    it('never creates or modifies a draft (no upsert/update)', async () => {
+      mockPrisma.onboardingDraft.findUnique.mockResolvedValue(null);
+      mockPrisma.vendor.findUnique.mockResolvedValue(null);
+
+      await service.getDraftStatus(USER_ID);
+
+      expect(mockPrisma.onboardingDraft.upsert).not.toHaveBeenCalled();
+      expect(mockPrisma.onboardingDraft.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('checkSlugAvailability', () => {
+    it('reports invalid for malformed slugs without hitting the database', async () => {
+      const result = await service.checkSlugAvailability('Bad Slug!');
+      expect(result).toEqual({ available: false, reason: 'invalid' });
+      expect(mockPrisma.store.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('reports invalid for slugs over 70 characters', async () => {
+      const result = await service.checkSlugAvailability('a'.repeat(71));
+      expect(result).toEqual({ available: false, reason: 'invalid' });
+    });
+
+    it('reports taken when a store owns the slug', async () => {
+      mockPrisma.store.findUnique.mockResolvedValue({ id: 's1' });
+      const result = await service.checkSlugAvailability('my-store');
+      expect(result).toEqual({ available: false, reason: 'taken' });
+    });
+
+    it('reports taken when the slug is reserved in history', async () => {
+      mockPrisma.store.findUnique.mockResolvedValue(null);
+      mockPrisma.storeSlugHistory.findUnique.mockResolvedValue({ id: 'h1' });
+      const result = await service.checkSlugAvailability('old-slug');
+      expect(result).toEqual({ available: false, reason: 'taken' });
+    });
+
+    it('reports available for a free slug and normalizes case', async () => {
+      mockPrisma.store.findUnique.mockResolvedValue(null);
+      mockPrisma.storeSlugHistory.findUnique.mockResolvedValue(null);
+      const result = await service.checkSlugAvailability('  My-Cool-Store ');
+      expect(result).toEqual({ available: true, reason: 'available' });
+      expect(mockPrisma.store.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { slug: 'my-cool-store' },
+        }),
+      );
+    });
+  });
 
   describe('resolveSlugRedirect', () => {
     it('returns the current slug for a historic slug', async () => {

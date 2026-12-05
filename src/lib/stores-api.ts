@@ -6,6 +6,7 @@
 
 import { apiRequest } from "./api";
 import type { FeedPage } from "./discovery-api";
+import type { PublicContact } from "./public-contact";
 
 /** Public store card — matches the backend's PublicStoreCard projection. */
 export interface StoreCard {
@@ -24,6 +25,8 @@ export interface StoreCard {
   listingCount: number;
   /** Only present when the request supplied geo params. */
   distanceKm?: number;
+  /** Gated public contact channels — verified AND vendor-enabled only. */
+  contact: PublicContact;
 }
 
 export interface StoreListPage {

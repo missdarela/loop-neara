@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -71,6 +72,16 @@ export class VendorsController {
     return { draft: await this.vendorsService.getOrCreateDraft(user.id) };
   }
 
+  /**
+   * GET /vendors/onboarding/draft/status — read-only status check for the
+   * account dashboard. Never creates a draft (unlike GET .../draft, which
+   * upserts). Returns only what the dashboard needs.
+   */
+  @Get('onboarding/draft/status')
+  async draftStatus(@CurrentUser() user: AuthenticatedUser) {
+    return { status: await this.vendorsService.getDraftStatus(user.id) };
+  }
+
   /** PUT /vendors/onboarding/draft — save step progress. */
   @Put('onboarding/draft')
   async saveDraft(
@@ -87,6 +98,16 @@ export class VendorsController {
     @Body() dto: CompleteDraftDto,
   ) {
     return { vendor: await this.vendorsService.completeDraft(user.id, dto) };
+  }
+
+  /**
+   * GET /vendors/onboarding/slug-availability?slug=… — advisory check
+   * whether a Store URL is free. Returns only availability, never store
+   * details. Uniqueness is re-validated inside the completion transaction.
+   */
+  @Get('onboarding/slug-availability')
+  async slugAvailability(@Query('slug') slug: string) {
+    return this.vendorsService.checkSlugAvailability(slug ?? '');
   }
 
   /** DELETE /vendors/onboarding/draft — abandon an in-progress draft. */
@@ -191,6 +212,15 @@ export class VendorsController {
     @Param('storeId') storeId: string,
   ) {
     return this.vendorsService.deactivateStore(user.id, storeId);
+  }
+
+  /** POST /vendors/me/stores/:storeId/reactivate — restore a deactivated store. */
+  @Post('me/stores/:storeId/reactivate')
+  async reactivateStore(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('storeId') storeId: string,
+  ) {
+    return this.vendorsService.reactivateStore(user.id, storeId);
   }
 
   // ═══════════════════════════════════════════════════════════════

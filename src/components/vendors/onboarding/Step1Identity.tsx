@@ -5,6 +5,7 @@
  * Fields: storeName (required), description (optional), businessTypes (optional)
  */
 
+import { slugifyStoreName } from "@/lib/onboarding-slugs";
 import type { DraftForm, BusinessType } from "./types";
 
 const inputClass =
@@ -56,7 +57,16 @@ export function Step1Identity({ form, onChange, errors }: Props) {
           id="ob-store-name"
           type="text"
           value={form.storeName}
-          onChange={(e) => onChange({ storeName: e.target.value })}
+          onChange={(e) => {
+            const storeName = e.target.value;
+            // Auto-generate the Store URL until the vendor customizes it
+            // manually in Step 3.
+            onChange(
+              form.slugCustomized
+                ? { storeName }
+                : { storeName, slug: slugifyStoreName(storeName) },
+            );
+          }}
           maxLength={100}
           placeholder="e.g. Ada's Thrift Corner"
           autoComplete="organization"

@@ -6,6 +6,14 @@
  * before the wizard can complete onboarding.
  */
 
+import { useEffect, useState } from "react";
+import { apiRequest } from "@/lib/api";
+import { getStoredToken } from "@/lib/token-storage";
+import {
+  buildCategoryNameMap,
+  resolveCategoryNames,
+  type CategoryNode,
+} from "@/lib/onboarding-categories";
 import type { DraftForm } from "./types";
 
 const errorClass = "mt-1 text-xs text-accent";
@@ -37,6 +45,39 @@ function Row({ label, value }: { label: string; value: string | null | undefined
 }
 
 export function Step6Review({ form, onChange, errors, submitError }: Props) {
+  // Resolve category names from the API so a resumed draft shows the
+  // correct primary and secondary categories after a page refresh.
+  const [nameById, setNameById] = useState<Map<string, string> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const token = getStoredToken();
+        const res = await apiRequest<{ categories: CategoryNode[] }>(
+          "/categories",
+          { token },
+        );
+        if (!cancelled) setNameById(buildCategoryNameMap(res.categories));
+      } catch {
+        // Names fall back to whatever the form already carries.
+      }
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  const primaryName =
+    (form.primaryCategoryId && nameById?.get(form.primaryCategoryId)) ||
+    form.primaryCategoryName ||
+    null;
+
+  const secondaryNames = nameById
+    ? resolveCategoryNames(form.secondaryCategoryIds, nameById)
+    : [];
+
   const hasLocation =
     form.location.city ||
     form.location.state ||
@@ -75,7 +116,21 @@ export function Step6Review({ form, onChange, errors, submitError }: Props) {
         <h2 className="text-base font-semibold text-foreground">Your store</h2>
         <dl className="mt-2 divide-y divide-border rounded-lg border border-border bg-surface px-4">
           <Row label="Name" value={form.storeName} />
-          <Row label="Category" value={form.primaryCategoryName || null} />
+          <Row
+            label="Store URL"
+            value={form.slug ? `/stores/${form.slug}` : null}
+          />
+          <Row label="Category" value={primaryName} />
+          <Row
+            label="Secondary categories"
+            value={
+              secondaryNames.length
+                ? secondaryNames.join(", ")
+                : form.secondaryCategoryIds.length
+                  ? "…"
+                  : null
+            }
+          />
           <Row
             label="Type"
             value={

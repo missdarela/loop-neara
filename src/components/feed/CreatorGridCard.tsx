@@ -1,0 +1,106 @@
+"use client";
+
+/**
+ * Desktop/tablet grid tile for a creator post — media preview (video
+ * poster or first image / carousel), creator identity, caption excerpt,
+ * topics and a follow action. Links through to the creator profile.
+ */
+
+import Link from "next/link";
+import { MapPin, Images } from "@phosphor-icons/react";
+import type { CreatorFeedPost } from "@/lib/creators-api";
+import { MediaCarousel } from "./MediaCarousel";
+import { FollowButton } from "./FollowButton";
+
+export function CreatorGridCard({ post }: { post: CreatorFeedPost }) {
+  const creatorName = post.creator.displayName || `@${post.creator.username}`;
+  const cover = post.media[0];
+
+  return (
+    <div className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong">
+      <Link
+        href={`/creators/${post.creator.username}`}
+        className="relative block aspect-[3/4] bg-black"
+      >
+        {cover?.type === "VIDEO" ? (
+          <video
+            src={cover.url}
+            poster={cover.thumbnailUrl ?? undefined}
+            className="h-full w-full object-cover"
+            muted
+            loop
+            playsInline
+            preload="metadata"
+          />
+        ) : post.media.length > 1 ? (
+          <MediaCarousel
+            media={post.media}
+            className="h-full"
+            showArrows
+          />
+        ) : cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={cover.url}
+            alt={cover.altText ?? ""}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        ) : null}
+
+        {post.media.length > 1 && (
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur">
+            <Images size={11} weight="fill" />
+            {post.media.length}
+          </span>
+        )}
+      </Link>
+
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        <div className="flex items-center gap-2">
+          {post.creator.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={post.creator.avatarUrl}
+              alt=""
+              className="h-7 w-7 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">
+              {creatorName.charAt(0).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-foreground">
+              {creatorName}
+            </p>
+            <p className="truncate text-xs text-muted">
+              @{post.creator.username}
+            </p>
+          </div>
+          <FollowButton username={post.creator.username} className="!px-3 !py-1 text-xs" />
+        </div>
+
+        {post.caption && (
+          <p className="line-clamp-2 text-sm text-foreground/90">
+            {post.caption}
+          </p>
+        )}
+
+        <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-muted">
+          {post.topics.length > 0 && (
+            <span className="truncate">
+              {post.topics.slice(0, 2).map((t) => `#${t}`).join(" ")}
+            </span>
+          )}
+          {post.locationLabel && (
+            <span className="inline-flex items-center gap-1">
+              <MapPin size={11} weight="fill" />
+              {post.locationLabel}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

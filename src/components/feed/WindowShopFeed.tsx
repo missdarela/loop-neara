@@ -1,14 +1,22 @@
 "use client";
 
 /**
- * Window Shop feed — the primary discovery surface (design screens 1–3,
- * 8–11). Mobile: vertical snap-scroll of video cards. Tablet/desktop:
- * responsive grid with hover-to-play cards. Cursor-paginated via
- * nextCursor with in-flight dedupe; anonymous-safe.
+ * Window Shop feed — the primary discovery surface. Mobile: vertical
+ * snap-scroll of cards. Tablet/desktop: responsive grid. Cursor-
+ * paginated with in-flight dedupe; anonymous-safe.
  *
- * Tabs map to feed filters: Window Shop (all), Products, Services,
- * Stores. The trailing location icon is a discovery filter, not a tab —
- * the selected location window applies to every listing tab.
+ * Tabs:
+ *  - Window Shop ("foryou"): unified feed — vendor listings + creator
+ *    posts merged server-side via GET /feed.
+ *  - Products / Services: listing-only feed filtered by type.
+ *  - Following (authenticated only): creator posts from followed
+ *    creators via GET /feed/following.
+ *  - Stores: store directory (StoresFeed owns its fetching).
+ *
+ * The trailing location icon is a discovery filter, not a tab — the
+ * selected location window applies to listing-backed tabs. Creator
+ * posts carry no coordinates, so geo-filtered feeds are listing-only
+ * (the backend excludes them honestly).
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,24 +25,38 @@ import {
   ArrowClockwise,
   MagnifyingGlass,
   MapPin,
+  Users,
   WifiSlash,
 } from "@phosphor-icons/react";
-import { getFeed, type FeedPage, type FeedQuery } from "@/lib/discovery-api";
+import { getFeed, type FeedQuery } from "@/lib/discovery-api";
+import {
+  getFollowingFeed,
+  getUnifiedFeed,
+  type UnifiedFeedPage,
+} from "@/lib/creators-api";
 import { useAuth } from "@/components/auth/AuthContext";
+import { appendUnique, itemKey, toUnifiedPage } from "@/lib/unified-feed";
 import { LocationPickerDialog } from "../LocationPickerDialog";
-import { FeedCard } from "./FeedCard";
+import { FeedCard as ListingFeedCard } from "./FeedCard";
 import { FeedCtaCard } from "./FeedCtaCard";
 import { FeedGridCard } from "./FeedGridCard";
+import { CreatorFeedCard } from "./CreatorFeedCard";
+import { CreatorGridCard } from "./CreatorGridCard";
 import { StoresFeed } from "./StoresFeed";
 
-type FeedTab = "foryou" | "products" | "services" | "stores";
+type FeedTab = "foryou" | "products" | "services" | "following" | "stores";
 
-const TABS: { id: FeedTab; label: string }[] = [
+const BASE_TABS: { id: FeedTab; label: string }[] = [
   { id: "foryou", label: "Window Shop" },
   { id: "products", label: "Products" },
   { id: "services", label: "Services" },
   { id: "stores", label: "Stores" },
 ];
+
+const FOLLOWING_TAB: { id: FeedTab; label: string } = {
+  id: "following",
+  label: "Following",
+};
 
 export interface Geo {
   lat: number;
@@ -47,16 +69,17 @@ export function WindowShopFeed({
   initialError,
   initialGeo,
 }: {
-  initialPage: FeedPage | null;
+  initialPage: UnifiedFeedPage | null;
   initialError: string | null;
   /** Geo window supplied via URL (?lat&lng&radiusKm) — written by the
-   *  location picker. Applies to every tab's discovery queries. */
+   *  location picker. Applies to listing-backed tabs. */
   initialGeo?: Geo | null;
 }) {
   const { status } = useAuth();
   const isAnon = status === "unauthenticated";
+  const isAuthed = status === "authenticated";
   const [tab, setTab] = useState<FeedTab>("foryou");
-  const [page, setPage] = useState<FeedPage | null>(initialPage);
+  const [page, setPage] = useState<UnifiedFeedPage | null>(initialPage);
   const [error, setError] = useState<string | null>(initialError);
   const [loadingMore, setLoadingMore] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
@@ -65,17 +88,31 @@ export function WindowShopFeed({
   // this feed (keyed on geo), so geo stays prop-derived per mount.
   const geo = initialGeo ?? null;
 
+  const tabs = isAuthed
+    ? [BASE_TABS[0], FOLLOWING_TAB, ...BASE_TABS.slice(1)]
+    : BASE_TABS;
+
   // One sentinel per layout — only the visible one can intersect.
   const sentinelMobileRef = useRef<HTMLDivElement>(null);
   const sentinelDesktopRef = useRef<HTMLDivElement>(null);
   const inflight = useRef(false);
-  const pageRef = useRef<FeedPage | null>(page);
+  const pageRef = useRef<UnifiedFeedPage | null>(page);
   useEffect(() => {
     pageRef.current = page;
   }, [page]);
 
-  const buildQuery = useCallback(
-    (cursor?: string): FeedQuery => {
+  const fetchPage = useCallback(
+    async (cursor?: string): Promise<UnifiedFeedPage> => {
+      if (tab === "following") {
+        return getFollowingFeed({ limit: 10, ...(cursor ? { cursor } : {}) });
+      }
+      if (tab === "foryou") {
+        return getUnifiedFeed({
+          limit: 10,
+          ...(cursor ? { cursor } : {}),
+          ...(geo ?? {}),
+        });
+      }
       const q: FeedQuery = { limit: 10, ...(cursor ? { cursor } : {}) };
       if (tab === "products") q.type = "PRODUCT";
       if (tab === "services") q.type = "SERVICE";
@@ -84,7 +121,7 @@ export function WindowShopFeed({
         q.lng = geo.lng;
         q.radiusKm = geo.radiusKm;
       }
-      return q;
+      return toUnifiedPage(await getFeed(q));
     },
     [tab, geo],
   );
@@ -95,14 +132,14 @@ export function WindowShopFeed({
     // Null page renders the skeleton (screen 8) between tab switches.
     setPage(null);
     try {
-      setPage(await getFeed(buildQuery()));
+      setPage(await fetchPage());
     } catch {
       setError("Something went wrong");
       setPage(null);
     } finally {
       inflight.current = false;
     }
-  }, [buildQuery]);
+  }, [fetchPage]);
 
   const loadMore = useCallback(async () => {
     const current = pageRef.current;
@@ -110,32 +147,20 @@ export function WindowShopFeed({
     inflight.current = true;
     setLoadingMore(true);
     try {
-      const next = await getFeed(buildQuery(current.nextCursor));
-      // Dedupe by id in case a row shifted position between requests.
-      setPage((prev) =>
-        prev
-          ? {
-              items: [
-                ...prev.items,
-                ...next.items.filter(
-                  (i) => !prev.items.some((p) => p.id === i.id),
-                ),
-              ],
-              nextCursor: next.nextCursor,
-            }
-          : next,
-      );
+      const next = await fetchPage(current.nextCursor);
+      // Dedupe by kind+id in case a row shifted position between requests.
+      setPage((prev) => (prev ? appendUnique(prev, next) : next));
     } catch {
       // Keep loaded items; sentinel retries on next intersection.
     } finally {
       inflight.current = false;
       setLoadingMore(false);
     }
-  }, [buildQuery]);
+  }, [fetchPage]);
 
-  // Refetch when the listing tab changes — the first render's "foryou"
-  // matches the server-fetched initial page, so the effect skips its
-  // first run. The Stores tab owns its own fetching (StoresFeed).
+  // Refetch when the tab or geo window changes — the first render's
+  // "foryou" matches the server-fetched initial page, so the effect
+  // skips its first run. The Stores tab owns its own fetching.
   const filterKey = `${tab}:${geo ? `${geo.lat},${geo.lng},${geo.radiusKm}` : ""}`;
   const filterRef = useRef(filterKey);
   useEffect(() => {
@@ -166,14 +191,14 @@ export function WindowShopFeed({
   const filtersActive = tab !== "foryou" || geo !== null;
   const clearFilters = () => {
     setTab("foryou");
-    // Drop the location window too — navigating to "?-free" / remounts
-    // the feed unfiltered.
+    // Drop the location window too — navigating to "/" remounts the
+    // feed unfiltered.
     if (geo) router.push("/");
   };
 
   const tabBar = (
     <div className="relative z-10 flex gap-2 overflow-x-auto px-4 py-3 no-scrollbar md:px-6">
-      {TABS.map((t) => {
+      {tabs.map((t) => {
         const active = tab === t.id;
         return (
           <button
@@ -187,32 +212,36 @@ export function WindowShopFeed({
                 : "bg-surface-muted text-muted hover:text-foreground"
             }`}
           >
+            {t.id === "following" && <Users size={14} weight="bold" />}
             {t.label}
           </button>
         );
       })}
       {/* Location control — a discovery filter, not a tab. Opens the
-          picker; the filled coral pin signals an active location window. */}
-      <button
-        type="button"
-        onClick={() => setLocationOpen(true)}
-        aria-label={geo ? `Location set — ${geo.radiusKm} km radius` : "Set location"}
-        aria-haspopup="dialog"
-        className={`ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
-          geo
-            ? "bg-accent text-accent-foreground"
-            : "bg-surface-muted text-muted hover:text-foreground"
-        }`}
-      >
-        <MapPin size={16} weight={geo ? "fill" : "regular"} aria-hidden />
-      </button>
+          picker; the filled coral pin signals an active location window.
+          Hidden on Following: creator posts carry no coordinates. */}
+      {tab !== "following" && (
+        <button
+          type="button"
+          onClick={() => setLocationOpen(true)}
+          aria-label={geo ? `Location set — ${geo.radiusKm} km radius` : "Set location"}
+          aria-haspopup="dialog"
+          className={`ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+            geo
+              ? "bg-accent text-accent-foreground"
+              : "bg-surface-muted text-muted hover:text-foreground"
+          }`}
+        >
+          <MapPin size={16} weight={geo ? "fill" : "regular"} aria-hidden />
+        </button>
+      )}
     </div>
   );
 
   // ---- states (design screens 8–10) ----
 
   // Stores tab — the view fetches and renders itself; the listing
-  // states below only apply to Window Shop / Products / Services.
+  // states below only apply to the content tabs.
   if (tab === "stores") {
     return (
       <main className="flex-1">
@@ -279,14 +308,16 @@ export function WindowShopFeed({
         <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
           <MagnifyingGlass size={40} className="text-muted" weight="duotone" />
           <p className="text-lg font-semibold text-foreground">
-            No matches found
+            {tab === "following" ? "Nothing here yet" : "No matches found"}
           </p>
           <p className="max-w-sm text-sm text-muted">
-            {filtersActive
-              ? "Try a different search term or adjust your filters."
-              : "No published listings yet — check back soon as vendors start posting."}
+            {tab === "following"
+              ? "Follow creators to see their posts here."
+              : filtersActive
+                ? "Try a different search term or adjust your filters."
+                : "No published content yet — check back soon as sellers and creators start posting."}
           </p>
-          {filtersActive && (
+          {filtersActive && tab !== "following" && (
             <button
               type="button"
               onClick={clearFilters}
@@ -307,9 +338,13 @@ export function WindowShopFeed({
 
       {/* Mobile — vertical snap feed */}
       <div className="h-[calc(100dvh-9.5rem)] snap-y snap-mandatory overflow-y-scroll no-scrollbar md:hidden">
-        {page.items.map((card) => (
-          <div key={card.id} className="h-full w-full">
-            <FeedCard card={card} />
+        {page.items.map((item) => (
+          <div key={itemKey(item)} className="h-full w-full">
+            {item.kind === "listing" ? (
+              <ListingFeedCard card={item.card} />
+            ) : (
+              <CreatorFeedCard post={item.post} />
+            )}
           </div>
         ))}
         {page.nextCursor && (
@@ -328,8 +363,14 @@ export function WindowShopFeed({
       {/* Tablet/desktop — poster grid with hover-to-play */}
       <div className="hidden md:block">
         <div className="grid grid-cols-3 gap-4 px-6 pb-10 xl:grid-cols-4">
-          {page.items.flatMap((card, index) => {
-            const nodes = [<FeedGridCard key={card.id} card={card} />];
+          {page.items.flatMap((item, index) => {
+            const nodes = [
+              item.kind === "listing" ? (
+                <FeedGridCard key={itemKey(item)} card={item.card} />
+              ) : (
+                <CreatorGridCard key={itemKey(item)} post={item.post} />
+              ),
+            ];
             if (isAnon && (index + 1) % 6 === 0) {
               nodes.push(<FeedCtaCard key={`cta-${index}`} />);
             }

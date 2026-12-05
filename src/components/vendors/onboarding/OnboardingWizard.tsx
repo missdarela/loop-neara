@@ -45,6 +45,9 @@ function draftToForm(draft: OnboardingDraft): DraftForm {
   return {
     storeName: draft.storeName ?? "",
     slug: draft.slug ?? "",
+    // A saved slug is never silently overwritten — treat it as customized
+    // so Step 1 name edits don't regenerate it after a resume.
+    slugCustomized: Boolean(draft.slug),
     description: draft.description ?? "",
     businessTypes: (draft.businessTypes ?? []) as BusinessType[],
     primaryCategoryId: draft.primaryCategoryId ?? "",
@@ -307,7 +310,13 @@ export function OnboardingWizard() {
 
       {step === 1 && <Step1Identity {...stepProps} />}
       {step === 2 && <Step2Category {...stepProps} />}
-      {step === 3 && <Step3Appearance form={form} errors={fieldErrors} />}
+      {step === 3 && (
+        <Step3Appearance
+          form={form}
+          onChange={updateForm}
+          errors={fieldErrors}
+        />
+      )}
       {step === 4 && <Step4Location {...stepProps} />}
       {step === 5 && <Step5Contact {...stepProps} />}
       {step === 6 && (

@@ -12,12 +12,17 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ChatCircle,
   DotsThreeVertical,
   FlagBanner,
   MapPin,
   SignOut,
+  Storefront,
   UserCircle,
 } from "@phosphor-icons/react";
+import { ApiError } from "@/lib/api";
+import { getMyVendor } from "@/lib/vendors";
+import { getStoredToken } from "@/lib/token-storage";
 import { useAuth } from "./auth/AuthContext";
 import { LocationPickerDialog } from "./LocationPickerDialog";
 import { useTheme } from "./theme/ThemeProvider";
@@ -32,8 +37,30 @@ export function SiteMenu() {
   const isAuthenticated = status === "authenticated" && user !== null;
   const [open, setOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
+  const [isVendor, setIsVendor] = useState<boolean | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Resolve vendor capability lazily — only when the menu opens, so
+  // shoppers never pay for the extra request.
+  useEffect(() => {
+    if (!open || !isAuthenticated) return;
+    const token = getStoredToken();
+    if (!token) return;
+    let cancelled = false;
+    getMyVendor(token)
+      .then(() => {
+        if (!cancelled) setIsVendor(true);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setIsVendor(!(e instanceof ApiError && e.status === 404));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, isAuthenticated]);
 
   // Close on outside pointer and Escape.
   useEffect(() => {
@@ -111,6 +138,28 @@ export function SiteMenu() {
                   {user!.email}
                 </span>
               </div>
+
+              <Link
+                href="/messages"
+                role="menuitem"
+                className={ITEM_CLASS}
+                onClick={() => setOpen(false)}
+              >
+                <ChatCircle size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                Messages
+              </Link>
+
+              {isVendor === true && (
+                <Link
+                  href="/dashboard"
+                  role="menuitem"
+                  className={ITEM_CLASS}
+                  onClick={() => setOpen(false)}
+                >
+                  <Storefront size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                  Vendor Dashboard
+                </Link>
+              )}
 
               <Link
                 href="/account"

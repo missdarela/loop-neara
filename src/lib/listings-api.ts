@@ -79,7 +79,14 @@ export interface PublicListing {
   discoveryRadiusKm: number | null;
   createdAt: string;
   updatedAt: string;
-  store: { id: string; name: string; slug: string; logoUrl: string | null };
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    logoUrl: string | null;
+    /** Gated public contact channels — verified AND vendor-enabled only. */
+    contact: import("./public-contact").PublicContact;
+  };
   category: { id: string; name: string; slug: string; type: string };
   location: {
     id: string;
@@ -170,4 +177,71 @@ export async function getListingById(id: string): Promise<ListingDraft | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Vendor listing row — mirrors backend VENDOR_LISTING_SELECT
+ * (GET /vendors/me/listings). Includes storeId for per-store grouping.
+ */
+export interface VendorListing {
+  id: string;
+  storeId: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  type: "PRODUCT" | "SERVICE";
+  condition: "NEW" | "USED" | null;
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  price: string | number | null;
+  currency: string;
+  negotiable: boolean;
+  servicePricingType: "FIXED" | "STARTING_FROM" | null;
+  discoveryRadiusKm: number | null;
+  createdAt: string;
+  updatedAt: string;
+  category: { id: string; name: string; slug: string; type: string } | null;
+  location: {
+    id: string;
+    addressLine: string | null;
+    city: string | null;
+    state: string | null;
+    country: string | null;
+    postalCode: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  } | null;
+  videos: Array<{
+    id: string;
+    url: string;
+    thumbnailUrl: string | null;
+    durationSeconds: number | null;
+  }>;
+  images: Array<{ id: string; url: string; altText: string | null }>;
+}
+
+/**
+ * GET /vendors/me/listings — every listing across ALL of the caller's
+ * stores, in every status (drafts included), newest first.
+ * Throws ApiError 404 for non-vendors.
+ */
+export async function getMyListings(): Promise<VendorListing[]> {
+  const token = getStoredToken();
+  const res = await apiRequest<{ listings: VendorListing[] }>(
+    "/vendors/me/listings",
+    { token },
+  );
+  return res.listings;
+}
+
+/**
+ * DELETE /listings/:id — soft delete; sets status to ARCHIVED.
+ * Ownership is enforced server-side.
+ */
+export async function archiveListing(id: string): Promise<VendorListing> {
+  const token = getStoredToken();
+  const res = await apiRequest<{ listing: VendorListing }>(
+    `/listings/${id}`,
+    { method: "DELETE", token },
+  );
+  return res.listing;
 }

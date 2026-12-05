@@ -1,11 +1,13 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   BusinessType,
   LocationVisibility,
@@ -19,6 +21,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { CloudinaryFolder } from '../../cloudinary/cloudinary.constants';
+import { MailService } from '../../mail/mail.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BecomeVendorDto, StoreLocationDto } from './dto/become-vendor.dto';
 import { UpdateStoreDto } from './dto/update-store.dto';
@@ -49,6 +52,10 @@ const OWNED_STORE_SELECT = {
   contactPhone: true,
   contactEmailVerified: true,
   contactPhoneVerified: true,
+  contactPhoneVisible: true,
+  contactWhatsappVisible: true,
+  contactEmailVisible: true,
+  messagingEnabled: true,
   deliveryAvailable: true,
   pickupAvailable: true,
   status: true,
@@ -103,6 +110,8 @@ export class VendorsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cloudinary: CloudinaryService,
+    private readonly mail: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   // ═══════════════════════════════════════════════════════════════
@@ -324,6 +333,10 @@ export class VendorsService {
     if (dto.deliveryAvailable !== undefined) data.deliveryAvailable = dto.deliveryAvailable;
     if (dto.pickupAvailable !== undefined) data.pickupAvailable = dto.pickupAvailable;
     if (dto.locationVisibility !== undefined) data.locationVisibility = dto.locationVisibility;
+    if (dto.contactPhoneVisible !== undefined) data.contactPhoneVisible = dto.contactPhoneVisible;
+    if (dto.contactWhatsappVisible !== undefined) data.contactWhatsappVisible = dto.contactWhatsappVisible;
+    if (dto.contactEmailVisible !== undefined) data.contactEmailVisible = dto.contactEmailVisible;
+    if (dto.messagingEnabled !== undefined) data.messagingEnabled = dto.messagingEnabled;
 
     // ── Primary category ──
     if (dto.primaryCategoryId !== undefined) {
@@ -456,6 +469,24 @@ export class VendorsService {
     return { deactivated: true };
   }
 
+  /** POST /vendors/me/stores/:storeId/reactivate — restore a deactivated store. */
+  async reactivateStore(userId: string, storeId: string): Promise<{ reactivated: boolean }> {
+    const store = await this.requireOwnedStore(userId, storeId);
+    if (store.status === StoreStatus.ACTIVE) {
+      return { reactivated: true }; // idempotent
+    }
+    if (store.status === StoreStatus.SUSPENDED) {
+      throw new BadRequestException(
+        'This store is suspended and cannot be reactivated',
+      );
+    }
+    await this.prisma.store.update({
+      where: { id: storeId },
+      data: { status: StoreStatus.ACTIVE },
+    });
+    return { reactivated: true };
+  }
+
   // ═══════════════════════════════════════════════════════════════
   // Store logo / cover images
   // ═══════════════════════════════════════════════════════════════
@@ -545,10 +576,15 @@ export class VendorsService {
   /**
    * POST /vendors/me/stores/:storeId/verify/request
    * Generates a single-use token (256-bit, 30-min TTL) for the given
-   * contact type. In production the token is delivered by an email/SMS
-   * provider (phase 2) and is NEVER returned in the API response or
-   * logged. Outside production the token is returned so dev flows can
-   * complete verification without a provider.
+   * contact type. Only the SHA-256 hash is persisted — the raw token
+   * exists solely in the delivery channel (email) or the dev response.
+   *
+   * EMAIL: delivered via Resend when RESEND_API_KEY is configured.
+   *   Delivery failure deletes the pending record and throws — no
+   *   unusable token is left behind and the vendor can safely retry.
+   *   Without a key: production throws ServiceUnavailable; development
+   *   returns the raw token so the flow remains testable.
+   * PHONE: no SMS provider yet — same dev/prod split as before.
    */
   async requestContactVerification(
     userId: string,
@@ -570,21 +606,71 @@ export class VendorsService {
     });
 
     const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = this.hashVerificationToken(token);
     const expiresAt = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
 
     await this.prisma.contactVerificationToken.create({
-      data: { storeId, type: dto.type, token, expiresAt },
+      data: { storeId, type: dto.type, token: tokenHash, expiresAt },
     });
 
     const isDev = process.env.NODE_ENV !== 'production';
-    if (isDev) {
+
+    if (dto.type === 'EMAIL') {
+      if (this.mail.emailConfigured) {
+        const frontendUrl = this.config.get<string>('frontendUrl', 'http://localhost:3000');
+        const verifyUrl =
+          `${frontendUrl}/verify-contact` +
+          `?storeId=${encodeURIComponent(storeId)}` +
+          `&token=${encodeURIComponent(token)}`;
+        try {
+          await this.mail.sendVerificationEmail({
+            to: store.contactEmail!,
+            storeName: store.name,
+            verifyUrl,
+            expiresInMinutes: VERIFICATION_TOKEN_TTL_MS / 60000,
+          });
+        } catch (error) {
+          // Roll back the pending record — a token that was never
+          // delivered must not linger as an unusable verification.
+          await this.prisma.contactVerificationToken.deleteMany({
+            where: { storeId, type: 'EMAIL', verifiedAt: null },
+          });
+          if (error instanceof BadGatewayException || error instanceof ServiceUnavailableException) {
+            throw error;
+          }
+          this.logger.error(
+            `Verification email failed for store ${storeId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+          throw new BadGatewayException(
+            'Could not send the verification email. Please try again.',
+          );
+        }
+        return { token: null, expiresAt };
+      }
+      if (!isDev) {
+        await this.prisma.contactVerificationToken.deleteMany({
+          where: { storeId, type: 'EMAIL', verifiedAt: null },
+        });
+        throw new ServiceUnavailableException(
+          'Email verification is not configured on this server',
+        );
+      }
+      // Dev fallback without a provider — return the raw token.
       this.logger.log(
-        `[DEV] Contact verification token for store ${storeId} type ${dto.type}: ${token}`,
+        `[DEV] Contact verification token for store ${storeId} type EMAIL: ${token}`,
       );
+      return { token, expiresAt };
     }
 
-    // TODO(phase-2): deliver token via email/SMS provider instead of
-    // returning it. `token: null` keeps the response contract stable.
+    // PHONE — no SMS provider yet; dev returns the token, production
+    // returns null (unchanged pre-existing behaviour).
+    if (isDev) {
+      this.logger.log(
+        `[DEV] Contact verification token for store ${storeId} type PHONE: ${token}`,
+      );
+    }
     return { token: isDev ? token : null, expiresAt };
   }
 
@@ -600,7 +686,11 @@ export class VendorsService {
     await this.requireOwnedStore(userId, storeId);
 
     const record = await this.prisma.contactVerificationToken.findFirst({
-      where: { storeId, token: dto.token, verifiedAt: null },
+      where: {
+        storeId,
+        token: this.hashVerificationToken(dto.token.trim()),
+        verifiedAt: null,
+      },
     });
 
     if (!record) throw new BadRequestException('Invalid or expired verification token');
@@ -623,6 +713,15 @@ export class VendorsService {
     return this.requireOwnedStore(userId, storeId);
   }
 
+  /**
+   * Verification tokens are stored as SHA-256 hashes — a database leak
+   * never exposes usable tokens. The raw token only travels through the
+   * delivery channel (email) or the dev-only API response.
+   */
+  private hashVerificationToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
   // ═══════════════════════════════════════════════════════════════
   // Onboarding draft (Task C)
   // ═══════════════════════════════════════════════════════════════
@@ -637,6 +736,31 @@ export class VendorsService {
     return draft;
   }
 
+  /**
+   * GET /vendors/onboarding/draft/status — read-only status for the
+   * account dashboard. Unlike getOrCreateDraft this never creates a
+   * draft. `hasVendor` lets the dashboard suppress the resume prompt for
+   * users who already completed onboarding.
+   */
+  async getDraftStatus(userId: string) {
+    const [draft, vendor] = await Promise.all([
+      this.prisma.onboardingDraft.findUnique({
+        where: { userId },
+        select: { status: true, currentStep: true },
+      }),
+      this.prisma.vendor.findUnique({
+        where: { userId },
+        select: { id: true },
+      }),
+    ]);
+    return {
+      draft: draft
+        ? { status: draft.status, currentStep: draft.currentStep }
+        : null,
+      hasVendor: vendor !== null,
+    };
+  }
+
   /** PUT /vendors/onboarding/draft — save progress (all fields optional). */
   async saveDraft(userId: string, dto: SaveDraftDto) {
     const draft = await this.prisma.onboardingDraft.findUnique({
@@ -645,6 +769,15 @@ export class VendorsService {
     });
     if (draft && draft.status === OnboardingDraftStatus.COMPLETED) {
       throw new ConflictException('Onboarding is already completed');
+    }
+
+    // Reject unknown category ids early so a bad draft can never be
+    // persisted and fail later at completion.
+    if (dto.primaryCategoryId) {
+      await this.assertCategoryExists(dto.primaryCategoryId);
+    }
+    if (dto.secondaryCategoryIds?.length) {
+      await this.assertCategoriesExist(dto.secondaryCategoryIds);
     }
 
     // Build a plain scalar object usable for both create and update.
@@ -699,16 +832,20 @@ export class VendorsService {
     if (!draft.storeName?.trim()) {
       throw new BadRequestException('Store name is required to complete onboarding');
     }
+    if (!draft.primaryCategoryId) {
+      throw new BadRequestException(
+        'A primary category is required to complete onboarding',
+      );
+    }
     if (!draft.contactEmail && !draft.contactPhone) {
       throw new BadRequestException(
         'At least one contact method (email or phone) is required',
       );
     }
-    if (!draft.contactEmailVerified && !draft.contactPhoneVerified) {
-      throw new BadRequestException(
-        'At least one contact method must be verified before activation',
-      );
-    }
+    // Contact verification happens AFTER store creation — verification
+    // tokens are store-scoped, so requiring a verified contact here
+    // deadlocks onboarding. A verified contact is instead required to
+    // publish listings (see ListingsService.update).
 
     // ── Idempotency: already completed ──
     const existingVendor = await this.prisma.vendor.findUnique({
@@ -760,8 +897,19 @@ export class VendorsService {
       : null;
 
     // ── Determine slug ──
-    const desiredSlug = draft.slug ?? this.slugify(draft.storeName);
-    const slug = await this.generateUniqueSlug(desiredSlug, null);
+    // An explicit draft slug is a vendor choice: validate format and
+    // availability, and fail with a clear conflict rather than silently
+    // suffixing. Without one, auto-generate from the store name.
+    let slug: string;
+    if (draft.slug) {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug) || draft.slug.length > 70) {
+        throw new BadRequestException('Draft slug is invalid');
+      }
+      await this.assertSlugAvailable(draft.slug, null);
+      slug = draft.slug;
+    } else {
+      slug = await this.generateUniqueSlug(this.slugify(draft.storeName), null);
+    }
 
     // ── Atomic creation ──
     try {
@@ -774,8 +922,9 @@ export class VendorsService {
           description: draft.description ?? null,
           contactEmail: draft.contactEmail ?? null,
           contactPhone: draft.contactPhone ?? null,
-          contactEmailVerified: draft.contactEmailVerified,
-          contactPhoneVerified: draft.contactPhoneVerified,
+          // New stores always start unverified — supplying a contact is
+          // not proof of ownership. The vendor verifies via the
+          // store-scoped verify endpoints before publishing.
           deliveryAvailable: draft.deliveryAvailable,
           pickupAvailable: draft.pickupAvailable,
           locationVisibility: resolvedVisibility,
@@ -898,6 +1047,37 @@ export class VendorsService {
   // ═══════════════════════════════════════════════════════════════
 
   /**
+   * GET /vendors/onboarding/slug-availability — advisory uniqueness check
+   * for the onboarding Store URL. Returns only availability, never store
+   * details. Slugs are matched case-insensitively (stored lowercase).
+   */
+  async checkSlugAvailability(slug: string) {
+    const normalized = slug.trim().toLowerCase();
+    if (
+      !normalized ||
+      normalized.length > 70 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)
+    ) {
+      return { available: false as const, reason: 'invalid' as const };
+    }
+    const taken = await this.prisma.store.findUnique({
+      where: { slug: normalized },
+      select: { id: true },
+    });
+    if (taken) {
+      return { available: false as const, reason: 'taken' as const };
+    }
+    const inHistory = await this.prisma.storeSlugHistory.findUnique({
+      where: { slug: normalized },
+      select: { id: true },
+    });
+    if (inHistory) {
+      return { available: false as const, reason: 'taken' as const };
+    }
+    return { available: true as const, reason: 'available' as const };
+  }
+
+  /**
    * Returns the current slug for a store that previously used `slug`, or
    * null if `slug` is not in the history table.
    */
@@ -1013,7 +1193,7 @@ export class VendorsService {
   }
 
   /** Throws 409 if slug is taken by another store or is in history. */
-  private async assertSlugAvailable(slug: string, excludeStoreId: string) {
+  private async assertSlugAvailable(slug: string, excludeStoreId: string | null) {
     const taken = await this.prisma.store.findUnique({
       where: { slug },
       select: { id: true },

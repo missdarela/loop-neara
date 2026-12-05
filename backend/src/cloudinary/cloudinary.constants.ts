@@ -15,4 +15,5 @@ export enum CloudinaryFolder {
   Profiles = `${CLOUDINARY_ROOT_FOLDER}/profiles`,
   Stores = `${CLOUDINARY_ROOT_FOLDER}/stores`,
   VideoPosts = `${CLOUDINARY_ROOT_FOLDER}/video-posts`,
+  CreatorPosts = `${CLOUDINARY_ROOT_FOLDER}/creator-posts`,
 }
