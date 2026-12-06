@@ -53,5 +53,7 @@ export interface GoogleAuthInput {
   primaryIntent?: PrimaryIntent;
 }
 
-/** Response body of POST /api/auth/google — always an authenticated session. */
-export type GoogleAuthResponse = AuthResponse & { isNewUser: boolean };
+/** Response body of POST /api/auth/google — a session, or { requiresIntent } for a new account. */
+export type GoogleAuthResponse =
+  | (AuthResponse & { isNewUser: boolean })
+  | { requiresIntent: true; email: string; displayName: string | null };

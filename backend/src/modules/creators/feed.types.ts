@@ -38,6 +38,12 @@ export interface CreatorFeedPost {
   id: string;
   caption: string | null;
   locationLabel: string | null;
+  /**
+   * General area for Nearby display/matching — city/state only.
+   * Precise coordinates are used server-side for radius matching and
+   * are NEVER emitted on the public card.
+   */
+  location: { city: string | null; state: string | null } | null;
   topics: string[];
   media: CreatorFeedMedia[];
   creator: {

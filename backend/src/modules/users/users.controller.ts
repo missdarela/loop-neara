@@ -8,6 +8,7 @@ import {
   ParseFilePipe,
   Patch,
   Post,
+  Put,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -17,6 +18,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { NearbyPreferenceDto } from './dto/nearby-preference.dto';
 import { UsersService } from './users.service';
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -42,6 +44,36 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ) {
     return { user: await this.usersService.updateProfile(user.id, dto) };
+  }
+
+  /** The shopper's saved Nearby search area (null when unset). */
+  @Get('me/nearby-preference')
+  async getNearbyPreference(@CurrentUser() user: AuthenticatedUser) {
+    return {
+      preference: await this.usersService.getNearbyPreference(user.id),
+    };
+  }
+
+  /**
+   * Persist the shopper's Nearby search area across sessions and
+   * devices. A saved 'manual' pick can never be overwritten by an
+   * 'auto' geolocation suggestion.
+   */
+  @Put('me/nearby-preference')
+  async putNearbyPreference(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: NearbyPreferenceDto,
+  ) {
+    return {
+      preference: await this.usersService.saveNearbyPreference(user.id, dto),
+    };
+  }
+
+  /** Clear the saved Nearby search area (idempotent). */
+  @Delete('me/nearby-preference')
+  async deleteNearbyPreference(@CurrentUser() user: AuthenticatedUser) {
+    await this.usersService.clearNearbyPreference(user.id);
+    return { preference: null };
   }
 
   /**

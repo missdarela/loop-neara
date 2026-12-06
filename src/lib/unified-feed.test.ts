@@ -25,6 +25,7 @@ function listingCardFixture(
     slug: `listing-${id}`,
     title: "Test listing",
     type: "PRODUCT",
+    mediaMode: "VIDEO",
     price: "100",
     currency: "USD",
     negotiable: false,
@@ -34,6 +35,7 @@ function listingCardFixture(
     category: { name: "Cat", slug: "cat" },
     location: null,
     video: { url: "https://v/x.mp4", thumbnailUrl: null, durationSeconds: 60 },
+    images: [],
     publishedAt,
   };
 }
@@ -47,6 +49,7 @@ function creatorItem(id: string, publishedAt: string): UnifiedFeedItem {
       id,
       caption: null,
       locationLabel: null,
+      location: null,
       topics: [],
       media: [],
       creator: { username: "alice", displayName: "Alice", avatarUrl: null },

@@ -6,6 +6,9 @@ import { getListingBySlug } from "@/lib/listings-api";
 import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
 import { ContactActions } from "@/components/contact/ContactActions";
 
+// Listing content changes constantly — never serve a build-time snapshot.
+export const dynamic = "force-dynamic";
+
 /**
  * Public listing detail — fetches the published listing by slug.
  * Minimal read-only page: the marketplace experience is out of scope,

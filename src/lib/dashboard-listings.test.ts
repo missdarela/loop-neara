@@ -14,6 +14,7 @@ function listing(overrides: Partial<VendorListing>): VendorListing {
     slug: "listing",
     description: null,
     type: "PRODUCT",
+    mediaMode: "VIDEO",
     condition: "NEW",
     status: "PUBLISHED",
     price: "1000",

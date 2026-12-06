@@ -3,8 +3,11 @@ import { CreatorPostStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ListingsService } from '../listings/listings.service';
 import { encodeCursor, decodeCursor } from '../listings/discovery/cursor';
+import { haversineKm } from '../listings/discovery/discovery-eligibility';
+import type { GeoFilter } from '../listings/discovery/discovery.types';
 import type { FeedQueryDto } from '../listings/dto/feed-query.dto';
 import type { FeedItem, UnifiedFeedPage } from './feed.types';
+import { topicTermsForSubtree } from './topic-category-map';
 
 /** Default page size — same contract as the listing feed. */
 const DEFAULT_FEED_LIMIT = 10;
@@ -40,13 +43,23 @@ function decodeComposite(raw?: string): CompositeCursor | null {
   }
 }
 
-/** Public creator-post card projection — no internals, ever. */
+/** Public creator-post card projection — no internals, ever.
+ *  The post's general area emits city/state only; coordinates are
+ *  selected for matching but never mapped into the response. */
 const CREATOR_POST_SELECT = {
   id: true,
   caption: true,
   locationLabel: true,
   topics: true,
   createdAt: true,
+  location: {
+    select: {
+      city: true,
+      state: true,
+      latitude: true,
+      longitude: true,
+    },
+  },
   media: {
     select: {
       type: true,
@@ -76,6 +89,10 @@ function toCreatorFeedPost(row: CreatorPostRow) {
     id: row.id,
     caption: row.caption,
     locationLabel: row.locationLabel,
+    // General area only — coordinates are never exposed publicly.
+    location: row.location
+      ? { city: row.location.city, state: row.location.state }
+      : null,
     topics: Array.isArray(row.topics) ? (row.topics as string[]) : [],
     media: row.media.map((m) => ({
       type: m.type as 'VIDEO' | 'IMAGE',
@@ -93,6 +110,31 @@ function toCreatorFeedPost(row: CreatorPostRow) {
   };
 }
 
+/** Pure recency merge — newest first, id as tiebreak. */
+function mergeNewest(a: FeedItem[], b: FeedItem[]): FeedItem[] {
+  return [...a, ...b].sort(
+    (x, y) =>
+      y.publishedAt.getTime() - x.publishedAt.getTime() ||
+      (x.id < y.id ? 1 : x.id > y.id ? -1 : 0),
+  );
+}
+
+/**
+ * Balanced interleave — alternates listing/creator items (each source
+ * already newest-first) so neither content type can dominate a page.
+ * When one source runs dry, the remainder of the other drains in order.
+ */
+function interleave(a: FeedItem[], b: FeedItem[]): FeedItem[] {
+  const out: FeedItem[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length) out.push(a[i++]);
+    if (j < b.length) out.push(b[j++]);
+  }
+  return out;
+}
+
 @Injectable()
 export class FeedService {
   constructor(
@@ -101,16 +143,27 @@ export class FeedService {
   ) {}
 
   /**
-   * GET /feed — unified Window Shop discovery.
+   * GET /feed — unified Window Shop + Nearby discovery.
    *
-   * Merges vendor listing cards and creator post cards into one
-   * deterministic newest-first stream. Pagination is a composite cursor:
-   * each source keeps its own (createdAt,id) position, so pages never
-   * duplicate or skip across the merge boundary.
+   * Merges vendor listing cards and creator post cards into one stream.
+   * Pagination is a composite cursor: each source keeps its own
+   * (createdAt,id) position, so pages never duplicate or skip across
+   * the merge boundary.
    *
-   * Geo params (lat/lng/radiusKm) apply to listings only — creator posts
-   * carry a general location label, not coordinates, so they are excluded
-   * from geo-filtered feeds rather than silently mismatched.
+   * Area modes (mutually exclusive, both rejected when mixed):
+   *  - lat/lng/radiusKm — listings match via the existing radius gate;
+   *    creator posts match when they carry a structured location
+   *    within radius. Posts without a location are excluded.
+   *  - states=Name,Name — listings match Location.state; creator
+   *    posts match their location's state. Posts without a location
+   *    are excluded.
+   *
+   * Other filters: categoryId applies to listings via the category
+   * subtree and to creator posts via topic match; type restricts the
+   * stream to listings (PRODUCT/SERVICE are listing-only concepts).
+   *
+   * Ordering: `recommended` (default) interleaves sources so no single
+   * content type dominates; `newest` is a pure recency merge.
    */
   async unifiedFeed(query: FeedQueryDto): Promise<UnifiedFeedPage> {
     const limit = query.limit ?? DEFAULT_FEED_LIMIT;
@@ -123,7 +176,35 @@ export class FeedService {
         'lat, lng and radiusKm must be supplied together',
       );
     }
-    const hasGeo = geoGiven.length === 3;
+    const geo: GeoFilter | undefined =
+      geoGiven.length === 3
+        ? {
+            latitude: query.lat!,
+            longitude: query.lng!,
+            radiusKm: query.radiusKm!,
+          }
+        : undefined;
+
+    const states = (query.states ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (geo && states.length > 0) {
+      throw new BadRequestException(
+        'states cannot be combined with lat/lng/radiusKm',
+      );
+    }
+
+    if (
+      query.sort !== undefined &&
+      query.sort !== 'recommended' &&
+      query.sort !== 'newest'
+    ) {
+      throw new BadRequestException(
+        'The unified feed supports sort=recommended or sort=newest; ' +
+          'price/nearest sorting applies to listing feeds only',
+      );
+    }
 
     const composite = decodeComposite(query.cursor);
     if (query.cursor && composite === null) {
@@ -132,31 +213,73 @@ export class FeedService {
     const listingCursor = composite?.l;
     const creatorCursor = composite?.c;
 
-    // Geo-filtered feeds are listing-only — creator posts have no
-    // coordinates to match against, so including them would be dishonest.
-    if (hasGeo) {
-      const page = await this.listingsService.feed({
-        limit,
+    // type=PRODUCT/SERVICE is a listing-only concept — creator posts
+    // can't carry it, so the stream degenerates to listings.
+    const creatorEligible = query.type === undefined;
+
+    // Resolve the category filter once: listings match the subtree;
+    // creator posts match topics containing the subtree's slug/name
+    // terms OR an approved mapped topic (see topic-category-map.ts —
+    // curated matches only, no substring or semantic inference).
+    let categoryTerms: string[] | null = null;
+    if (query.categoryId) {
+      const category = await this.prisma.category.findUnique({
+        where: { id: query.categoryId },
+        select: {
+          name: true,
+          slug: true,
+          children: {
+            select: {
+              name: true,
+              slug: true,
+              children: { select: { name: true, slug: true } },
+            },
+          },
+        },
+      });
+      if (category) {
+        const nodes = [
+          category,
+          ...category.children,
+          ...category.children.flatMap((c) => c.children),
+        ];
+        const terms = new Set<string>();
+        const subtreeSlugs = new Set<string>();
+        for (const n of nodes) {
+          terms.add(n.slug);
+          terms.add(n.name);
+          subtreeSlugs.add(n.slug);
+        }
+        for (const term of topicTermsForSubtree(subtreeSlugs)) {
+          terms.add(term);
+        }
+        categoryTerms = [...terms];
+      } else {
+        categoryTerms = [''];
+      }
+    }
+
+    // Fetch limit+1 candidates from each source, merge, emit `limit`.
+    const [listingPage, creatorRows] = await Promise.all([
+      this.listingsService.feed({
+        limit: limit + 1,
         cursor: listingCursor,
+        categoryId: query.categoryId,
+        type: query.type,
         lat: query.lat,
         lng: query.lng,
         radiusKm: query.radiusKm,
-      });
-      return {
-        items: page.items.map((card) => ({
-          kind: 'listing' as const,
-          id: card.id,
-          publishedAt: card.publishedAt,
-          card,
-        })),
-        nextCursor: page.nextCursor,
-      };
-    }
-
-    // Fetch limit+1 candidates from each source, merge-sort, emit `limit`.
-    const [listingPage, creatorRows] = await Promise.all([
-      this.listingsService.feed({ limit: limit + 1, cursor: listingCursor }),
-      this.fetchCreatorCandidates(limit + 1, creatorCursor),
+        states: query.states,
+      }),
+      creatorEligible
+        ? this.fetchCreatorCandidates(
+            limit + 1,
+            creatorCursor,
+            geo,
+            states,
+            categoryTerms,
+          )
+        : Promise.resolve([] as CreatorPostRow[]),
     ]);
 
     const listingItems: FeedItem[] = listingPage.items.map((card) => ({
@@ -172,12 +295,10 @@ export class FeedService {
       post: toCreatorFeedPost(row),
     }));
 
-    const merged = [...listingItems, ...creatorItems].sort(
-      (a, b) =>
-        b.publishedAt.getTime() - a.publishedAt.getTime() ||
-        (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
-    );
-    const items = merged.slice(0, limit);
+    const items =
+      query.sort === 'newest'
+        ? mergeNewest(listingItems, creatorItems).slice(0, limit)
+        : interleave(listingItems, creatorItems).slice(0, limit);
 
     // Resume cursor per source = position of its last EMITTED item.
     // Sources that emitted nothing keep their incoming cursor so their
@@ -278,15 +399,69 @@ export class FeedService {
   /**
    * Fetch up to `take` published creator posts after `cursor`
    * (createdAt,id desc). Returns the raw rows — caller maps them.
+   *
+   * Area filters: `geo` applies a bounding-box pre-filter then an exact
+   * haversine gate on the post's structured location; `states` matches
+   * location.state exactly. Both modes exclude posts without a
+   * location — a post with no place can never be "nearby".
+   * `categoryTerms` (slug/name of the selected category) matches
+   * against the post's free-form topics.
    */
-  private async fetchCreatorCandidates(take: number, cursor?: string) {
+  private async fetchCreatorCandidates(
+    take: number,
+    cursor: string | undefined,
+    geo: GeoFilter | undefined,
+    states: string[],
+    categoryTerms: string[] | null,
+  ) {
     const decoded = cursor ? decodeCursor(cursor) : null;
     if (cursor && !decoded) {
       throw new BadRequestException('Invalid feed cursor');
     }
-    return this.prisma.creatorPost.findMany({
+
+    const locationWhere: Prisma.CreatorPostWhereInput[] = [];
+    if (geo) {
+      // Same bounding-box pre-filter as listing discovery; the exact
+      // distance check runs post-fetch below.
+      const latDelta = geo.radiusKm / 111;
+      const lngDelta =
+        geo.radiusKm /
+        (111 * Math.cos((geo.latitude * Math.PI) / 180) || 1e-9);
+      locationWhere.push({
+        location: {
+          latitude: {
+            gte: geo.latitude - latDelta,
+            lte: geo.latitude + latDelta,
+          },
+          longitude: {
+            gte: geo.longitude - lngDelta,
+            lte: geo.longitude + lngDelta,
+          },
+        },
+      });
+    }
+    if (states.length > 0) {
+      locationWhere.push({ location: { state: { in: states } } });
+    }
+
+    const rows = await this.prisma.creatorPost.findMany({
       where: {
         status: CreatorPostStatus.PUBLISHED,
+        AND: [
+          ...locationWhere,
+          // Category → topic match (creator posts carry free-form
+          // topics, not category ids). MySQL collation is
+          // case-insensitive so 'Food' matches 'food'.
+          ...(categoryTerms
+            ? [
+                {
+                  OR: categoryTerms.map((term) => ({
+                    topics: { array_contains: term },
+                  })),
+                },
+              ]
+            : []),
+        ],
         ...(decoded
           ? {
               OR: [
@@ -299,6 +474,22 @@ export class FeedService {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take,
       select: CREATOR_POST_SELECT,
+    });
+
+    if (!geo) return rows;
+
+    // Exact radius gate — the bounding box is a pre-filter only.
+    return rows.filter((row) => {
+      const loc = row.location;
+      if (!loc?.latitude || !loc?.longitude) return false;
+      return (
+        haversineKm(
+          geo.latitude,
+          geo.longitude,
+          Number(loc.latitude),
+          Number(loc.longitude),
+        ) <= geo.radiusKm
+      );
     });
   }
 }

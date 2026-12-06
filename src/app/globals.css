@@ -81,3 +81,26 @@ body {
     display: none;
   }
 }
+
+/*
+ * FYND brand artwork treatments. The only exported artwork today is the
+ * dark-background set (public/brand/*-dark.png): dark surfaces show the
+ * approved artwork, light surfaces fall back to the typeset wordmark
+ * (and the chip-mounted symbol) until light/transparent exports are
+ * supplied. Applied via data-theme, which is set pre-paint — no flash.
+ */
+.fynd-art-dark {
+  display: inline-flex;
+}
+
+.fynd-art-light {
+  display: none;
+}
+
+[data-theme="light"] .fynd-art-dark {
+  display: none;
+}
+
+[data-theme="light"] .fynd-art-light {
+  display: inline-flex;
+}

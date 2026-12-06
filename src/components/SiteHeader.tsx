@@ -8,6 +8,7 @@
 
 import Link from "next/link";
 import { MagnifyingGlass } from "@phosphor-icons/react";
+import { FyndLogo } from "./brand/FyndLogo";
 import { useAuth } from "./auth/AuthContext";
 import { SiteMenu } from "./SiteMenu";
 import { ThemeToggle } from "./theme/ThemeToggle";
@@ -19,9 +20,10 @@ export function SiteHeader() {
     <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
       <Link
         href="/"
-        className="shrink-0 whitespace-nowrap text-sm font-semibold uppercase tracking-[0.2em] text-foreground sm:tracking-[0.3em]"
+        aria-label="FYND home"
+        className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        Loop Neara
+        <FyndLogo height={26} />
       </Link>
       <nav className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2">
         {/* Order: search → appearance → more. */}

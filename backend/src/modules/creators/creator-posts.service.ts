@@ -10,6 +10,7 @@ import { CloudinaryFolder } from '../../cloudinary/cloudinary.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   CreateCreatorPostDto,
+  CreatorPostLocationDto,
   UpdateCreatorPostDto,
 } from './dto/creator.dto';
 
@@ -30,6 +31,17 @@ const POST_SELECT = {
   status: true,
   createdAt: true,
   updatedAt: true,
+  // Structured area — emitted to the owner so the composer can show
+  // the picked place; public feed selects emit city/state only.
+  location: {
+    select: {
+      city: true,
+      state: true,
+      country: true,
+      latitude: true,
+      longitude: true,
+    },
+  },
   media: {
     select: {
       id: true,
@@ -81,6 +93,9 @@ export class CreatorPostsService {
         creator: { connect: { id: profile.id } },
         caption: dto.caption ?? null,
         locationLabel: dto.locationLabel ?? null,
+        ...(dto.location
+          ? { location: { create: this.locationData(dto.location) } }
+          : {}),
         topics: dto.topics ?? [],
         status: CreatorPostStatus.DRAFT,
       },
@@ -124,6 +139,18 @@ export class CreatorPostsService {
     if (dto.caption !== undefined) data.caption = dto.caption;
     if (dto.locationLabel !== undefined) data.locationLabel = dto.locationLabel;
     if (dto.topics !== undefined) data.topics = dto.topics;
+
+    let orphanLocationId: string | null = null;
+    if (dto.location !== undefined) {
+      if (dto.location === null) {
+        data.location = { disconnect: true };
+        orphanLocationId = post.locationId;
+      } else if (post.locationId) {
+        data.location = { update: this.locationData(dto.location) };
+      } else {
+        data.location = { create: this.locationData(dto.location) };
+      }
+    }
     if (Object.keys(data).length === 0) {
       throw new BadRequestException('No updatable fields provided');
     }
@@ -133,6 +160,15 @@ export class CreatorPostsService {
       data,
       select: POST_SELECT,
     });
+
+    // Deleting a disconnected location is best-effort cleanup — the
+    // post no longer references it and it is unique to this post.
+    if (orphanLocationId) {
+      await this.prisma.location
+        .delete({ where: { id: orphanLocationId } })
+        .catch(() => undefined);
+    }
+
     return { post: toApiPost(updated) };
   }
 
@@ -373,7 +409,7 @@ export class CreatorPostsService {
     const profile = await this.requireProfile(userId);
     const post = await this.prisma.creatorPost.findFirst({
       where: { id: postId, creatorId: profile.id },
-      select: { id: true, status: true },
+      select: { id: true, status: true, locationId: true },
     });
     if (!post) {
       throw new NotFoundException('Post not found');
@@ -412,6 +448,21 @@ export class CreatorPostsService {
         `A mixed post can have at most ${MAX_IMAGES_PER_POST - 1} images alongside the video`,
       );
     }
+  }
+
+  /**
+   * Map the creator-post location DTO to a Location row payload.
+   * Only general place fields — never an address line, postcode or
+   * neighbourhood; a post location is an area, not an address.
+   */
+  private locationData(loc: CreatorPostLocationDto) {
+    return {
+      city: loc.city ?? null,
+      state: loc.state ?? null,
+      country: loc.country ?? null,
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+    };
   }
 
   private videoThumbnail(videoUrl: string): string | null {

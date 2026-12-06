@@ -188,7 +188,7 @@ export function Step6Review({ form, onChange, errors, submitError }: Props) {
             className="mt-0.5 h-4 w-4 accent-accent"
           />
           <span className="text-sm text-foreground">
-            I agree to the LOOP NEARA{" "}
+            I agree to the FYND{" "}
             <a
               href="/terms"
               target="_blank"

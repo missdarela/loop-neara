@@ -16,6 +16,7 @@ import {
   Plus,
   Users,
 } from "@phosphor-icons/react";
+import { FyndSymbol } from "../brand/FyndSymbol";
 
 const NAV_ITEMS = [
   { href: "/creator", label: "Overview", icon: Eye, exact: true },
@@ -51,12 +52,7 @@ export function CreatorStudioShell({
           </Link>
 
           <div className="mx-auto flex items-center gap-2 sm:mx-0">
-            <FilmSlate
-              size={18}
-              weight="duotone"
-              className="text-accent"
-              aria-hidden="true"
-            />
+            <FyndSymbol size={22} />
             <span className="text-sm font-bold text-foreground">
               Creator Studio
             </span>

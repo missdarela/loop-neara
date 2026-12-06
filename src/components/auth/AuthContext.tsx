@@ -136,6 +136,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithGoogle = useCallback(
     async (idToken: string, primaryIntent?: PrimaryIntent) => {
       const result = await authApi.googleAuth({ idToken, primaryIntent });
+      if ("requiresIntent" in result) {
+        return result;
+      }
       setStoredToken(result.accessToken);
       requestIdRef.current += 1;
       setUser(result.user);

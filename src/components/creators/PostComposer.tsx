@@ -16,6 +16,8 @@ import {
   CaretRight,
   FileVideo,
   Image as ImageIcon,
+  MagnifyingGlass,
+  MapPin,
   PaperPlaneTilt,
   Trash,
   UploadSimple,
@@ -32,8 +34,13 @@ import {
   updateCreatorPost,
   uploadCreatorPostMedia,
   type CreatorPost,
+  type CreatorPostLocation,
   type CreatorPostMedia,
 } from "@/lib/creators-api";
+import {
+  searchLocations,
+  type GeoSearchResult,
+} from "@/lib/geocoding";
 import {
   CREATOR_CAPTION_MAX,
   CREATOR_MAX_MEDIA,
@@ -64,6 +71,12 @@ export function PostComposer({ postId }: { postId?: string }) {
   const [post, setPost] = useState<CreatorPost | null>(null);
   const [caption, setCaption] = useState("");
   const [locationLabel, setLocationLabel] = useState("");
+  // Structured general area — powers Nearby matching. Coordinates
+  // stay server-side; shoppers only see city/state.
+  const [location, setLocation] = useState<CreatorPostLocation | null>(null);
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [placeResults, setPlaceResults] = useState<GeoSearchResult[]>([]);
+  const [searchingPlaces, setSearchingPlaces] = useState(false);
   const [topics, setTopics] = useState("");
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [existingMedia, setExistingMedia] = useState<CreatorPostMedia[]>([]);
@@ -104,6 +117,7 @@ export function PostComposer({ postId }: { postId?: string }) {
           setPost(p);
           setCaption(p.caption ?? "");
           setLocationLabel(p.locationLabel ?? "");
+          setLocation(p.location ?? null);
           setTopics(p.topics.join(", "));
           setMedia(p.media);
         }
@@ -196,6 +210,33 @@ export function PostComposer({ postId }: { postId?: string }) {
     setMedia(copy);
   };
 
+  const searchPlaces = useCallback(async (q: string) => {
+    setPlaceQuery(q);
+    if (q.trim().length < 2) {
+      setPlaceResults([]);
+      return;
+    }
+    setSearchingPlaces(true);
+    setPlaceResults(await searchLocations(q));
+    setSearchingPlaces(false);
+  }, []);
+
+  const pickPlace = (r: GeoSearchResult) => {
+    setLocation({
+      latitude: r.lat,
+      longitude: r.lon,
+      city: r.city ?? null,
+      state: r.state ?? null,
+      country: r.country ?? null,
+    });
+    if (!locationLabel.trim()) {
+      const label = [r.city, r.state].filter(Boolean).join(", ");
+      if (label) setLocationLabel(label);
+    }
+    setPlaceQuery("");
+    setPlaceResults([]);
+  };
+
   /** Create-or-update the draft, upload pending files, persist order. */
   async function saveDraft(): Promise<CreatorPost | null> {
     const topicsList = topics
@@ -206,6 +247,9 @@ export function PostComposer({ postId }: { postId?: string }) {
     const meta = {
       caption: caption.trim() || null,
       locationLabel: locationLabel.trim() || null,
+      // null clears a previously-set area on update; posts without a
+      // structured area simply never appear in Nearby.
+      location,
       topics: topicsList,
     };
 
@@ -542,6 +586,72 @@ export function PostComposer({ postId }: { postId?: string }) {
               maxLength={120}
               className="w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-accent focus:outline-none"
             />
+
+            {/* Structured area — makes the post eligible for Nearby
+                matching. City-level pick only; shoppers never see
+                coordinates. */}
+            <div className="relative mt-2">
+              <MagnifyingGlass
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={placeQuery}
+                onChange={(e) => void searchPlaces(e.target.value)}
+                placeholder="Pick a city/area so Nearby shoppers find this post"
+                aria-label="Search for the post's general area"
+                className="w-full rounded-md border border-dashed border-border bg-background py-2 pl-8 pr-3 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+              />
+              {searchingPlaces && (
+                <div className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+              )}
+              {placeResults.length > 0 && (
+                <ul className="absolute z-20 mt-1 max-h-44 w-full overflow-y-auto rounded-md border border-border bg-surface shadow-lg">
+                  {placeResults.map((r) => (
+                    <li key={`${r.lat},${r.lon}`}>
+                      <button
+                        type="button"
+                        onClick={() => pickPlace(r)}
+                        className="flex w-full items-start gap-2 px-3 py-2 text-left transition-colors hover:bg-surface-muted"
+                      >
+                        <MapPin size={13} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+                        <span className="line-clamp-2 text-xs text-foreground">
+                          {r.displayName}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {location ? (
+              <p className="mt-2 flex items-center justify-between gap-2 rounded-md border border-accent/30 bg-accent-soft px-2.5 py-1.5 text-xs text-foreground">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <MapPin size={12} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
+                  <span className="truncate">
+                    {[location.city, location.state, location.country]
+                      .filter(Boolean)
+                      .join(", ") || "Area picked"}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLocation(null)}
+                  aria-label="Remove location"
+                  className="shrink-0 text-muted transition-colors hover:text-foreground"
+                >
+                  <X size={12} weight="bold" aria-hidden="true" />
+                </button>
+              </p>
+            ) : (
+              <p className="mt-1.5 text-[11px] text-muted">
+                Without a picked area this post only shows in Window Shop
+                and Following — Nearby needs a general place.
+              </p>
+            )}
           </div>
           <div>
             <label

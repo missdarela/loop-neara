@@ -18,6 +18,7 @@ import {
   Tag,
   UserCircle,
 } from "@phosphor-icons/react";
+import { FyndSymbol } from "../brand/FyndSymbol";
 import { useVendorDashboard } from "./VendorDashboardContext";
 
 const NAV_ITEMS = [
@@ -54,12 +55,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <div className="mx-auto flex items-center gap-2 sm:mx-0">
-            <Storefront
-              size={18}
-              weight="duotone"
-              className="text-accent"
-              aria-hidden="true"
-            />
+            <FyndSymbol size={22} />
             <span className="text-sm font-bold text-foreground">
               Vendor Dashboard
             </span>

@@ -210,7 +210,7 @@ export function SiteMenu() {
             onClick={() => setOpen(false)}
           >
             <FlagBanner size={18} className="shrink-0 text-muted" aria-hidden="true" />
-            Sell on LOOP NEARA
+            Sell on FYND
           </Link>
         </div>
       )}

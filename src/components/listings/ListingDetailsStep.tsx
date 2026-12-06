@@ -69,7 +69,7 @@ export function ListingDetailsStep() {
       step={STEP}
       title="Tell buyers about it"
       subtitle="Give buyers the details they need to know."
-      backHref="/listings/new/video"
+      backHref={draft.mediaMode === "IMAGE" ? "/listings/new/images" : "/listings/new/video"}
       onNext={handleNext}
       nextDisabled={!isValid}
       nextDisabledHint="Add a title and description to continue."

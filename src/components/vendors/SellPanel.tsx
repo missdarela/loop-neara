@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * "Sell on LOOP NEARA" — vendor onboarding entry point.
+ * "Sell on FYND" — vendor onboarding entry point.
  *
  * One account for everyone: this page upgrades the SAME User record with
  * a Vendor + Store (POST /api/vendors). No second account, no separate
@@ -248,7 +248,7 @@ export function SellPanel() {
           {store?.name ?? "Your store"}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          You’re set up to sell on LOOP NEARA. Create a listing to reach
+          You’re set up to sell on FYND. Create a listing to reach
           people nearby.
         </p>
 

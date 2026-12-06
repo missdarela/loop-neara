@@ -4,7 +4,7 @@
  * Handles draft creation and updates. Media upload lives in listing-media.ts.
  */
 
-import { apiRequest } from "./api";
+import { apiRequest, ApiError } from "./api";
 import { getStoredToken } from "./token-storage";
 
 export interface ListingDraft {
@@ -12,6 +12,8 @@ export interface ListingDraft {
   title: string;
   slug: string;
   type: "PRODUCT" | "SERVICE";
+  /** Media format — VIDEO (1–3 videos) or IMAGE (2–10 images). */
+  mediaMode?: "VIDEO" | "IMAGE" | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   categoryId?: string;
   videos?: Array<{
@@ -19,6 +21,11 @@ export interface ListingDraft {
     url: string;
     thumbnailUrl?: string;
     durationSeconds?: number;
+  }>;
+  images?: Array<{
+    id: string;
+    url: string;
+    altText?: string | null;
   }>;
 }
 
@@ -48,6 +55,8 @@ export interface UpdateListingPayload {
   discoveryRadiusKm?: number | null;
   /** Ids of every video on the listing in display order — first = primary. */
   videoOrder?: string[];
+  /** Ids of every image on the listing in display order — first = cover. */
+  imageOrder?: string[];
   status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
 }
 
@@ -56,6 +65,8 @@ interface CreateDraftPayload {
   type: "PRODUCT" | "SERVICE";
   categoryId: string;
   description?: string;
+  /** Defaults to VIDEO when omitted. */
+  mediaMode?: "VIDEO" | "IMAGE";
 }
 
 interface ListingResponse {
@@ -77,6 +88,8 @@ export interface PublicListing {
   negotiable: boolean;
   servicePricingType: "FIXED" | "STARTING_FROM" | null;
   discoveryRadiusKm: number | null;
+  /** VIDEO (or legacy null) or IMAGE. */
+  mediaMode: "VIDEO" | "IMAGE" | null;
   createdAt: string;
   updatedAt: string;
   store: {
@@ -113,7 +126,9 @@ interface PublicListingResponse {
 
 /**
  * Fetches a PUBLISHED listing by slug (GET /listings/:slug).
- * Public endpoint — no token. Returns null on 404/error.
+ * Public endpoint — no token. Returns null only when the API answers
+ * 404 (unknown or non-public listing); other failures rethrow so they
+ * surface as errors instead of a misleading "not found".
  */
 export async function getListingBySlug(
   slug: string,
@@ -123,8 +138,9 @@ export async function getListingBySlug(
       `/listings/${encodeURIComponent(slug)}`,
     );
     return listing;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -197,6 +213,8 @@ export interface VendorListing {
   negotiable: boolean;
   servicePricingType: "FIXED" | "STARTING_FROM" | null;
   discoveryRadiusKm: number | null;
+  /** VIDEO (or legacy null) or IMAGE. */
+  mediaMode: "VIDEO" | "IMAGE" | null;
   createdAt: string;
   updatedAt: string;
   category: { id: string; name: string; slug: string; type: string } | null;

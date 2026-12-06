@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ListingPriceStep } from "@/components/listings/ListingPriceStep";
 
 export const metadata: Metadata = {
-  title: "Set your price – Create Listing – LOOP NEARA",
+  title: "Set your price – Create Listing – FYND",
 };
 
 export default function CreateListingPricePage() {

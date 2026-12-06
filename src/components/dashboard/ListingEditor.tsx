@@ -122,6 +122,9 @@ export function ListingEditor({ listing }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
+  // Media format — legacy rows (null) behave as VIDEO.
+  const isImageListing = listing.mediaMode === "IMAGE";
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -150,9 +153,23 @@ export function ListingEditor({ listing }: Props) {
         state: address.state.trim() || null,
         country: address.country.trim() || null,
         postalCode: address.postalCode.trim() || null,
+        // The editor has no coordinate picker — keep the stored coords,
+        // the backend nulls any field omitted from this object. The API
+        // serializes Decimal columns as strings, so coerce to Number for
+        // the DTO's numeric validation.
+        latitude:
+          listing.location?.latitude != null
+            ? Number(listing.location.latitude)
+            : undefined,
+        longitude:
+          listing.location?.longitude != null
+            ? Number(listing.location.longitude)
+            : undefined,
       },
-      // Keep video order in sync — index 0 is the primary video.
-      videoOrder: videos.map((v) => v.id),
+      // Keep media order in sync — index 0 is cover/primary.
+      ...(isImageListing
+        ? { imageOrder: images.map((i) => i.id) }
+        : { videoOrder: videos.map((v) => v.id) }),
     };
 
     setSubmitting(true);
@@ -254,6 +271,16 @@ export function ListingEditor({ listing }: Props) {
 
   function moveVideo(index: number, dir: -1 | 1) {
     setVideos((prev) => {
+      const next = [...prev];
+      const target = index + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  function moveImage(index: number, dir: -1 | 1) {
+    setImages((prev) => {
       const next = [...prev];
       const target = index + dir;
       if (target < 0 || target >= next.length) return prev;
@@ -573,10 +600,93 @@ export function ListingEditor({ listing }: Props) {
       <section className="rounded-xl border border-border bg-surface p-5">
         <h2 className="text-sm font-semibold text-foreground">Media</h2>
         <p className="mt-0.5 text-xs text-muted">
-          Videos: 1–3 per listing, 30s–3min each. The first video is primary.
+          {isImageListing
+            ? "Images: 2–10 per listing. The first image is the cover."
+            : "Videos: 1–3 per listing, 30s–3min each. The first video is primary."}
         </p>
 
-        {/* Videos */}
+        {isImageListing ? (
+        /* Images — IMAGE listings only */
+        <div className="mt-4">
+          <p className={labelClass}>Photos ({images.length}/10)</p>
+          <ul className="mt-2 space-y-2">
+            {images.map((img, i) => (
+              <li
+                key={img.id}
+                className="flex items-center gap-3 rounded-lg border border-border bg-background p-2.5"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-muted text-xs font-bold text-muted">
+                  {i + 1}
+                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={img.url}
+                  alt={img.altText ?? ""}
+                  className="h-12 w-12 shrink-0 rounded-md border border-border object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs text-foreground">
+                    {img.altText ?? "Photo"}
+                    {i === 0 && (
+                      <span className="ml-2 rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-accent">
+                        COVER
+                      </span>
+                    )}
+                  </p>
+                  <p className="truncate text-[10px] text-muted">{img.url}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={mediaBusy || i === 0}
+                    onClick={() => moveImage(i, -1)}
+                    className="rounded p-1 text-muted hover:text-foreground disabled:opacity-30"
+                    aria-label="Move photo up"
+                  >
+                    <ArrowUp size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={mediaBusy || i === images.length - 1}
+                    onClick={() => moveImage(i, 1)}
+                    className="rounded p-1 text-muted hover:text-foreground disabled:opacity-30"
+                    aria-label="Move photo down"
+                  >
+                    <ArrowDown size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={mediaBusy}
+                    onClick={() => void handleDeleteMedia(img.id)}
+                    className="rounded p-1 text-muted hover:text-danger disabled:opacity-30"
+                    aria-label="Delete photo"
+                  >
+                    <Trash size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {images.length < 10 && (
+            <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-border-strong">
+              <ImageIcon size={14} aria-hidden="true" />
+              Add photo
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={mediaBusy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleImageUpload(f);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
+        </div>
+        ) : (
+        /* Videos — VIDEO listings only */
         <div className="mt-4">
           <p className={labelClass}>Videos ({videos.length}/3)</p>
           <ul className="mt-2 space-y-2">
@@ -651,47 +761,7 @@ export function ListingEditor({ listing }: Props) {
             </label>
           )}
         </div>
-
-        {/* Images */}
-        <div className="mt-5">
-          <p className={labelClass}>Photos</p>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {images.map((img) => (
-              <li key={img.id} className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={img.url}
-                  alt={img.altText ?? ""}
-                  className="h-20 w-20 rounded-lg border border-border object-cover"
-                />
-                <button
-                  type="button"
-                  disabled={mediaBusy}
-                  onClick={() => void handleDeleteMedia(img.id)}
-                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-white disabled:opacity-50"
-                  aria-label="Delete photo"
-                >
-                  <Trash size={10} weight="bold" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-border-strong">
-            <ImageIcon size={14} aria-hidden="true" />
-            Add photo
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              disabled={mediaBusy}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void handleImageUpload(f);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        </div>
+        )}
 
         {mediaError && (
           <p role="alert" className="mt-3 text-xs text-danger">{mediaError}</p>

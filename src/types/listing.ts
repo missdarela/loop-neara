@@ -6,6 +6,9 @@
 
 export type ListingType = "PRODUCT" | "SERVICE";
 
+/** Listing media format — mirrors backend ListingMediaMode enum. */
+export type ListingMediaMode = "VIDEO" | "IMAGE";
+
 /** Product condition — mirrors backend ListingCondition enum (subset used in UI). */
 export type ListingCondition = "NEW" | "USED";
 
@@ -35,6 +38,9 @@ export type VideoUploadStatus =
   | "uploaded"
   | "error";
 
+/** Upload state for an image on the media step — same lifecycle as video. */
+export type ImageUploadStatus = VideoUploadStatus;
+
 /**
  * One video selected on Screen 3. The `File` lives only in browser memory
  * (object URL for preview); `url` is populated after the backend upload
@@ -61,6 +67,26 @@ export interface ListingVideoDraft {
 }
 
 /**
+ * One image selected on the media step for IMAGE listings.
+ * Mirrors ListingVideoDraft — position in `images` IS the display order.
+ */
+export interface ListingImageDraft {
+  /** Stable client-side id (crypto.randomUUID) — not the backend media id. */
+  id: string;
+  file: File | null;
+  /** Local object URL used for the preview — revoked when cleared. */
+  previewUrl: string | null;
+  /** Upload state — Next needs ≥2 images in "uploaded". */
+  uploadStatus: ImageUploadStatus;
+  /** Error message if upload failed. */
+  uploadError?: string;
+  /** Backend image record ID after successful upload. */
+  uploadedImageId?: string;
+  /** Hosted URL once uploaded via POST /api/listings/:id/images. */
+  url?: string;
+}
+
+/**
  * The draft the Create Listing wizard builds up step by step.
  * Screen 1 fills `type`, Screen 2 fills `categoryId`, Screen 3 fills
  * `video`, Screen 4 fills `title`/`description`, Screen 5 fills pricing.
@@ -73,6 +99,10 @@ export interface CreateListingDraft {
   categoryName: string | null;
   /** Screen 3 — 1–3 videos; index 0 is the primary/cover video. */
   videos: ListingVideoDraft[];
+  /** Media format — selected on Screen 1; VIDEO or IMAGE. */
+  mediaMode: ListingMediaMode;
+  /** Screen 3 (IMAGE listings) — 2–10 images; index 0 is the cover image. */
+  images: ListingImageDraft[];
   /** Screen 4 — matches CreateListingDto.title (required, max 100 UI / 200 API). */
   title: string;
   /** Screen 4 — matches CreateListingDto.description (required in UI, optional on API). */

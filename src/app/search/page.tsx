@@ -4,7 +4,7 @@ import { SearchPage } from "@/components/search/SearchPage";
 
 export const metadata: Metadata = {
   title: "Search",
-  description: "Search products and services on LOOP NEARA.",
+  description: "Search products and services on FYND.",
 };
 
 // SearchPage reads useSearchParams, which requires a Suspense boundary

@@ -113,6 +113,16 @@ export class UpdateListingDto {
   videoOrder?: string[];
 
   /**
+   * Desired image order — the ids of every image on the listing, first
+   * entry becomes the cover image. Stored as Image.sortOrder.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  imageOrder?: string[];
+
+  /**
    * Discovery radius in km — how far from the listing location it should appear.
    * null means "Anywhere" (no radius limit). Valid values: 1, 5, 10, 25, 50, or null.
    */

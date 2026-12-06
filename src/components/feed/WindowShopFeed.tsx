@@ -7,22 +7,25 @@
  *
  * Tabs:
  *  - Window Shop ("foryou"): unified feed — vendor listings + creator
- *    posts merged server-side via GET /feed.
- *  - Products / Services: listing-only feed filtered by type.
+ *    posts merged server-side via GET /feed. The Nearby area is NEVER
+ *    applied here — it is a cross-location stream by design.
+ *  - Nearby: the same unified stream scoped to the shopper's saved
+ *    search area (a place+radius or explicit states).
+ *  - Products / Services: listing-only feeds filtered by type; these
+ *    also respect the Nearby area and add price/nearest sorting.
  *  - Following (authenticated only): creator posts from followed
- *    creators via GET /feed/following.
+ *    creators via GET /feed/following — independent of Nearby.
  *  - Stores: store directory (StoresFeed owns its fetching).
  *
- * The trailing location icon is a discovery filter, not a tab — the
- * selected location window applies to listing-backed tabs. Creator
- * posts carry no coordinates, so geo-filtered feeds are listing-only
- * (the backend excludes them honestly).
+ * The location pin is the Nearby area picker, not a tab. The saved
+ * area persists in localStorage always and on the shopper's account
+ * when signed in (GET/PUT/DELETE /users/me/nearby-preference).
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowClockwise,
+  CaretDown,
   MagnifyingGlass,
   MapPin,
   Users,
@@ -34,6 +37,22 @@ import {
   getUnifiedFeed,
   type UnifiedFeedPage,
 } from "@/lib/creators-api";
+import { apiRequest } from "@/lib/api";
+import type { Category } from "@/lib/categories";
+import {
+  deleteNearbyPreference,
+  getNearbyPreference,
+  saveNearbyPreference,
+} from "@/lib/users-api";
+import {
+  areaLabel,
+  areaToFeedQuery,
+  isNearbyArea,
+  loadLocalArea,
+  manualWins,
+  saveLocalArea,
+  type NearbyArea,
+} from "@/lib/nearby-area";
 import { useAuth } from "@/components/auth/AuthContext";
 import { appendUnique, itemKey, toUnifiedPage } from "@/lib/unified-feed";
 import { LocationPickerDialog } from "../LocationPickerDialog";
@@ -44,10 +63,24 @@ import { CreatorFeedCard } from "./CreatorFeedCard";
 import { CreatorGridCard } from "./CreatorGridCard";
 import { StoresFeed } from "./StoresFeed";
 
-type FeedTab = "foryou" | "products" | "services" | "following" | "stores";
+type FeedTab =
+  | "foryou"
+  | "nearby"
+  | "products"
+  | "services"
+  | "following"
+  | "stores";
+
+type SortMode =
+  | "recommended"
+  | "newest"
+  | "nearest"
+  | "price_asc"
+  | "price_desc";
 
 const BASE_TABS: { id: FeedTab; label: string }[] = [
   { id: "foryou", label: "Window Shop" },
+  { id: "nearby", label: "Nearby" },
   { id: "products", label: "Products" },
   { id: "services", label: "Services" },
   { id: "stores", label: "Stores" },
@@ -57,6 +90,22 @@ const FOLLOWING_TAB: { id: FeedTab; label: string } = {
   id: "following",
   label: "Following",
 };
+
+const UNIFIED_SORTS: { id: SortMode; label: string }[] = [
+  { id: "recommended", label: "Recommended" },
+  { id: "newest", label: "Newest" },
+];
+
+const LISTING_SORTS: { id: SortMode; label: string }[] = [
+  { id: "recommended", label: "Recommended" },
+  { id: "newest", label: "Newest" },
+  { id: "nearest", label: "Nearest" },
+  { id: "price_asc", label: "Price: low to high" },
+  { id: "price_desc", label: "Price: high to low" },
+];
+
+/** Tabs that show category shortcuts + the sort control. */
+const FILTER_TABS: FeedTab[] = ["foryou", "nearby", "products", "services"];
 
 export interface Geo {
   lat: number;
@@ -68,29 +117,118 @@ export function WindowShopFeed({
   initialPage,
   initialError,
   initialGeo,
+  initialStates,
 }: {
   initialPage: UnifiedFeedPage | null;
   initialError: string | null;
-  /** Geo window supplied via URL (?lat&lng&radiusKm) — written by the
-   *  location picker. Applies to listing-backed tabs. */
+  /** Legacy ?lat&lng&radiusKm link — seeds a session-only radius area. */
   initialGeo?: Geo | null;
+  /** Legacy ?states=Name,Name link — seeds a session-only states area. */
+  initialStates?: string | null;
 }) {
   const { status } = useAuth();
   const isAnon = status === "unauthenticated";
   const isAuthed = status === "authenticated";
-  const [tab, setTab] = useState<FeedTab>("foryou");
+  const [tab, setTab] = useState<FeedTab>(
+    initialGeo || initialStates ? "nearby" : "foryou",
+  );
   const [page, setPage] = useState<UnifiedFeedPage | null>(initialPage);
   const [error, setError] = useState<string | null>(initialError);
   const [loadingMore, setLoadingMore] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
-  const router = useRouter();
-  // The picker navigates with ?lat&lng&radiusKm → the page remounts
-  // this feed (keyed on geo), so geo stays prop-derived per mount.
-  const geo = initialGeo ?? null;
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [sort, setSort] = useState<SortMode>("recommended");
+
+  // The shopper's Nearby area. Legacy URL params seed a session-only
+  // area — shared links never overwrite a saved preference.
+  const [area, setArea] = useState<NearbyArea | null>(() => {
+    if (initialGeo) {
+      return {
+        mode: "radius",
+        lat: initialGeo.lat,
+        lng: initialGeo.lng,
+        radiusKm: initialGeo.radiusKm,
+        label: `Within ${initialGeo.radiusKm} km`,
+        source: "manual",
+      };
+    }
+    if (initialStates) {
+      const list = initialStates.split(",").map((s) => s.trim()).filter(Boolean);
+      if (list.length > 0) {
+        return {
+          mode: "states",
+          states: list,
+          label: list.length === 1 ? list[0] : `${list[0]} + ${list.length - 1} more`,
+          source: "manual",
+        };
+      }
+    }
+    return null;
+  });
 
   const tabs = isAuthed
-    ? [BASE_TABS[0], FOLLOWING_TAB, ...BASE_TABS.slice(1)]
+    ? [BASE_TABS[0], BASE_TABS[1], FOLLOWING_TAB, ...BASE_TABS.slice(2)]
     : BASE_TABS;
+
+  // Hydrate the saved area: localStorage immediately, then the account
+  // preference for signed-in shoppers. A saved manual pick always wins
+  // over an auto suggestion — on either side.
+  useEffect(() => {
+    if (initialGeo || initialStates) return; // explicit URL area wins
+    // Deferred — localStorage is an external system read; doing it in
+    // a microtask avoids a synchronous setState inside the effect body.
+    queueMicrotask(() => {
+      const local = loadLocalArea();
+      if (local) setArea((prev) => manualWins(prev, local));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let cancelled = false;
+    getNearbyPreference()
+      .then((pref) => {
+        if (cancelled || !pref || !isNearbyArea(pref)) return;
+        setArea((prev) => manualWins(prev, pref as NearbyArea));
+      })
+      .catch(() => {
+        /* preference fetch is best-effort; local area still applies */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
+
+  // Load the category tree once for the shortcut row. Categories are
+  // database-backed — if the request fails the row simply stays hidden.
+  useEffect(() => {
+    apiRequest<{ categories: Category[] }>("/categories")
+      .then((r) => setCategories(r.categories))
+      .catch(() => setCategories([]));
+  }, []);
+
+  /** Persist an area choice to this device and (when signed in) the account. */
+  const applyArea = useCallback(
+    (next: NearbyArea | null) => {
+      setArea(next);
+      saveLocalArea(next);
+      if (isAuthed) {
+        if (next) {
+          void saveNearbyPreference(next).catch(() => {
+            /* local persistence already applied */
+          });
+        } else {
+          void deleteNearbyPreference().catch(() => {});
+        }
+      }
+      // Applying an area lands the shopper on Nearby — that's what the
+      // area is for. Clearing stays on the current tab.
+      if (next && tab !== "nearby") setTab("nearby");
+    },
+    [isAuthed, tab],
+  );
 
   // One sentinel per layout — only the visible one can intersect.
   const sentinelMobileRef = useRef<HTMLDivElement>(null);
@@ -103,27 +241,44 @@ export function WindowShopFeed({
 
   const fetchPage = useCallback(
     async (cursor?: string): Promise<UnifiedFeedPage> => {
+      const paged = { limit: 10, ...(cursor ? { cursor } : {}) };
       if (tab === "following") {
-        return getFollowingFeed({ limit: 10, ...(cursor ? { cursor } : {}) });
+        // Following is location-independent by design.
+        return getFollowingFeed(paged);
       }
       if (tab === "foryou") {
+        // Window Shop is deliberately cross-location — the Nearby area
+        // never restricts it. Category + recommended/newest only.
         return getUnifiedFeed({
-          limit: 10,
-          ...(cursor ? { cursor } : {}),
-          ...(geo ?? {}),
+          ...paged,
+          ...(categoryId ? { categoryId } : {}),
+          sort: sort === "newest" ? "newest" : "recommended",
         });
       }
-      const q: FeedQuery = { limit: 10, ...(cursor ? { cursor } : {}) };
+      if (tab === "nearby") {
+        return getUnifiedFeed({
+          ...paged,
+          ...areaToFeedQuery(area),
+          ...(categoryId ? { categoryId } : {}),
+          sort: sort === "newest" ? "newest" : "recommended",
+        });
+      }
+      const q: FeedQuery = {
+        ...paged,
+        ...areaToFeedQuery(area),
+        ...(categoryId ? { categoryId } : {}),
+      };
       if (tab === "products") q.type = "PRODUCT";
       if (tab === "services") q.type = "SERVICE";
-      if (geo) {
-        q.lat = geo.lat;
-        q.lng = geo.lng;
-        q.radiusKm = geo.radiusKm;
-      }
+      // 'nearest' only makes sense against a radius area; the sort
+      // picker also disables it without one.
+      q.sort =
+        sort === "nearest" && area?.mode !== "radius"
+          ? "newest"
+          : sort;
       return toUnifiedPage(await getFeed(q));
     },
-    [tab, geo],
+    [tab, area, categoryId, sort],
   );
 
   const loadFirstPage = useCallback(async () => {
@@ -158,11 +313,17 @@ export function WindowShopFeed({
     }
   }, [fetchPage]);
 
-  // Refetch when the tab or geo window changes — the first render's
-  // "foryou" matches the server-fetched initial page, so the effect
-  // skips its first run. The Stores tab owns its own fetching.
-  const filterKey = `${tab}:${geo ? `${geo.lat},${geo.lng},${geo.radiusKm}` : ""}`;
-  const filterRef = useRef(filterKey);
+  // Refetch when the tab, area, category or sort changes — the first
+  // render's "foryou" matches the server-fetched initial page, so the
+  // effect skips its first run. The Stores tab owns its own fetching.
+  // The server-side initial page is always the unfiltered Window Shop.
+  // When a URL area seed opens on Nearby, the first filter effect run
+  // must fetch rather than skip.
+  const areaKey = area ? JSON.stringify(area) : "";
+  const filterKey = `${tab}:${areaKey}:${categoryId ?? ""}:${sort}`;
+  const filterRef = useRef(
+    initialGeo || initialStates ? "__seeded__" : filterKey,
+  );
   useEffect(() => {
     if (tab === "stores" || filterRef.current === filterKey) return;
     filterRef.current = filterKey;
@@ -188,52 +349,124 @@ export function WindowShopFeed({
 
   const selectTab = (next: FeedTab) => setTab(next);
 
-  const filtersActive = tab !== "foryou" || geo !== null;
+  const filtersActive =
+    tab !== "foryou" || area !== null || categoryId !== null;
   const clearFilters = () => {
     setTab("foryou");
-    // Drop the location window too — navigating to "/" remounts the
-    // feed unfiltered.
-    if (geo) router.push("/");
+    setCategoryId(null);
+    setSort("recommended");
+    applyArea(null);
   };
 
+  const showFilters = FILTER_TABS.includes(tab);
+  const sortOptions =
+    tab === "products" || tab === "services" ? LISTING_SORTS : UNIFIED_SORTS;
+
   const tabBar = (
-    <div className="relative z-10 flex gap-2 overflow-x-auto px-4 py-3 no-scrollbar md:px-6">
-      {tabs.map((t) => {
-        const active = tab === t.id;
-        return (
+    <div className="relative z-10">
+      <div className="flex gap-2 overflow-x-auto px-4 py-3 no-scrollbar md:px-6">
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => selectTab(t.id)}
+              aria-pressed={active}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+                active
+                  ? "bg-accent text-accent-foreground"
+                  : "bg-surface-muted text-muted hover:text-foreground"
+              }`}
+            >
+              {t.id === "following" && <Users size={14} weight="bold" />}
+              {t.id === "nearby" && <MapPin size={14} weight="bold" />}
+              {t.label}
+            </button>
+          );
+        })}
+
+        {/* Area picker — always visible on location-scoped tabs. Shows
+            the active area so the search scope is never ambiguous. */}
+        {tab !== "following" && (
           <button
-            key={t.id}
             type="button"
-            onClick={() => selectTab(t.id)}
-            aria-pressed={active}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
-              active
+            onClick={() => setLocationOpen(true)}
+            aria-label={
+              area ? `Search area — ${areaLabel(area)}` : "Set location"
+            }
+            aria-haspopup="dialog"
+            className={`ml-auto inline-flex max-w-52 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+              area
                 ? "bg-accent text-accent-foreground"
                 : "bg-surface-muted text-muted hover:text-foreground"
             }`}
           >
-            {t.id === "following" && <Users size={14} weight="bold" />}
-            {t.label}
+            <MapPin size={15} weight={area ? "fill" : "regular"} aria-hidden />
+            <span className="truncate">{areaLabel(area)}</span>
           </button>
-        );
-      })}
-      {/* Location control — a discovery filter, not a tab. Opens the
-          picker; the filled coral pin signals an active location window.
-          Hidden on Following: creator posts carry no coordinates. */}
-      {tab !== "following" && (
-        <button
-          type="button"
-          onClick={() => setLocationOpen(true)}
-          aria-label={geo ? `Location set — ${geo.radiusKm} km radius` : "Set location"}
-          aria-haspopup="dialog"
-          className={`ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
-            geo
-              ? "bg-accent text-accent-foreground"
-              : "bg-surface-muted text-muted hover:text-foreground"
-          }`}
-        >
-          <MapPin size={16} weight={geo ? "fill" : "regular"} aria-hidden />
-        </button>
+        )}
+      </div>
+
+      {/* Category shortcuts + sort — the database category tree drives
+          the chips; "All" resets to the unfiltered stream. */}
+      {showFilters && (
+        <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2 no-scrollbar md:px-6">
+          <button
+            type="button"
+            onClick={() => setCategoryId(null)}
+            aria-pressed={categoryId === null}
+            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+              categoryId === null
+                ? "bg-foreground text-background"
+                : "bg-surface-muted text-muted hover:text-foreground"
+            }`}
+          >
+            All
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() =>
+                setCategoryId((prev) => (prev === c.id ? null : c.id))
+              }
+              aria-pressed={categoryId === c.id}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                categoryId === c.id
+                  ? "bg-foreground text-background"
+                  : "bg-surface-muted text-muted hover:text-foreground"
+              }`}
+            >
+              {c.name}
+            </button>
+          ))}
+
+          <div className="relative ml-auto shrink-0">
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortMode)}
+              aria-label="Sort feed"
+              className="appearance-none rounded-full bg-surface-muted py-1 pl-3 pr-7 text-xs font-semibold text-muted focus:outline-none"
+            >
+              {sortOptions.map((s) => (
+                <option
+                  key={s.id}
+                  value={s.id}
+                  disabled={s.id === "nearest" && area?.mode !== "radius"}
+                >
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <CaretDown
+              size={12}
+              weight="bold"
+              className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted"
+              aria-hidden
+            />
+          </div>
+        </div>
       )}
     </div>
   );
@@ -246,10 +479,16 @@ export function WindowShopFeed({
     return (
       <main className="flex-1">
         {tabBar}
-        <StoresFeed geo={geo} />
+        <StoresFeed
+          geo={area?.mode === "radius"
+            ? { lat: area.lat, lng: area.lng, radiusKm: area.radiusKm }
+            : null}
+        />
         <LocationPickerDialog
           open={locationOpen}
           onClose={() => setLocationOpen(false)}
+          initial={area}
+          onApply={applyArea}
         />
       </main>
     );
@@ -300,31 +539,60 @@ export function WindowShopFeed({
     );
   }
 
-  // Screen 9 — no matches.
+  // Screen 9 — per-tab empty states.
   if (page.items.length === 0) {
+    const emptyCopy: Record<FeedTab, { title: string; body: string }> = {
+      foryou: {
+        title: "We're finding more interesting things for you.",
+        body: categoryId
+          ? "Try a different category — nothing here matches that filter yet."
+          : "No published content yet — check back soon as sellers and creators start posting.",
+      },
+      nearby: {
+        title: "Nothing nearby just yet.",
+        body: "Try expanding your search area.",
+      },
+      products: {
+        title: "We're finding more interesting things for you.",
+        body: "Try a different category or adjust your filters.",
+      },
+      services: {
+        title: "We're finding more interesting things for you.",
+        body: "Try a different category or adjust your filters.",
+      },
+      following: {
+        title: "Your feed is waiting.",
+        body: "Follow creators to see their latest posts.",
+      },
+      stores: { title: "", body: "" }, // Stores tab renders earlier.
+    };
+    const copy = emptyCopy[tab];
     return (
       <main className="flex-1">
         {tabBar}
         <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
           <MagnifyingGlass size={40} className="text-muted" weight="duotone" />
-          <p className="text-lg font-semibold text-foreground">
-            {tab === "following" ? "Nothing here yet" : "No matches found"}
-          </p>
-          <p className="max-w-sm text-sm text-muted">
-            {tab === "following"
-              ? "Follow creators to see their posts here."
-              : filtersActive
-                ? "Try a different search term or adjust your filters."
-                : "No published content yet — check back soon as sellers and creators start posting."}
-          </p>
-          {filtersActive && tab !== "following" && (
+          <p className="text-lg font-semibold text-foreground">{copy.title}</p>
+          <p className="max-w-sm text-sm text-muted">{copy.body}</p>
+          {tab === "nearby" ? (
             <button
               type="button"
-              onClick={clearFilters}
+              onClick={() => setLocationOpen(true)}
               className="mt-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
             >
-              Clear filters
+              Change search area
             </button>
+          ) : (
+            filtersActive &&
+            tab !== "following" && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+              >
+                Clear filters
+              </button>
+            )
           )}
         </div>
       </main>
@@ -400,6 +668,8 @@ export function WindowShopFeed({
       <LocationPickerDialog
         open={locationOpen}
         onClose={() => setLocationOpen(false)}
+        initial={area}
+        onApply={applyArea}
       />
     </div>
   );

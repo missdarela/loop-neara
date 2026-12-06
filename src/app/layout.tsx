@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -26,11 +26,32 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "FYND",
   title: {
-    default: "LOOP NEARA",
-    template: "%s | LOOP NEARA",
+    default: "FYND",
+    template: "%s | FYND",
   },
-  description: "LOOP NEARA — discover, create, and share what is near.",
+  description: "FYND — discover, create, and share what is near.",
+  icons: {
+    icon: [
+      {
+        url: "/brand/icons/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+    ],
+    apple: [
+      {
+        url: "/brand/icons/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+    ],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B0B0B",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

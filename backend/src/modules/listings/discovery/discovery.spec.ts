@@ -16,10 +16,27 @@ import type { GeoFilter } from './discovery.types';
 const GEO: GeoFilter = { latitude: 6.5244, longitude: 3.3792, radiusKm: 25 };
 
 describe('discoveryWhere', () => {
-  it('requires PUBLISHED status and at least one video', () => {
+  it('requires PUBLISHED status plus a valid single-format media set', () => {
     const where = discoveryWhere();
     expect(where.status).toBe(ListingStatus.PUBLISHED);
-    expect(where.videos).toEqual({ some: {} });
+
+    const or = where.OR as Prisma.ListingWhereInput[];
+    expect(or).toHaveLength(2);
+
+    // VIDEO (or legacy null): ≥1 video AND no images — never mixed.
+    const videoBranch = (or[0] as Prisma.ListingWhereInput).AND as Prisma.ListingWhereInput[];
+    expect(videoBranch).toEqual([
+      { OR: [{ mediaMode: 'VIDEO' }, { mediaMode: { equals: null } }] },
+      { videos: { some: {} } },
+      { images: { none: {} } },
+    ]);
+
+    // IMAGE: ≥2 ordered images AND no videos.
+    expect(or[1]).toEqual({
+      mediaMode: 'IMAGE',
+      images: { some: { sortOrder: { gt: 0 } } },
+      videos: { none: {} },
+    });
   });
 
   it('adds a bounding box when geo params are supplied', () => {
@@ -133,6 +150,7 @@ describe('toFeedCard projection', () => {
     slug: 'nice-bag',
     title: 'Nice Bag',
     type: ListingType.PRODUCT,
+    mediaMode: 'VIDEO',
     price: new Prisma.Decimal('5000'),
     currency: 'NGN',
     negotiable: true,
@@ -156,6 +174,7 @@ describe('toFeedCard projection', () => {
     videos: [
       { url: 'https://x/v.mp4', thumbnailUrl: 'https://x/v.jpg', durationSeconds: 60 },
     ],
+    images: [],
   } as unknown as FeedCardRow;
 
   it('maps a PRODUCT card without leaking store contacts or vendor internals', () => {
@@ -164,8 +183,9 @@ describe('toFeedCard projection', () => {
     expect(card.price).toBe('5000');
     expect(card.condition).toBe('NEW');
     expect(card.servicePricingType).toBeNull();
-    expect(card.video.url).toBe('https://x/v.mp4');
-    expect(card.video.thumbnailUrl).toBe('https://x/v.jpg');
+    expect(card.video!.url).toBe('https://x/v.mp4');
+    expect(card.video!.thumbnailUrl).toBe('https://x/v.jpg');
+    expect(card.images).toHaveLength(0);
     expect(card.distanceKm).toBeUndefined();
     // contact fields must not even be on the select — assert via row type
     expect('contactEmail' in row.store).toBe(false);

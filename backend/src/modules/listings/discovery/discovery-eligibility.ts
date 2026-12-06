@@ -9,7 +9,10 @@ import type { GeoFilter } from './discovery.types';
  *
  * Rules (locked):
  *  - status must be PUBLISHED
- *  - at least one video (videos: some)
+ *  - media format is mutually exclusive per listing:
+ *      VIDEO (or legacy null): at least one video, no images
+ *      IMAGE: at least two images (an image with sortOrder > 0 proves a
+ *             second image exists), no videos
  *  - when shopper geo is supplied: distance <= MIN(listing
  *    .discoveryRadiusKm, shopper radiusKm). Seller reach and shopper
  *    radius are two separate concepts — never merged.
@@ -20,14 +23,30 @@ import type { GeoFilter } from './discovery.types';
 
 /**
  * Database-level eligibility — everything MySQL can evaluate directly:
- * PUBLISHED + has a video + a bounding-box pre-filter when geo params
- * are present. The exact radius check runs in `passesRadiusGate` after
- * fetch (haversine in app code — no spatial DB features in v1).
+ * PUBLISHED + valid media for its format + a bounding-box pre-filter when
+ * geo params are present. The exact radius check runs in
+ * `passesRadiusGate` after fetch (haversine in app code — no spatial DB
+ * features in v1).
  */
 export function discoveryWhere(geo?: GeoFilter): Prisma.ListingWhereInput {
   const where: Prisma.ListingWhereInput = {
     status: ListingStatus.PUBLISHED,
-    videos: { some: {} },
+    OR: [
+      // VIDEO listings: ≥1 video, 0 images. mediaMode null = legacy video.
+      {
+        AND: [
+          { OR: [{ mediaMode: 'VIDEO' }, { mediaMode: { equals: null } }] },
+          { videos: { some: {} } },
+          { images: { none: {} } },
+        ],
+      },
+      // IMAGE listings: ≥2 images (sortOrder>0 proves a 2nd exists), 0 videos.
+      {
+        mediaMode: 'IMAGE',
+        images: { some: { sortOrder: { gt: 0 } } },
+        videos: { none: {} },
+      },
+    ],
     // Listings from suspended/pending vendors or deactivated stores
     // must never appear publicly.
     store: {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { VerifyContact } from "@/components/vendors/VerifyContact";
 
 export const metadata: Metadata = {
-  title: "Verify contact — LOOP NEARA",
+  title: "Verify contact — FYND",
 };
 
 export default function VerifyContactPage() {

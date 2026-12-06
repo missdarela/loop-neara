@@ -1,12 +1,20 @@
 "use client";
 
 /**
- * "Set location" dialog — opened from the header's More menu.
+ * "Set location" dialog — opened from the header's More menu and the
+ * Nearby tab's area chip.
  *
- * Lets the shopper pick a browsing location (browser geolocation or a
- * Nominatim place search) plus a radius, then writes
- * ?lat&lng&radiusKm onto `/` — the Window Shop reads those params and
- * opens on the Nearby tab already filtered.
+ * Two search-area modes:
+ *  - Around a place: browser geolocation or a Nominatim place pick plus
+ *    a radius (city-level through to a wider distance search).
+ *  - States: an explicit list of states — state-level plus any
+ *    neighbouring states the shopper adds themselves (never
+ *    auto-added).
+ *
+ * The choice persists to localStorage; for signed-in shoppers the
+ * feed additionally syncs it to their account. When `onApply` is
+ * supplied the picker reports the choice there; otherwise it falls
+ * back to the legacy ?lat&lng&radiusKm navigation on `/`.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,26 +27,42 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { reverseGeocode, searchLocations, type GeoSearchResult } from "@/lib/geocoding";
+import {
+  saveLocalArea,
+  type NearbyArea,
+} from "@/lib/nearby-area";
 
-const RADIUS_OPTIONS = [5, 10, 25, 50] as const;
+const CITY_RADIUS_OPTIONS = [5, 10, 25] as const;
+const WIDER_RADIUS_OPTIONS = [50, 150, 300] as const;
 const DEFAULT_RADIUS = 25;
 
 type PickedLocation = {
   latitude: number;
   longitude: number;
   label: string | null;
+  state: string | null;
 };
+
+type Mode = "radius" | "states";
 
 export function LocationPickerDialog({
   open,
   onClose,
+  initial,
+  onApply,
 }: {
   open: boolean;
   onClose: () => void;
+  /** Current area — pre-fills the dialog so repeat visits edit it. */
+  initial?: NearbyArea | null;
+  /** New-style consumer — receives the chosen area instead of a URL push. */
+  onApply?: (area: NearbyArea | null) => void;
 }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<Mode>("radius");
   const [picked, setPicked] = useState<PickedLocation | null>(null);
+  const [states, setStates] = useState<string[]>([]);
   const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_RADIUS);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -52,10 +76,28 @@ export function LocationPickerDialog({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setPicked(null);
       setGeoError(null);
       setPlaceQuery("");
       setPlaceResults([]);
+      if (initial?.mode === "states") {
+        setMode("states");
+        setStates([...initial.states]);
+        setPicked(null);
+      } else {
+        setMode("radius");
+        setStates([]);
+        setPicked(
+          initial
+            ? {
+                latitude: initial.lat,
+                longitude: initial.lng,
+                label: initial.label,
+                state: null,
+              }
+            : null,
+        );
+        if (initial?.mode === "radius") setRadiusKm(initial.radiusKm);
+      }
     }
   }
 
@@ -69,6 +111,18 @@ export function LocationPickerDialog({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  const addState = (state: string) => {
+    setStates((prev) =>
+      prev.some((s) => s.toLowerCase() === state.toLowerCase())
+        ? prev
+        : [...prev, state].slice(0, 10),
+    );
+  };
+
+  const removeState = (state: string) => {
+    setStates((prev) => prev.filter((s) => s !== state));
+  };
+
   const useCurrentLocation = useCallback(() => {
     if (!navigator.geolocation) {
       setGeoError("Location isn't supported by this browser.");
@@ -80,6 +134,17 @@ export function LocationPickerDialog({
       async (pos) => {
         const { latitude, longitude } = pos.coords;
         const address = await reverseGeocode(latitude, longitude);
+        setLocating(false);
+        if (mode === "states") {
+          if (!address.state) {
+            setGeoError(
+              "Couldn't identify your state — search for a place instead.",
+            );
+            return;
+          }
+          addState(address.state);
+          return;
+        }
         setPicked({
           latitude,
           longitude,
@@ -87,8 +152,8 @@ export function LocationPickerDialog({
             [address.city, address.state].filter(Boolean).join(", ") ||
             address.addressLine ||
             "Current location",
+          state: address.state,
         });
-        setLocating(false);
       },
       () => {
         setLocating(false);
@@ -98,7 +163,7 @@ export function LocationPickerDialog({
       },
       { timeout: 10000 },
     );
-  }, []);
+  }, [mode]);
 
   const searchPlaces = useCallback(async (q: string) => {
     setPlaceQuery(q);
@@ -112,28 +177,80 @@ export function LocationPickerDialog({
   }, []);
 
   const selectPlace = (r: GeoSearchResult) => {
-    setPicked({
-      latitude: r.lat,
-      longitude: r.lon,
-      label: r.city ?? r.displayName.split(",")[0] ?? null,
-    });
+    if (mode === "states") {
+      if (!r.state) {
+        setGeoError(
+          "That result doesn't map to a state — pick a city or state result.",
+        );
+      } else {
+        addState(r.state);
+      }
+    } else {
+      setPicked({
+        latitude: r.lat,
+        longitude: r.lon,
+        label: r.city ?? r.displayName.split(",")[0] ?? null,
+        state: r.state,
+      });
+    }
     setPlaceQuery("");
     setPlaceResults([]);
   };
 
   const apply = () => {
-    if (!picked) return;
-    const qs = new URLSearchParams({
-      lat: picked.latitude.toFixed(6),
-      lng: picked.longitude.toFixed(6),
-      radiusKm: String(radiusKm),
-    });
+    if (mode === "radius") {
+      if (!picked) return;
+      const area: NearbyArea = {
+        mode: "radius",
+        lat: picked.latitude,
+        lng: picked.longitude,
+        radiusKm,
+        label:
+          `${picked.label ?? "Selected place"} · ${radiusKm} km`,
+        source: "manual",
+      };
+      saveLocalArea(area);
+      onClose();
+      if (onApply) {
+        onApply(area);
+        return;
+      }
+      const qs = new URLSearchParams({
+        lat: picked.latitude.toFixed(6),
+        lng: picked.longitude.toFixed(6),
+        radiusKm: String(radiusKm),
+      });
+      router.push(`/?${qs.toString()}`);
+      return;
+    }
+
+    if (states.length === 0) return;
+    const area: NearbyArea = {
+      mode: "states",
+      states,
+      label:
+        states.length === 1
+          ? states[0]
+          : `${states[0]} + ${states.length - 1} more`,
+      source: "manual",
+    };
+    saveLocalArea(area);
     onClose();
+    if (onApply) {
+      onApply(area);
+      return;
+    }
+    const qs = new URLSearchParams({ states: states.join(",") });
     router.push(`/?${qs.toString()}`);
   };
 
   const clear = () => {
+    saveLocalArea(null);
     onClose();
+    if (onApply) {
+      onApply(null);
+      return;
+    }
     router.push("/");
   };
 
@@ -173,11 +290,37 @@ export function LocationPickerDialog({
         </div>
 
         <p className="mt-1 text-xs text-muted">
-          Used by the Nearby tab and search filters — only for browsing,
-          never stored.
+          Search near a city, widen to a state (plus neighbouring
+          states you add), or cast a wider distance net. Saved on this
+          device — and to your account when signed in.
         </p>
 
-        <div className="mt-4 flex flex-col gap-3">
+        {/* Area mode — a place + radius, or explicit states. */}
+        <div className="mt-4 flex gap-2" role="tablist" aria-label="Area type">
+          {(
+            [
+              { id: "radius", label: "Around a place" },
+              { id: "states", label: "States" },
+            ] as const
+          ).map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={mode === m.id}
+              onClick={() => setMode(m.id)}
+              className={`flex-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                mode === m.id
+                  ? "bg-accent text-accent-foreground"
+                  : "bg-surface-muted text-muted hover:text-foreground"
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 flex flex-col gap-3">
           <button
             type="button"
             onClick={useCurrentLocation}
@@ -185,7 +328,11 @@ export function LocationPickerDialog({
             className="flex items-center gap-3 rounded-xl border border-border bg-surface-muted px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:border-border-strong disabled:opacity-60"
           >
             <Crosshair size={20} className="shrink-0 text-accent" aria-hidden="true" />
-            {locating ? "Detecting your location…" : "Use my current location"}
+            {locating
+              ? "Detecting your location…"
+              : mode === "states"
+                ? "Add my current state"
+                : "Use my current location"}
           </button>
 
           <div className="relative">
@@ -233,34 +380,119 @@ export function LocationPickerDialog({
             </p>
           )}
 
-          {picked && (
-            <p className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-sm text-foreground">
-              <MapPin size={16} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
-              {picked.label ?? "Location selected"}
-            </p>
+          {mode === "states" ? (
+            <>
+              {states.length > 0 && (
+                <ul className="flex flex-wrap gap-2" aria-label="Selected states">
+                  {states.map((s) => (
+                    <li
+                      key={s}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-medium text-foreground"
+                    >
+                      {s}
+                      <button
+                        type="button"
+                        onClick={() => removeState(s)}
+                        aria-label={`Remove ${s}`}
+                        className="text-muted transition-colors hover:text-foreground"
+                      >
+                        <X size={12} weight="bold" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-muted">
+                Search a city or state above to add it — add neighbouring
+                states the same way to widen the search. Only states you
+                pick are included; nothing is added automatically.
+              </p>
+            </>
+          ) : (
+            <>
+              {picked && (
+                <>
+                  <p className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-sm text-foreground">
+                    <MapPin size={16} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
+                    {picked.label ?? "Location selected"}
+                    {picked.state && (
+                      <span className="text-muted">· {picked.state}</span>
+                    )}
+                  </p>
+                  {picked.state && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const s = picked.state;
+                        if (s) addState(s);
+                        setMode("states");
+                      }}
+                      className="self-start rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-border-strong hover:text-foreground"
+                    >
+                      Zoom out — search all of {picked.state}
+                    </button>
+                  )}
+                </>
+              )}
+
+              <fieldset>
+                <legend className="text-xs font-semibold text-foreground">
+                  Distance around this place
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {CITY_RADIUS_OPTIONS.map((km) => (
+                    <button
+                      key={km}
+                      type="button"
+                      onClick={() => setRadiusKm(km)}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        radiusKm === km
+                          ? "border-accent bg-accent text-accent-foreground"
+                          : "border-border bg-surface-muted text-muted hover:text-foreground"
+                      }`}
+                    >
+                      {km} km
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] font-medium text-muted">
+                  City — up to about a city across.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {WIDER_RADIUS_OPTIONS.map((km) => (
+                    <button
+                      key={km}
+                      type="button"
+                      onClick={() => setRadiusKm(km)}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        radiusKm === km
+                          ? "border-accent bg-accent text-accent-foreground"
+                          : "border-border bg-surface-muted text-muted hover:text-foreground"
+                      }`}
+                    >
+                      {km} km
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] font-medium text-muted">
+                  Wider distance — a broad area search around the place.
+                </p>
+                <p className="mt-1.5 text-[11px] text-muted">
+                  Results come from within the chosen distance of the
+                  place you picked — not from exact city boundaries.
+                </p>
+              </fieldset>
+            </>
           )}
 
-          <fieldset>
-            <legend className="text-xs font-semibold text-foreground">
-              Radius
-            </legend>
-            <div className="mt-2 flex gap-2">
-              {RADIUS_OPTIONS.map((km) => (
-                <button
-                  key={km}
-                  type="button"
-                  onClick={() => setRadiusKm(km)}
-                  className={`flex-1 rounded-full border px-2 py-1.5 text-xs font-semibold transition-colors ${
-                    radiusKm === km
-                      ? "border-accent bg-accent text-accent-foreground"
-                      : "border-border bg-surface-muted text-muted hover:text-foreground"
-                  }`}
-                >
-                  {km} km
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          {(picked || states.length > 0) && (
+            <p className="flex items-center gap-2 text-xs font-medium text-foreground">
+              <MagnifyingGlass size={14} className="shrink-0 text-accent" aria-hidden="true" />
+              {mode === "radius"
+                ? `Searching within ${radiusKm} km of ${picked?.label ?? "your place"}${picked?.state ? `, ${picked.state}` : ""}`
+                : `Searching in ${states.join(" + ")}`}
+            </p>
+          )}
 
           <div className="mt-1 flex items-center justify-between gap-3">
             <button
@@ -273,7 +505,7 @@ export function LocationPickerDialog({
             <button
               type="button"
               onClick={apply}
-              disabled={!picked}
+              disabled={mode === "radius" ? !picked : states.length === 0}
               className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
             >
               Show nearby

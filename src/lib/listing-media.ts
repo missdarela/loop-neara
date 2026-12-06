@@ -158,7 +158,7 @@ export function uploadListingImage(
   });
 }
 
-/** Removes an uploaded listing video (DELETE /api/listings/:id/media/:mediaId). */
+/** Removes an uploaded listing video or image (DELETE /api/listings/:id/media/:mediaId). */
 export async function deleteListingMedia(
   listingId: string,
   mediaId: string,
@@ -169,6 +169,16 @@ export async function deleteListingMedia(
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!response.ok) {
-    throw new ApiError(response.status, "Could not remove the video.");
+    // The API explains failures (e.g. the published-listing minimum-media
+    // guard) — surface it so the vendor sees the actual reason.
+    let message = "Could not remove the media.";
+    try {
+      const body = (await response.json()) as { message?: string | string[] };
+      if (Array.isArray(body.message)) message = body.message.join(". ");
+      else if (body.message) message = body.message;
+    } catch {
+      // Non-JSON error body — keep the generic message.
+    }
+    throw new ApiError(response.status, message);
   }
 }

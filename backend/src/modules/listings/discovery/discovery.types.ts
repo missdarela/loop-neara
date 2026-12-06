@@ -42,6 +42,12 @@ export interface FeedCardVideo {
   durationSeconds: number | null;
 }
 
+/** Image summary for card surfaces — sorted by sortOrder. */
+export interface FeedCardImage {
+  url: string;
+  altText: string | null;
+}
+
 /**
  * Public discovery card — the ONLY shape the Window Shop feed and search
  * may emit. Deliberately excludes vendor internals: no contactEmail,
@@ -52,6 +58,8 @@ export interface FeedCard {
   slug: string;
   title: string;
   type: ListingType;
+  /** VIDEO (or legacy null) or IMAGE — determines which media field is populated. */
+  mediaMode: 'VIDEO' | 'IMAGE';
   price: string | null;
   currency: string;
   negotiable: boolean;
@@ -62,7 +70,10 @@ export interface FeedCard {
   store: FeedCardStore;
   category: FeedCardCategory;
   location: FeedCardLocation | null;
-  video: FeedCardVideo;
+  /** VIDEO listings only — the primary video. Null on IMAGE listings. */
+  video: FeedCardVideo | null;
+  /** IMAGE listings only — all images in display order. Empty on VIDEO listings. */
+  images: FeedCardImage[];
   publishedAt: Date;
   /**
    * Shopper→listing distance in km. Only populated when the request

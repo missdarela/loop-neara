@@ -24,7 +24,7 @@ export async function generateMetadata({
       title: `${profile.displayName} (@${profile.username})`,
       description:
         profile.bio ??
-        `Posts by ${profile.displayName} on LOOP NEARA.`,
+        `Posts by ${profile.displayName} on FYND.`,
     };
   } catch {
     return { title: "Creator" };

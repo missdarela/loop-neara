@@ -48,6 +48,8 @@ export interface CreatorPost {
   id: string;
   caption: string | null;
   locationLabel: string | null;
+  /** Owner view: the structured general area (city/state/country + coords). */
+  location: CreatorPostLocation | null;
   topics: string[];
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   createdAt: string;
@@ -68,6 +70,8 @@ export interface CreatorFeedPost {
   id: string;
   caption: string | null;
   locationLabel: string | null;
+  /** General area only - city/state; coordinates never emitted. */
+  location: { city: string | null; state: string | null } | null;
   topics: string[];
   media: CreatorFeedMedia[];
   creator: {
@@ -103,6 +107,10 @@ export interface UnifiedFeedQuery {
   lat?: number;
   lng?: number;
   radiusKm?: number;
+  states?: string;
+  categoryId?: string;
+  type?: "PRODUCT" | "SERVICE";
+  sort?: "recommended" | "newest";
 }
 
 // â”€â”€â”€ activation & profile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -231,9 +239,19 @@ export async function getMyFollowing(): Promise<{
 
 // â”€â”€â”€ posts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
+/** Structured post area - a general place pick for Nearby matching. */
+export interface CreatorPostLocation {
+  latitude: number;
+  longitude: number;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+}
+
 export interface CreateCreatorPostInput {
   caption?: string | null;
   locationLabel?: string | null;
+  location?: CreatorPostLocation | null;
   topics?: string[];
 }
 

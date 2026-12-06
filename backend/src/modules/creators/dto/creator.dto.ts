@@ -1,11 +1,14 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsLatitude,
+  IsLongitude,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
 
 const trim = () =>
@@ -117,6 +120,44 @@ export class UpdateCreatorProfileDto {
 }
 
 /**
+ * Structured creator-post area — a GENERAL place (city/state level,
+ * e.g. a Nominatim pick), never a street address. Coordinates power
+ * server-side Nearby radius matching; they are never emitted in
+ * public feed responses. latitude/longitude are required together
+ * because a half-coordinate cannot match a search radius.
+ */
+export class CreatorPostLocationDto {
+  @Type(() => Number)
+  @IsLatitude()
+  latitude!: number;
+
+  @Type(() => Number)
+  @IsLongitude()
+  longitude!: number;
+
+  @IsOptional()
+  @emptyToNull()
+  @IsString()
+  @MaxLength(120)
+  @trim()
+  city?: string | null;
+
+  @IsOptional()
+  @emptyToNull()
+  @IsString()
+  @MaxLength(120)
+  @trim()
+  state?: string | null;
+
+  @IsOptional()
+  @emptyToNull()
+  @IsString()
+  @MaxLength(120)
+  @trim()
+  country?: string | null;
+}
+
+/**
  * POST /creators/me/posts — create a DRAFT post. Media is attached
  * afterwards via POST /creators/me/posts/:id/media.
  */
@@ -134,6 +175,11 @@ export class CreateCreatorPostDto {
   @MaxLength(120)
   @trim()
   locationLabel?: string | null;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreatorPostLocationDto)
+  location?: CreatorPostLocationDto;
 
   @IsOptional()
   @IsArray()
@@ -159,6 +205,12 @@ export class UpdateCreatorPostDto {
   @MaxLength(120)
   @trim()
   locationLabel?: string | null;
+
+  /** null clears the structured area; omitted leaves it unchanged. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreatorPostLocationDto)
+  location?: CreatorPostLocationDto | null;
 
   @IsOptional()
   @IsArray()

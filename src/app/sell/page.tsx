@@ -3,7 +3,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { SellPanel } from "@/components/vendors/SellPanel";
 
 export const metadata: Metadata = {
-  title: "Sell on LOOP NEARA",
+  title: "Sell on FYND",
 };
 
 export default function SellPage() {

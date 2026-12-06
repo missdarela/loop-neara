@@ -104,3 +104,52 @@ export async function deleteMyAvatar(): Promise<UserProfile> {
   });
   return res.user;
 }
+
+// ─── Nearby search-area preference ─────────────────────────────────
+
+/** Stored Nearby preference shape — mirrors nearby-area.ts NearbyArea. */
+export type StoredNearbyPreference = {
+  mode: "radius" | "states";
+  label: string;
+  source: "manual" | "auto";
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  states?: string[];
+};
+
+/** GET /users/me/nearby-preference — saved area or null. */
+export async function getNearbyPreference(): Promise<StoredNearbyPreference | null> {
+  const res = await apiRequest<{ preference: StoredNearbyPreference | null }>(
+    "/users/me/nearby-preference",
+    { ...auth() },
+  );
+  return res.preference;
+}
+
+/**
+ * PUT /users/me/nearby-preference — persist the chosen area. The
+ * server ignores 'auto' writes when a 'manual' pick already exists,
+ * and returns whatever actually persisted.
+ */
+export async function saveNearbyPreference(
+  preference: StoredNearbyPreference,
+): Promise<StoredNearbyPreference | null> {
+  const res = await apiRequest<{ preference: StoredNearbyPreference | null }>(
+    "/users/me/nearby-preference",
+    {
+      method: "PUT",
+      body: preference,
+      ...auth(),
+    },
+  );
+  return res.preference;
+}
+
+/** DELETE /users/me/nearby-preference — clear the saved area. */
+export async function deleteNearbyPreference(): Promise<void> {
+  await apiRequest("/users/me/nearby-preference", {
+    method: "DELETE",
+    ...auth(),
+  });
+}

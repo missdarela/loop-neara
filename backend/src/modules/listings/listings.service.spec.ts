@@ -26,10 +26,19 @@ describe('ListingsService', () => {
       create: jest.fn(),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
+      findMany: jest.fn(),
       update: jest.fn(),
     },
     location: { delete: jest.fn() },
     video: { findMany: jest.fn(), update: jest.fn() },
+    image: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
     $transaction: jest.fn(),
   };
 
@@ -486,6 +495,82 @@ describe('ListingsService', () => {
       });
       expect(mockPrismaService.listing.update).toHaveBeenCalled();
       expect(result).toBeDefined();
+    });
+  });
+
+  describe('feed — price-sort cursors', () => {
+    const encode = (payload: object) =>
+      Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+
+    beforeEach(() => {
+      mockPrismaService.listing.findMany.mockResolvedValue([]);
+    });
+
+    it('advances within the NULL-price group instead of re-matching every NULL row', async () => {
+      const t = new Date('2026-01-01T00:00:00Z');
+      const cursor = encode({ s: 'pa', p: null, t: t.getTime(), id: 'x1' });
+
+      await service.feed({ sort: 'price_asc', cursor });
+
+      const call = mockPrismaService.listing.findMany.mock.calls[0][0];
+      const cursorWhere = call.where.AND[call.where.AND.length - 1];
+      // Must narrow the NULL group by the (createdAt,id) tiebreak —
+      // a bare { price: null } would stall pagination on repeats.
+      expect(cursorWhere).toEqual({
+        AND: [
+          { price: null },
+          {
+            OR: [
+              { createdAt: { lt: t } },
+              { createdAt: t, id: { lt: 'x1' } },
+            ],
+          },
+        ],
+      });
+    });
+
+    it('treats NULL prices as after every priced row under a priced cursor', async () => {
+      const t = new Date('2026-01-01T00:00:00Z');
+      const cursor = encode({ s: 'pd', p: 500, t: t.getTime(), id: 'x1' });
+
+      await service.feed({ sort: 'price_desc', cursor });
+
+      const call = mockPrismaService.listing.findMany.mock.calls[0][0];
+      const cursorWhere = call.where.AND[call.where.AND.length - 1];
+      expect(cursorWhere).toEqual({
+        OR: [
+          { price: null },
+          { price: { lt: 500 } },
+          {
+            AND: [
+              { price: 500 },
+              {
+                OR: [
+                  { createdAt: { lt: t } },
+                  { createdAt: t, id: { lt: 'x1' } },
+                ],
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    it('orders price sorts NULLs-last so the cursor semantics hold both directions', async () => {
+      await service.feed({ sort: 'price_asc' });
+
+      const call = mockPrismaService.listing.findMany.mock.calls[0][0];
+      expect(call.orderBy).toEqual([
+        { price: { sort: 'asc', nulls: 'last' } },
+        { createdAt: 'desc' },
+        { id: 'desc' },
+      ]);
+    });
+
+    it('rejects a malformed price-sort cursor', async () => {
+      await expect(
+        service.feed({ sort: 'price_asc', cursor: 'not-a-cursor' }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

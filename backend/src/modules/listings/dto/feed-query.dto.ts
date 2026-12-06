@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { ListingType } from '@prisma/client';
@@ -56,4 +57,24 @@ export class FeedQueryDto {
   @Min(1)
   @Max(500)
   radiusKm?: number;
+
+  /**
+   * Comma-separated state names (e.g. "Delta,Rivers,Edo") — the
+   * state-level Nearby mode. Matches Location.state exactly
+   * (MySQL collation makes it case-insensitive). Mutually exclusive
+   * with the lat/lng/radiusKm window — services reject a mix.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  states?: string;
+
+  /**
+   * Result ordering. `recommended`/`newest` use the (createdAt,id)
+   * cursor; `price_*` and `nearest` extend the cursor with the sort
+   * key. `nearest` requires the geo window.
+   */
+  @IsOptional()
+  @IsIn(['recommended', 'newest', 'nearest', 'price_asc', 'price_desc'])
+  sort?: 'recommended' | 'newest' | 'nearest' | 'price_asc' | 'price_desc';
 }

@@ -14,6 +14,7 @@ export const FEED_CARD_SELECT = {
   slug: true,
   title: true,
   type: true,
+  mediaMode: true,
   price: true,
   currency: true,
   negotiable: true,
@@ -32,6 +33,11 @@ export const FEED_CARD_SELECT = {
     orderBy: { sortOrder: 'asc' as const },
     take: 1,
   },
+  // IMAGE listings: all images in display order (max 10 by publish gate).
+  images: {
+    select: { url: true, altText: true },
+    orderBy: { sortOrder: 'asc' as const },
+  },
 } satisfies Prisma.ListingSelect;
 
 export type FeedCardRow = Prisma.ListingGetPayload<{
@@ -44,14 +50,20 @@ export type FeedCardRow = Prisma.ListingGetPayload<{
  * callers filter nulls and paginate on the survivors.
  */
 export function toFeedCard(row: FeedCardRow, geo?: GeoFilter): FeedCard | null {
-  const video = row.videos[0];
-  if (!video) return null; // eligibility predicate guarantees one; be safe anyway
+  const mediaMode: 'VIDEO' | 'IMAGE' = row.mediaMode === 'IMAGE' ? 'IMAGE' : 'VIDEO';
+
+  // Validate the row carries media matching its declared format —
+  // eligibility normally guarantees this; guard anyway.
+  const video = row.videos[0] ?? null;
+  if (mediaMode === 'VIDEO' && !video) return null;
+  if (mediaMode === 'IMAGE' && row.images.length < 2) return null;
 
   const card: FeedCard = {
     id: row.id,
     slug: row.slug,
     title: row.title,
     type: row.type,
+    mediaMode,
     price: row.price == null ? null : row.price.toString(),
     currency: row.currency,
     negotiable: row.negotiable,
@@ -82,11 +94,18 @@ export function toFeedCard(row: FeedCardRow, geo?: GeoFilter): FeedCard | null {
           };
         })()
       : null,
-    video: {
-      url: video.url,
-      thumbnailUrl: video.thumbnailUrl,
-      durationSeconds: video.durationSeconds,
-    },
+    video:
+      mediaMode === 'VIDEO' && video
+        ? {
+            url: video.url,
+            thumbnailUrl: video.thumbnailUrl,
+            durationSeconds: video.durationSeconds,
+          }
+        : null,
+    images:
+      mediaMode === 'IMAGE'
+        ? row.images.map((img) => ({ url: img.url, altText: img.altText }))
+        : [],
     publishedAt: row.createdAt,
   };
 

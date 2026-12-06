@@ -155,7 +155,7 @@ export async function validateListingVideo(
     }
     // Orientation is a soft warning, not a blocking error
     if (!probe.isPortrait && probe.width > 0 && probe.height > 0) {
-      warnings.push("Vertical videos work best on LOOP NEARA.");
+      warnings.push("Vertical videos work best on FYND.");
     }
   }
 

@@ -95,6 +95,13 @@ export function ListingVideoStep() {
   const [recorderSupported, setRecorderSupported] = useState<boolean | null>(null);
 
   useEffect(() => {
+    // Drafts created in IMAGE mode belong on the images step.
+    if (draft.mediaMode === "IMAGE") {
+      router.replace("/listings/new/images");
+    }
+  }, [draft.mediaMode, router]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       setRecorderSupported(detectRecorderSupport().supported);
     }, 0);
@@ -136,6 +143,7 @@ export function ListingVideoStep() {
             type: draft.type,
             categoryId: draft.categoryId,
             description: draft.description || undefined,
+            mediaMode: "VIDEO",
           });
           listingId = listing.id;
           setListingId(listingId);

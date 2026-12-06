@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { CheckCircle, ShieldWarning } from "@phosphor-icons/react";
 import { ApiError } from "@/lib/api";
+import { FyndLogo } from "../brand/FyndLogo";
 import { confirmContactVerification } from "@/lib/vendors";
 import { getStoredToken } from "@/lib/token-storage";
 
@@ -61,6 +62,7 @@ function VerifyContactInner() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center rounded-lg border border-border bg-surface p-8 text-center">
+      <FyndLogo height={26} className="mb-4" />
       {status === "working" && (
         <>
           <div className="h-10 w-10 animate-spin rounded-full border-2 border-border-strong border-t-accent" />

@@ -4,7 +4,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { NewConversation } from "@/components/messages/NewConversation";
 
 export const metadata: Metadata = {
-  title: "New message — LOOP NEARA",
+  title: "New message — FYND",
 };
 
 export default function NewConversationPage() {

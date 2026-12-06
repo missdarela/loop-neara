@@ -113,7 +113,9 @@ export function ListingCategoryStep() {
 
   function handleNext() {
     if (!draft.categoryId) return;
-    router.push("/listings/new/video");
+    router.push(
+      draft.mediaMode === "IMAGE" ? "/listings/new/images" : "/listings/new/video",
+    );
   }
 
   /** One selectable row — check when selected, arrow otherwise. */

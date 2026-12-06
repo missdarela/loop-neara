@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Store",
-  description: "Browse this store's products and services on LOOP NEARA.",
+  description: "Browse this store's products and services on FYND.",
 };
 
 /**

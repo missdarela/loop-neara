@@ -19,6 +19,7 @@ function cardFixture(id: string, publishedAt: Date): FeedCard {
     slug: `listing-${id}`,
     title: `Listing ${id}`,
     type: 'PRODUCT',
+    mediaMode: 'VIDEO',
     price: '100',
     currency: 'USD',
     negotiable: false,
@@ -28,6 +29,7 @@ function cardFixture(id: string, publishedAt: Date): FeedCard {
     category: { name: 'Cat', slug: 'cat' },
     location: null,
     video: { url: 'https://v/x.mp4', thumbnailUrl: null, durationSeconds: 60 },
+    images: [],
     publishedAt,
   };
 }
@@ -160,11 +162,37 @@ describe('FeedService', () => {
   });
 
   describe('unifiedFeed — geo (Nearby)', () => {
-    it('returns listing-only results and skips the creator source entirely', async () => {
+    it('scopes the listing source and filters creator posts by their structured location', async () => {
       mockListings.feed.mockResolvedValue({
         items: [cardFixture('l1', t0)],
         nextCursor: null,
       });
+      const inside = {
+        ...creatorRowFixture('c-in', t0),
+        location: {
+          id: 'loc-1',
+          city: 'Lagos',
+          state: 'Lagos',
+          latitude: 6.5,
+          longitude: 3.37,
+        },
+      };
+      const outside = {
+        ...creatorRowFixture('c-out', t0),
+        location: {
+          id: 'loc-2',
+          city: 'Kano',
+          state: 'Kano',
+          latitude: 12.0,
+          longitude: 8.5,
+        },
+      };
+      const noLocation = creatorRowFixture('c-none', t0);
+      mockPrisma.creatorPost.findMany.mockResolvedValue([
+        inside,
+        outside,
+        noLocation,
+      ]);
 
       const page = await service.unifiedFeed({
         lat: 6.5,
@@ -173,15 +201,59 @@ describe('FeedService', () => {
       });
 
       expect(mockListings.feed).toHaveBeenCalledWith({
-        limit: 10,
+        limit: 11,
         cursor: undefined,
+        categoryId: undefined,
+        type: undefined,
         lat: 6.5,
         lng: 3.37,
         radiusKm: 10,
+        states: undefined,
       });
-      expect(mockPrisma.creatorPost.findMany).not.toHaveBeenCalled();
-      expect(page.items).toHaveLength(1);
-      expect(page.items.every((i) => i.kind === 'listing')).toBe(true);
+      // Creator source is queried under geo — the bounding-box
+      // prefilter is in the where clause and the exact haversine gate
+      // runs after fetch (in/out rows above prove it).
+      expect(mockPrisma.creatorPost.findMany).toHaveBeenCalled();
+      expect(page.items.map((i) => i.id)).toEqual(
+        expect.arrayContaining(['l1', 'c-in']),
+      );
+      expect(page.items.map((i) => i.id)).not.toContain('c-out');
+      expect(page.items.map((i) => i.id)).not.toContain('c-none');
+    });
+
+    it('exposes only city/state from the creator location projection', async () => {
+      mockListings.feed.mockResolvedValue({ items: [], nextCursor: null });
+      mockPrisma.creatorPost.findMany.mockResolvedValue([
+        {
+          ...creatorRowFixture('c1', t0),
+          location: {
+            id: 'loc-1',
+            city: 'Lagos',
+            state: 'Lagos',
+            latitude: 6.5,
+            longitude: 3.37,
+          },
+        },
+      ]);
+
+      const page = await service.unifiedFeed({});
+      const post = page.items[0];
+      expect(post.kind).toBe('creator');
+      if (post.kind !== 'creator') return;
+      expect(post.post.location).toEqual({ city: 'Lagos', state: 'Lagos' });
+      expect(post.post.location).not.toHaveProperty('latitude');
+      expect(post.post.location).not.toHaveProperty('longitude');
+    });
+
+    it('rejects combining a radius and state filters', async () => {
+      await expect(
+        service.unifiedFeed({
+          lat: 6.5,
+          lng: 3.37,
+          radiusKm: 10,
+          states: 'Lagos',
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('rejects partial geo params', async () => {

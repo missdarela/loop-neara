@@ -39,7 +39,9 @@ export interface AuthResponse {
   accessToken: string;
 }
 
-export type GoogleAuthResult = AuthResponse & { isNewUser: boolean };
+export type GoogleAuthResult =
+  | (AuthResponse & { isNewUser: boolean })
+  | { requiresIntent: true; email: string; displayName: string | null };
 
 /** Claims trusted only after Google's signature/audience checks pass. */
 interface VerifiedGoogleProfile {
@@ -151,6 +153,16 @@ export class AuthService {
       };
     }
 
+    // A brand-new Google user must choose an intent before an account
+    // is created — the caller re-posts the same idToken with the choice.
+    if (!dto.primaryIntent) {
+      return {
+        requiresIntent: true,
+        email,
+        displayName: profile.displayName,
+      };
+    }
+
     const { firstName, lastName } = this.deriveNames(profile);
 
     try {
@@ -164,7 +176,7 @@ export class AuthService {
           lastName,
           displayName: profile.displayName,
           avatarUrl: profile.picture,
-          primaryIntent: dto.primaryIntent ?? PrimaryIntent.SHOPPER,
+          primaryIntent: dto.primaryIntent,
         },
         select: PUBLIC_USER_SELECT,
       });

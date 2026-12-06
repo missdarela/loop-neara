@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  ListingMediaMode,
   ListingStatus,
   ListingType,
   LocationVisibility,
@@ -20,7 +21,7 @@ import { CreateListingDto, ListingLocationDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { FeedQueryDto } from './dto/feed-query.dto';
 import { SearchQueryDto } from './dto/search-query.dto';
-import { discoveryWhere } from './discovery/discovery-eligibility';
+import { discoveryWhere, haversineKm, passesRadiusGate } from './discovery/discovery-eligibility';
 import { cursorWhere, decodeCursor, encodeCursor } from './discovery/cursor';
 import { FEED_CARD_SELECT, toFeedCard } from './discovery/feed-card';
 import type {
@@ -76,6 +77,7 @@ const LISTING_SELECT = {
   negotiable: true,
   servicePricingType: true,
   discoveryRadiusKm: true,
+  mediaMode: true,
   createdAt: true,
   updatedAt: true,
   // Public listing shape — store identity only. Vendor contact fields
@@ -135,6 +137,7 @@ const VENDOR_LISTING_SELECT = {
   negotiable: true,
   servicePricingType: true,
   discoveryRadiusKm: true,
+  mediaMode: true,
   createdAt: true,
   updatedAt: true,
   category: { select: { id: true, name: true, slug: true, type: true } },
@@ -147,10 +150,166 @@ const SLUG_ATTEMPTS = 50;
 /** Default feed page size — callers may request up to FeedQueryDto's @Max. */
 const DEFAULT_FEED_LIMIT = 10;
 
-/** Video rules per listing — mirrored by the client (src/lib/listing-video.ts). */
+/**
+ * Nearest sort scores every bounding-box candidate in app code (no
+ * spatial index in v1) and paginates with a keyset cursor, so eligible
+ * listings are never silently truncated and pages never skip/dup —
+ * the trade-off is one light candidate scan per page request, bounded
+ * by the indexed geo window rather than an arbitrary cap.
+ */
+
+/** Normalized shopper area filter: either a geo radius or a state set. */
+type AreaFilter =
+  | { kind: 'geo'; geo: GeoFilter }
+  | { kind: 'states'; states: string[] };
+
+/** Parse the mutually exclusive geo/states inputs into one area filter. */
+function parseAreaFilter(query: FeedQueryDto): AreaFilter | undefined {
+  const geoParams = [query.lat, query.lng, query.radiusKm];
+  const geoGiven = geoParams.filter((p) => p !== undefined);
+  if (geoGiven.length > 0 && geoGiven.length < 3) {
+    throw new BadRequestException(
+      'lat, lng and radiusKm must be supplied together',
+    );
+  }
+  const states = (query.states ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (geoGiven.length === 3 && states.length > 0) {
+    throw new BadRequestException(
+      'states cannot be combined with lat/lng/radiusKm',
+    );
+  }
+  if (geoGiven.length === 3) {
+    return {
+      kind: 'geo',
+      geo: {
+        latitude: query.lat!,
+        longitude: query.lng!,
+        radiusKm: query.radiusKm!,
+      },
+    };
+  }
+  if (states.length > 0) {
+    return { kind: 'states', states };
+  }
+  return undefined;
+}
+
+/** Where-fragment restricting a listing to a set of state names. */
+function statesWhere(states: string[]): Prisma.ListingWhereInput {
+  return { location: { state: { in: states } } };
+}
+
+/**
+ * Price-sort cursor — extends the (createdAt,id) cursor with the sort
+ * key. Format: base64url JSON `{ s: 'pa' | 'pd', p: price | null, t: ms, id }`.
+ */
+function encodePriceCursor(
+  sort: 'price_asc' | 'price_desc',
+  row: { price: Prisma.Decimal | number | null; createdAt: Date; id: string },
+): string {
+  return Buffer.from(
+    JSON.stringify({
+      s: sort === 'price_asc' ? 'pa' : 'pd',
+      p: row.price == null ? null : Number(row.price),
+      t: row.createdAt.getTime(),
+      id: row.id,
+    }),
+    'utf8',
+  ).toString('base64url');
+}
+
+interface PriceCursor {
+  p: number | null;
+  createdAt: Date;
+  id: string;
+}
+
+function decodePriceCursor(raw: string): PriceCursor | null {
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(raw, 'base64url').toString('utf8'),
+    ) as { s?: string; p?: number | null; t?: number; id?: string };
+    if (parsed.s !== 'pa' && parsed.s !== 'pd') return null;
+    if (typeof parsed.id !== 'string' || !parsed.id) return null;
+    if (typeof parsed.t !== 'number' || !Number.isFinite(parsed.t)) return null;
+    return {
+      p: typeof parsed.p === 'number' ? parsed.p : null,
+      createdAt: new Date(parsed.t),
+      id: parsed.id,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Where-fragment for "rows strictly after this cursor" under
+ * ORDER BY price <dir> NULLS LAST, createdAt DESC, id DESC.
+ * NULL prices always sort last (enforced explicitly in the query),
+ * so they are "after" every priced row; within the NULL group the
+ * (createdAt,id) tiebreak carries the position.
+ */
+function priceCursorWhere(
+  sort: 'price_asc' | 'price_desc',
+  cursor: PriceCursor,
+): Prisma.ListingWhereInput {
+  const dir = sort === 'price_asc' ? 'gt' : 'lt';
+  const afterTie: Prisma.ListingWhereInput = {
+    OR: [
+      { createdAt: { lt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+    ],
+  };
+  // Cursor anchored on a NULL-price row — "after" means later NULL
+  // rows by the tiebreak only. A bare `{ price: null }` here would
+  // re-match the rows just emitted and stall pagination.
+  if (cursor.p == null) {
+    return { AND: [{ price: null }, afterTie] };
+  }
+  return {
+    OR: [
+      // NULL prices sit after every priced row — always "after".
+      { price: null },
+      { price: { [dir]: cursor.p } },
+      { AND: [{ price: cursor.p }, afterTie] },
+    ],
+  };
+}
+
+/**
+ * Keyset cursor for nearest sort — base64url `n2:<distanceM>:<ms>:<id>`.
+ * Distance is stored in whole metres so the cursor comparison is exact
+ * integer math; (createdAt,id) breaks ties deterministically.
+ */
+interface NearestCursor {
+  d: number;
+  t: number;
+  id: string;
+}
+
+function encodeNearestCursor(c: NearestCursor): string {
+  return Buffer.from(`n2:${c.d}:${c.t}:${c.id}`, 'utf8').toString('base64url');
+}
+
+function decodeNearestCursor(raw: string): NearestCursor | null {
+  const decoded = Buffer.from(raw, 'base64url').toString('utf8');
+  const match = /^n2:(\d+):(\d+):(.+)$/.exec(decoded);
+  if (!match) return null;
+  const d = Number(match[1]);
+  const t = Number(match[2]);
+  if (!Number.isSafeInteger(d) || !Number.isSafeInteger(t)) return null;
+  return { d, t, id: match[3] };
+}
+
+/** Media rules per listing — mirrored by the client (src/lib/listing-video.ts). */
 const MIN_VIDEO_SECONDS = 30;
 const MAX_VIDEO_SECONDS = 180;
 const MAX_VIDEOS_PER_LISTING = 3;
+const MIN_IMAGES_PER_LISTING = 2;
+const MAX_IMAGES_PER_LISTING = 10;
 
 @Injectable()
 export class ListingsService {
@@ -187,6 +346,7 @@ export class ListingsService {
       negotiable: dto.negotiable ?? false,
       servicePricingType: dto.type === ListingType.SERVICE ? (dto.servicePricingType ?? null) : null,
       discoveryRadiusKm: dto.discoveryRadiusKm ?? null,
+      mediaMode: dto.mediaMode ?? ListingMediaMode.VIDEO,
       status: ListingStatus.DRAFT,
     };
     if (dto.location) {
@@ -269,29 +429,18 @@ export class ListingsService {
     extraWhere: Prisma.ListingWhereInput[] = [],
   ): Promise<CursorPage<FeedCard>> {
     const limit = query.limit ?? DEFAULT_FEED_LIMIT;
+    const sort = query.sort ?? 'newest'; // recommended == newest for listings
 
     // Geo intent is all-or-nothing: lat, lng and radiusKm only make
-    // sense together (coordinates without a radius, or vice versa, is
-    // ambiguous — reject rather than guess).
-    const geoParams = [query.lat, query.lng, query.radiusKm];
-    const geoGiven = geoParams.filter((p) => p !== undefined);
-    let geo: GeoFilter | undefined;
-    if (geoGiven.length > 0 && geoGiven.length < 3) {
-      throw new BadRequestException(
-        'lat, lng and radiusKm must be supplied together',
-      );
-    }
-    if (geoGiven.length === 3) {
-      geo = {
-        latitude: query.lat!,
-        longitude: query.lng!,
-        radiusKm: query.radiusKm!,
-      };
-    }
+    // sense together. `states` is the alternative area mode — mixing
+    // the two would be ambiguous, so it is rejected outright.
+    const area = parseAreaFilter(query);
+    const geo = area?.kind === 'geo' ? area.geo : undefined;
 
-    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
-    if (query.cursor && !cursor) {
-      throw new BadRequestException('Invalid feed cursor');
+    if (sort === 'nearest' && !geo) {
+      throw new BadRequestException(
+        'sort=nearest requires lat, lng and radiusKm',
+      );
     }
 
     // A categoryId filter may target any tree level (main, subcategory
@@ -300,14 +449,140 @@ export class ListingsService {
       ? await this.categorySubtreeIds(query.categoryId)
       : null;
 
+    const baseAnd: Prisma.ListingWhereInput[] = [
+      discoveryWhere(geo),
+      ...(categoryIds ? [{ categoryId: { in: categoryIds } }] : []),
+      ...(query.type ? [{ type: query.type }] : []),
+      ...(area?.kind === 'states' ? [statesWhere(area.states)] : []),
+      ...extraWhere,
+    ];
+
+    // ── nearest: exact distance order over the FULL candidate set ──
+    // Light pass scores every listing in the bounding box (indexed),
+    // sorts deterministically, then hydrates only the page slice with
+    // the feed-card projection — no candidate cap, so nothing eligible
+    // is ever dropped.
+    if (sort === 'nearest' && geo) {
+      const cursor = query.cursor
+        ? decodeNearestCursor(query.cursor)
+        : null;
+      if (query.cursor && cursor === null) {
+        throw new BadRequestException('Invalid feed cursor');
+      }
+      const candidates = await this.prisma.listing.findMany({
+        where: { AND: baseAnd },
+        select: {
+          id: true,
+          createdAt: true,
+          discoveryRadiusKm: true,
+          location: { select: { latitude: true, longitude: true } },
+        },
+      });
+      const scored: {
+        row: (typeof candidates)[number];
+        distanceM: number;
+      }[] = [];
+      for (const row of candidates) {
+        const km = passesRadiusGate(row, geo);
+        if (km !== null) {
+          scored.push({ row, distanceM: Math.round(km * 1000) });
+        }
+      }
+      scored.sort(
+        (a, b) =>
+          a.distanceM - b.distanceM ||
+          b.row.createdAt.getTime() - a.row.createdAt.getTime() ||
+          (a.row.id < b.row.id ? 1 : a.row.id > b.row.id ? -1 : 0),
+      );
+
+      // Resume strictly after the cursor position — distance, then the
+      // (createdAt,id) tiebreak, all compared in the same total order
+      // the sort above produces.
+      const after = cursor
+        ? scored.filter(
+            (s) =>
+              s.distanceM > cursor.d ||
+              (s.distanceM === cursor.d &&
+                (s.row.createdAt.getTime() < cursor.t ||
+                  (s.row.createdAt.getTime() === cursor.t &&
+                    s.row.id < cursor.id))),
+          )
+        : scored;
+
+      const pageSlice = after.slice(0, limit);
+      const ids = pageSlice.map((s) => s.row.id);
+      const fullRows = ids.length
+        ? await this.prisma.listing.findMany({
+            where: { id: { in: ids } },
+            select: FEED_CARD_SELECT,
+          })
+        : [];
+      const byId = new Map(fullRows.map((r) => [r.id, r]));
+      const items = pageSlice
+        .map((s) => byId.get(s.row.id))
+        .filter((row): row is (typeof fullRows)[number] => row !== undefined)
+        .map((row) => toFeedCard(row, geo))
+        .filter((card): card is FeedCard => card !== null);
+      const lastScored = pageSlice[pageSlice.length - 1];
+      return {
+        items,
+        nextCursor:
+          after.length > limit && lastScored
+            ? encodeNearestCursor({
+                d: lastScored.distanceM,
+                t: lastScored.row.createdAt.getTime(),
+                id: lastScored.row.id,
+              })
+            : null,
+      };
+    }
+
+    // ── price sort: (price, createdAt, id) cursor ───────────────────
+    if (sort === 'price_asc' || sort === 'price_desc') {
+      const cursor = query.cursor
+        ? decodePriceCursor(query.cursor)
+        : null;
+      if (query.cursor && !cursor) {
+        throw new BadRequestException('Invalid feed cursor');
+      }
+      const dir = sort === 'price_asc' ? ('asc' as const) : ('desc' as const);
+      const rows = await this.prisma.listing.findMany({
+        where: {
+          AND: [
+            ...baseAnd,
+            ...(cursor ? [priceCursorWhere(sort, cursor)] : []),
+          ],
+        },
+        // NULL prices always sort last — explicit `nulls` because
+        // MySQL's native ASC ordering puts NULLs first, which would
+        // break priceCursorWhere's "NULLs are after" semantics.
+        orderBy: [
+          { price: { sort: dir, nulls: 'last' } },
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        take: limit + 1,
+        select: FEED_CARD_SELECT,
+      });
+      const hasMore = rows.length > limit;
+      const pageRows = hasMore ? rows.slice(0, limit) : rows;
+      const last = pageRows[pageRows.length - 1];
+      return {
+        items: pageRows
+          .map((row) => toFeedCard(row, geo))
+          .filter((card): card is FeedCard => card !== null),
+        nextCursor: hasMore && last ? encodePriceCursor(sort, last) : null,
+      };
+    }
+
+    // ── newest (default): (createdAt, id) cursor ────────────────────
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    if (query.cursor && !cursor) {
+      throw new BadRequestException('Invalid feed cursor');
+    }
+
     const where: Prisma.ListingWhereInput = {
-      AND: [
-        discoveryWhere(geo),
-        ...(categoryIds ? [{ categoryId: { in: categoryIds } }] : []),
-        ...(query.type ? [{ type: query.type }] : []),
-        ...(cursor ? [cursorWhere(cursor)] : []),
-        ...extraWhere,
-      ],
+      AND: [...baseAnd, ...(cursor ? [cursorWhere(cursor)] : [])],
     };
 
     const rows = await this.prisma.listing.findMany({
@@ -513,6 +788,7 @@ export class ListingsService {
         await this.assertPublishable({
           id: current.id,
           type: nextType,
+          mediaMode: current.mediaMode ?? ListingMediaMode.VIDEO,
           description,
           condition: nextType === ListingType.PRODUCT ? nextCondition : null,
           servicePricingType:
@@ -546,7 +822,31 @@ export class ListingsService {
       }
     }
 
-    if (Object.keys(data).length === 0 && dto.videoOrder === undefined) {
+    // imageOrder follows the same pattern as videoOrder.
+    let imageIds: string[] | null = null;
+    if (dto.imageOrder !== undefined) {
+      const existing = await this.prisma.image.findMany({
+        where: { listingId: current.id },
+        select: { id: true },
+      });
+      imageIds = existing.map((i) => i.id);
+      const provided = new Set(dto.imageOrder);
+      if (
+        provided.size !== dto.imageOrder.length ||
+        provided.size !== imageIds.length ||
+        !dto.imageOrder.every((id) => imageIds!.includes(id))
+      ) {
+        throw new BadRequestException(
+          'imageOrder must contain each of the listing image ids exactly once',
+        );
+      }
+    }
+
+    if (
+      Object.keys(data).length === 0 &&
+      dto.videoOrder === undefined &&
+      dto.imageOrder === undefined
+    ) {
       throw new BadRequestException('No updatable fields provided');
     }
 
@@ -557,6 +857,16 @@ export class ListingsService {
         dto.videoOrder.forEach((id, index) => {
           tx.push(
             this.prisma.video.update({
+              where: { id },
+              data: { sortOrder: index },
+            }),
+          );
+        });
+      }
+      if (dto.imageOrder !== undefined) {
+        dto.imageOrder.forEach((id, index) => {
+          tx.push(
+            this.prisma.image.update({
               where: { id },
               data: { sortOrder: index },
             }),
@@ -610,6 +920,13 @@ export class ListingsService {
    */
   async addVideo(userId: string, listingId: string, file: Express.Multer.File) {
     const listing = await this.findOwnedListing(userId, listingId);
+
+    // Media format is locked at creation — videos only on VIDEO listings.
+    if (listing.mediaMode === ListingMediaMode.IMAGE) {
+      throw new BadRequestException(
+        'This listing uses images — videos cannot be uploaded to an image listing',
+      );
+    }
 
     // Enforce the 3-video cap BEFORE paying for the Cloudinary upload.
     const count = await this.prisma.video.count({
@@ -677,14 +994,27 @@ export class ListingsService {
   ) {
     const listing = await this.findOwnedListing(userId, listingId);
 
+    // Media format is locked at creation — images only on IMAGE listings.
+    if (listing.mediaMode !== ListingMediaMode.IMAGE) {
+      throw new BadRequestException(
+        'This listing uses videos — images cannot be uploaded to a video listing',
+      );
+    }
+
+    // Enforce the 10-image cap BEFORE paying for the Cloudinary upload.
+    const count = await this.prisma.image.count({
+      where: { listingId: listing.id },
+    });
+    if (count >= MAX_IMAGES_PER_LISTING) {
+      throw new BadRequestException(
+        `A listing can have at most ${MAX_IMAGES_PER_LISTING} images`,
+      );
+    }
+
     const uploaded = await this.cloudinary.uploadImage(
       file.buffer,
       `${CloudinaryFolder.Listings}/${listing.id}`,
     );
-
-    const count = await this.prisma.image.count({
-      where: { listingId: listing.id },
-    });
 
     try {
       return await this.prisma.image.create({
@@ -734,6 +1064,15 @@ export class ListingsService {
       select: { id: true, publicId: true },
     });
     if (image) {
+      if (
+        listing.status === ListingStatus.PUBLISHED &&
+        (await this.prisma.image.count({ where: { listingId: listing.id } })) <=
+          MIN_IMAGES_PER_LISTING
+      ) {
+        throw new BadRequestException(
+          `Cannot remove an image — a published image listing needs at least ${MIN_IMAGES_PER_LISTING} images`,
+        );
+      }
       await this.cloudinary.deleteMedia(image.publicId, 'image');
       await this.prisma.image.delete({ where: { id: image.id } });
       return { removed: { kind: 'image', id: image.id } };
@@ -745,14 +1084,17 @@ export class ListingsService {
   // ---------- helpers ----------
 
   /**
-   * Full publish gate: 1–3 videos (30s–3min each), a location with
-   * coordinates, a non-empty description, a valid category, condition for
-   * products, and servicePricingType for services.
+   * Full publish gate — media rules depend on the listing's mediaMode:
+   *   VIDEO: 1–3 videos (30s–3min each), 0 images.
+   *   IMAGE: 2–10 images, 0 videos.
+   * Plus a location with coordinates, a non-empty description, a valid
+   * category, condition for products, and servicePricingType for services.
    * Called on every →PUBLISHED transition.
    */
   private async assertPublishable(current: {
     id: string;
     type: ListingType;
+    mediaMode: ListingMediaMode;
     /** Post-update description — must be non-empty to publish. */
     description: string | null;
     condition: unknown;
@@ -765,28 +1107,56 @@ export class ListingsService {
       where: { listingId: current.id },
       select: { durationSeconds: true },
     });
-    if (videos.length === 0) {
-      throw new BadRequestException(
-        'A listing must have at least one video before it can be published',
-      );
-    }
-    if (videos.length > MAX_VIDEOS_PER_LISTING) {
-      throw new BadRequestException(
-        `A listing can have at most ${MAX_VIDEOS_PER_LISTING} videos`,
-      );
-    }
-    // Enforce the 30s–3min window server-side (Cloudinary provides duration)
-    for (const v of videos) {
-      if (v.durationSeconds == null) continue;
-      if (v.durationSeconds < MIN_VIDEO_SECONDS) {
+    const imageCount = await this.prisma.image.count({
+      where: { listingId: current.id },
+    });
+
+    if (current.mediaMode === ListingMediaMode.IMAGE) {
+      if (videos.length > 0) {
         throw new BadRequestException(
-          `Each video must be at least ${MIN_VIDEO_SECONDS} seconds.`,
+          'An image listing cannot contain videos',
         );
       }
-      if (v.durationSeconds > MAX_VIDEO_SECONDS) {
+      if (imageCount < MIN_IMAGES_PER_LISTING) {
         throw new BadRequestException(
-          `Each video must be ${MAX_VIDEO_SECONDS / 60} minutes or less.`,
+          `An image listing must have at least ${MIN_IMAGES_PER_LISTING} images before it can be published`,
         );
+      }
+      if (imageCount > MAX_IMAGES_PER_LISTING) {
+        throw new BadRequestException(
+          `A listing can have at most ${MAX_IMAGES_PER_LISTING} images`,
+        );
+      }
+    } else {
+      // VIDEO (or legacy null → VIDEO)
+      if (imageCount > 0) {
+        throw new BadRequestException(
+          'A video listing cannot contain images',
+        );
+      }
+      if (videos.length === 0) {
+        throw new BadRequestException(
+          'A listing must have at least one video before it can be published',
+        );
+      }
+      if (videos.length > MAX_VIDEOS_PER_LISTING) {
+        throw new BadRequestException(
+          `A listing can have at most ${MAX_VIDEOS_PER_LISTING} videos`,
+        );
+      }
+      // Enforce the 30s–3min window server-side (Cloudinary provides duration)
+      for (const v of videos) {
+        if (v.durationSeconds == null) continue;
+        if (v.durationSeconds < MIN_VIDEO_SECONDS) {
+          throw new BadRequestException(
+            `Each video must be at least ${MIN_VIDEO_SECONDS} seconds.`,
+          );
+        }
+        if (v.durationSeconds > MAX_VIDEO_SECONDS) {
+          throw new BadRequestException(
+            `Each video must be ${MAX_VIDEO_SECONDS / 60} minutes or less.`,
+          );
+        }
       }
     }
     if (
@@ -963,6 +1333,7 @@ export class ListingsService {
         status: true,
         categoryId: true,
         locationId: true,
+        mediaMode: true,
         location: { select: { latitude: true, longitude: true } },
         store: {
           select: {

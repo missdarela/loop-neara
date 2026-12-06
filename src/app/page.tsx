@@ -9,9 +9,10 @@ export const dynamic = "force-dynamic";
  * The first feed page is fetched server-side so video cards render
  * immediately; the client component continues cursor pagination.
  *
- * `?lat&lng&radiusKm` set a shopper location window (the More menu's
- * "Set location" writes them); when present the feed opens on the
- * Nearby tab already filtered.
+ * Window Shop is deliberately cross-location: the initial fetch never
+ * carries geo. Legacy `?lat&lng&radiusKm` / `?states` links are parsed
+ * into an initial Nearby area so shared links still land the shopper
+ * on the Nearby tab — they never persist over a saved preference.
  */
 export default async function Home({
   searchParams,
@@ -33,11 +34,12 @@ export default async function Home({
     radiusKm > 0
       ? { lat, lng, radiusKm }
       : null;
+  const states = typeof params.states === "string" ? params.states : null;
 
   let initialPage: UnifiedFeedPage | null = null;
   let initialError: string | null = null;
   try {
-    initialPage = await getUnifiedFeed({ limit: 10, ...(geo ?? {}) });
+    initialPage = await getUnifiedFeed({ limit: 10 });
   } catch {
     initialError =
       "We couldn't reach the shop right now. Check your connection and try again.";
@@ -45,12 +47,13 @@ export default async function Home({
 
   return (
     <WindowShopFeed
-      // A new location window means a different feed — remount so tab,
-      // pagination and loaded cards reset instead of mixing states.
-      key={geo ? `${geo.lat},${geo.lng},${geo.radiusKm}` : "all"}
+      // A shared area link means a different starting context — remount
+      // so tab, pagination and loaded cards reset cleanly.
+      key={geo ? `${geo.lat},${geo.lng},${geo.radiusKm}` : states ?? "all"}
       initialPage={initialPage}
       initialError={initialError}
       initialGeo={geo}
+      initialStates={states}
     />
   );
 }

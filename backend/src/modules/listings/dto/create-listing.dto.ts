@@ -12,7 +12,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { ListingCondition, ListingType, ServicePricingType } from '@prisma/client';
+import { ListingCondition, ListingMediaMode, ListingType, ServicePricingType } from '@prisma/client';
 
 const trim = () =>
   Transform(({ value }: { value: unknown }) =>
@@ -158,4 +158,12 @@ export class CreateListingDto {
   @Min(1)
   @Max(50)
   discoveryRadiusKm?: number | null;
+
+  /**
+   * Media format — VIDEO (1–3 videos, no images) or IMAGE (2–10 images,
+   * no videos). Defaults to VIDEO when omitted for backward compatibility.
+   */
+  @IsOptional()
+  @IsEnum(ListingMediaMode)
+  mediaMode?: ListingMediaMode;
 }

@@ -3,7 +3,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { ConversationView } from "@/components/messages/ConversationView";
 
 export const metadata: Metadata = {
-  title: "Conversation — LOOP NEARA",
+  title: "Conversation — FYND",
 };
 
 export default async function ConversationPage({

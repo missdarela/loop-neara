@@ -18,6 +18,8 @@ import {
   SpeakerHigh,
   SpeakerSlash,
   ArrowRight,
+  CaretLeft,
+  CaretRight,
   Tag,
   Heart,
   ChatCircle,
@@ -46,6 +48,10 @@ export function FeedCard({ card }: { card: FeedCardData }) {
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [shared, setShared] = useState(false);
+  const isImageCard = card.mediaMode === "IMAGE";
+  const [imageIndex, setImageIndex] = useState(0);
+  const [cardVisible, setCardVisible] = useState(false);
+  const articleRef = useRef<HTMLElement>(null);
 
   // Autoplay/pause on visibility — browser allows muted autoplay only.
   useEffect(() => {
@@ -65,6 +71,28 @@ export function FeedCard({ card }: { card: FeedCardData }) {
     observer.observe(video);
     return () => observer.disconnect();
   }, []);
+
+  // Image cards: track visibility to drive the auto-advance slideshow.
+  useEffect(() => {
+    if (!isImageCard) return;
+    const el = articleRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setCardVisible(entry.isIntersecting),
+      { threshold: 0.6 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isImageCard]);
+
+  // Auto-advance every 4s while the card is on screen.
+  useEffect(() => {
+    if (!isImageCard || !cardVisible || card.images.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setImageIndex((i) => (i + 1) % card.images.length);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [isImageCard, cardVisible, card.images.length]);
 
   const togglePlay = () => {
     const video = videoRef.current;
@@ -99,38 +127,101 @@ export function FeedCard({ card }: { card: FeedCardData }) {
 
   return (
     <article
+      ref={articleRef}
       className="relative flex h-full w-full snap-start items-center justify-center overflow-hidden bg-black"
       aria-label={`${card.title} — ${card.store.name}`}
     >
-      {/* Primary video — full-bleed; tap toggles play/pause. */}
-      <video
-        ref={videoRef}
-        src={card.video.url}
-        poster={card.video.thumbnailUrl ?? undefined}
-        className="h-full w-full object-cover"
-        muted={muted}
-        loop
-        playsInline
-        preload="metadata"
-        onClick={togglePlay}
-        onTimeUpdate={(e) => {
-          const v = e.currentTarget;
-          if (v.duration) setProgress(v.currentTime / v.duration);
-        }}
-      />
+      {isImageCard ? (
+        <>
+          {/* Image slideshow — full-bleed; tap left/right thirds to navigate. */}
+          {card.images.map((img, i) => (
+            // eslint-disable-next-line @next/next/no-img-element -- hosted URLs, full-bleed cover
+            <img
+              key={img.url}
+              src={img.url}
+              alt={img.altText ?? `${card.title} — photo ${i + 1}`}
+              aria-hidden={i !== imageIndex}
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+                i === imageIndex ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ))}
+          {card.images.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={() =>
+                  setImageIndex((i) => (i - 1 + card.images.length) % card.images.length)
+                }
+                className="absolute inset-y-0 left-0 z-10 flex w-1/4 items-center justify-start pl-3"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white opacity-0 backdrop-blur transition-opacity hover:opacity-100 focus-visible:opacity-100">
+                  <CaretLeft size={18} weight="bold" />
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={() =>
+                  setImageIndex((i) => (i + 1) % card.images.length)
+                }
+                className="absolute inset-y-0 right-0 z-10 flex w-1/4 items-center justify-end pr-3"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white opacity-0 backdrop-blur transition-opacity hover:opacity-100 focus-visible:opacity-100">
+                  <CaretRight size={18} weight="bold" />
+                </span>
+              </button>
+              {/* Position dots — top-centre. */}
+              <div className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-1.5">
+                {card.images.map((_, i) => (
+                  <span
+                    key={i}
+                    aria-hidden="true"
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === imageIndex ? "w-4 bg-white" : "w-1.5 bg-white/50"
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {/* Primary video — full-bleed; tap toggles play/pause. */}
+          {card.video && (
+            <video
+              ref={videoRef}
+              src={card.video.url}
+              poster={card.video.thumbnailUrl ?? undefined}
+              className="h-full w-full object-cover"
+              muted={muted}
+              loop
+              playsInline
+              preload="metadata"
+              onClick={togglePlay}
+              onTimeUpdate={(e) => {
+                const v = e.currentTarget;
+                if (v.duration) setProgress(v.currentTime / v.duration);
+              }}
+            />
+          )}
 
-      {/* Paused indicator — centred play button. */}
-      {paused && (
-        <button
-          type="button"
-          aria-label="Play video"
-          onClick={togglePlay}
-          className="absolute inset-0 z-10 flex items-center justify-center"
-        >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-transform hover:scale-105">
-            <Play size={28} weight="fill" className="ml-0.5" />
-          </span>
-        </button>
+          {/* Paused indicator — centred play button. */}
+          {paused && (
+            <button
+              type="button"
+              aria-label="Play video"
+              onClick={togglePlay}
+              className="absolute inset-0 z-10 flex items-center justify-center"
+            >
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-transform hover:scale-105">
+                <Play size={28} weight="fill" className="ml-0.5" />
+              </span>
+            </button>
+          )}
+        </>
       )}
 
       {/* Distance badge — top-left. */}
@@ -181,15 +272,17 @@ export function FeedCard({ card }: { card: FeedCardData }) {
         </button>
       </div>
 
-      {/* Mute toggle — minimal control, stays out of the way */}
-      <button
-        type="button"
-        onClick={() => setMuted((m) => !m)}
-        aria-label={muted ? "Unmute video" : "Mute video"}
-        className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-colors hover:bg-black/70"
-      >
-        {muted ? <SpeakerSlash size={20} /> : <SpeakerHigh size={20} />}
-      </button>
+      {/* Mute toggle — video cards only */}
+      {!isImageCard && (
+        <button
+          type="button"
+          onClick={() => setMuted((m) => !m)}
+          aria-label={muted ? "Unmute video" : "Mute video"}
+          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-colors hover:bg-black/70"
+        >
+          {muted ? <SpeakerSlash size={20} /> : <SpeakerHigh size={20} />}
+        </button>
+      )}
 
       {/* Bottom info overlay — tap to open listing detail */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pb-6 pt-16 md:p-6 md:pb-8">
@@ -231,13 +324,15 @@ export function FeedCard({ card }: { card: FeedCardData }) {
         </Link>
       </div>
 
-      {/* Progress bar — bottom edge (screen 7 style). */}
-      <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-progress-inactive">
-        <div
-          className="h-full bg-accent transition-[width] duration-150"
-          style={{ width: `${Math.min(progress, 1) * 100}%` }}
-        />
-      </div>
+      {/* Progress bar — bottom edge (video cards only). */}
+      {!isImageCard && (
+        <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-progress-inactive">
+          <div
+            className="h-full bg-accent transition-[width] duration-150"
+            style={{ width: `${Math.min(progress, 1) * 100}%` }}
+          />
+        </div>
+      )}
 
       <AuthPromptSheet
         open={authPrompt !== null}

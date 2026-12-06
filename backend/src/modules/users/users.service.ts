@@ -10,6 +10,7 @@ import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { CloudinaryFolder } from '../../cloudinary/cloudinary.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { NearbyPreferenceDto } from './dto/nearby-preference.dto';
 
 /**
  * Profile fields safe to expose via the API.
@@ -103,6 +104,76 @@ export class UsersService {
       }
       throw error;
     }
+  }
+
+  /** The shopper's saved Nearby search area — null when unset. */
+  async getNearbyPreference(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { nearbyPreference: true },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user.nearbyPreference;
+  }
+
+  /**
+   * Persist the shopper's Nearby search area.
+   *
+   * A saved preference with source 'manual' can never be overwritten
+   * by an 'auto' (geolocation-detected) suggestion — automatic
+   * detection may seed the first choice but must not keep overriding
+   * an explicit pick. Returns the effective stored value so the client
+   * always shows what actually persisted.
+   */
+  async saveNearbyPreference(
+    userId: string,
+    dto: NearbyPreferenceDto,
+  ) {
+    const current = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { nearbyPreference: true },
+    });
+    if (!current) {
+      throw new NotFoundException('User not found');
+    }
+
+    const existing = current.nearbyPreference as { source?: string } | null;
+    if (dto.source === 'auto' && existing?.source === 'manual') {
+      return existing;
+    }
+
+    const value = {
+      mode: dto.mode,
+      label: dto.label,
+      source: dto.source,
+      ...(dto.mode === 'radius'
+        ? { lat: dto.lat, lng: dto.lng, radiusKm: dto.radiusKm }
+        : { states: dto.states }),
+    } satisfies Prisma.InputJsonObject;
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { nearbyPreference: value },
+      select: { nearbyPreference: true },
+    });
+    return updated.nearbyPreference;
+  }
+
+  /** Clear the saved Nearby search area (idempotent). */
+  async clearNearbyPreference(userId: string) {
+    await this.prisma.user
+      .update({
+        where: { id: userId },
+        data: { nearbyPreference: Prisma.DbNull },
+      })
+      .catch((error) => {
+        if (error.code === 'P2025') {
+          throw new NotFoundException('User not found');
+        }
+        throw error;
+      });
   }
 
   /**

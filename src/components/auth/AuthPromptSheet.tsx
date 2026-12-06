@@ -50,7 +50,7 @@ export function AuthPromptSheet({
           Sign in to {action}
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Join LOOP NEARA to interact with listings and support local sellers.
+          Join FYND to interact with listings and support local sellers.
         </p>
 
         <div className="mt-6 flex flex-col gap-3">

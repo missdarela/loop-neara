@@ -15,6 +15,7 @@
 import {
   CheckCircle,
   CurrencyNgn,
+  Images,
   ListBullets,
   MapPin,
   NotePencil,
@@ -30,6 +31,10 @@ import {
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
+import {
+  MAX_IMAGES_PER_LISTING,
+  MIN_IMAGES_PER_LISTING,
+} from "@/lib/listing-image";
 import {
   MAX_VIDEOS_PER_LISTING,
   MAX_VIDEO_SECONDS,
@@ -142,7 +147,9 @@ export function ListingPreviewStep() {
     slug: string;
     title: string;
     price: string;
+    /** Cover media — video URL for VIDEO listings, image URL for IMAGE. */
     videoUrl: string | null;
+    imageUrl: string | null;
     negotiable: boolean;
   } | null>(null);
 
@@ -154,9 +161,11 @@ export function ListingPreviewStep() {
     draft.location != null &&
     draft.location.latitude != null &&
     draft.location.longitude != null;
-  // Every video must be uploaded, in the 30s–3min window, ≤3 total.
+  const isImageListing = draft.mediaMode === "IMAGE";
+
+  // VIDEO listings: every video uploaded, in the 30s–3min window, ≤3 total.
   const videos = draft.videos;
-  const allUploaded =
+  const allVideosUploaded =
     videos.length > 0 &&
     videos.every(
       (v) => v.uploadStatus === "uploaded" && v.uploadedVideoId && v.url,
@@ -168,25 +177,52 @@ export function ListingPreviewStep() {
       v.durationSeconds <= MAX_VIDEO_SECONDS,
   );
 
+  // IMAGE listings: 2–10 images, all uploaded.
+  const images = draft.images;
+  const allImagesUploaded =
+    images.length >= MIN_IMAGES_PER_LISTING &&
+    images.length <= MAX_IMAGES_PER_LISTING &&
+    images.every(
+      (i) => i.uploadStatus === "uploaded" && i.uploadedImageId && i.url,
+    );
+
   /** Missing-field issues with the step that fixes them. */
   const missing: { label: string; href: string }[] = [];
-  if (videos.length === 0)
-    missing.push({ label: "at least one video", href: "/listings/new/video" });
-  else if (videos.length > MAX_VIDEOS_PER_LISTING)
-    missing.push({
-      label: `no more than ${MAX_VIDEOS_PER_LISTING} videos`,
-      href: "/listings/new/video",
-    });
-  else if (!allUploaded)
-    missing.push({
-      label: "all videos to finish uploading (fix or remove failures)",
-      href: "/listings/new/video",
-    });
-  else if (!durationsValid)
-    missing.push({
-      label: "videos between 30 seconds and 3 minutes",
-      href: "/listings/new/video",
-    });
+  if (isImageListing) {
+    if (images.length < MIN_IMAGES_PER_LISTING)
+      missing.push({
+        label: `at least ${MIN_IMAGES_PER_LISTING} images`,
+        href: "/listings/new/images",
+      });
+    else if (images.length > MAX_IMAGES_PER_LISTING)
+      missing.push({
+        label: `no more than ${MAX_IMAGES_PER_LISTING} images`,
+        href: "/listings/new/images",
+      });
+    else if (!allImagesUploaded)
+      missing.push({
+        label: "all images to finish uploading (fix or remove failures)",
+        href: "/listings/new/images",
+      });
+  } else {
+    if (videos.length === 0)
+      missing.push({ label: "at least one video", href: "/listings/new/video" });
+    else if (videos.length > MAX_VIDEOS_PER_LISTING)
+      missing.push({
+        label: `no more than ${MAX_VIDEOS_PER_LISTING} videos`,
+        href: "/listings/new/video",
+      });
+    else if (!allVideosUploaded)
+      missing.push({
+        label: "all videos to finish uploading (fix or remove failures)",
+        href: "/listings/new/video",
+      });
+    else if (!durationsValid)
+      missing.push({
+        label: "videos between 30 seconds and 3 minutes",
+        href: "/listings/new/video",
+      });
+  }
   if (!draft.categoryId) missing.push({ label: "a category", href: "/listings/new/category" });
   if (!draft.title.trim()) missing.push({ label: "a title", href: "/listings/new/details" });
   if (!draft.description.trim()) missing.push({ label: "a description", href: "/listings/new/details" });
@@ -210,11 +246,11 @@ export function ListingPreviewStep() {
       return;
     }
 
-    // listingId exists whenever the video uploaded — hasVideo covers this,
-    // but guard again since the PATCH targets it.
+    // listingId exists whenever media uploaded — guard anyway since the
+    // PATCH targets it.
     if (!draft.listingId) {
       setPublishError(
-        "This listing hasn't been saved yet. Go back to the video step and try again.",
+        "This listing hasn't been saved yet. Go back to the media step and try again.",
       );
       return;
     }
@@ -232,8 +268,10 @@ export function ListingPreviewStep() {
         servicePricingType: isProduct ? null : draft.servicePricingType,
         categoryId: draft.categoryId ?? undefined,
         discoveryRadiusKm: draft.discoveryRadiusKm,
-        // Persist the wizard order — index 0 becomes the primary video.
-        videoOrder: videos.map((v) => v.uploadedVideoId!),
+        // Persist the wizard order — index 0 becomes cover/primary media.
+        ...(isImageListing
+          ? { imageOrder: images.map((i) => i.uploadedImageId!) }
+          : { videoOrder: videos.map((v) => v.uploadedVideoId!) }),
         status: "PUBLISHED",
       };
       if (draft.location) {
@@ -250,13 +288,14 @@ export function ListingPreviewStep() {
       const listing: ListingDraft = await updateListing(draft.listingId, payload);
 
       // Snapshot what the success panel needs before clearing the draft.
-      // video.url is the hosted Cloudinary URL — survives resetDraft's
+      // Media url is the hosted Cloudinary URL — survives resetDraft's
       // object-URL revocation.
       setPublished({
         slug: listing.slug,
         title: listing.title,
         price: formatDisplayPrice(draft.price, draft.currency),
-        videoUrl: videos[0]?.url ?? null,
+        videoUrl: isImageListing ? null : (videos[0]?.url ?? null),
+        imageUrl: isImageListing ? (images[0]?.url ?? null) : null,
         negotiable: draft.negotiable,
       });
       resetDraft();
@@ -305,6 +344,14 @@ export function ListingPreviewStep() {
               preload="metadata"
               aria-label="Published listing video thumbnail"
               className="h-20 w-16 shrink-0 rounded-xl bg-black object-cover"
+            />
+          )}
+          {published.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- small hosted thumbnail
+            <img
+              src={published.imageUrl}
+              alt="Published listing cover image"
+              className="h-20 w-16 shrink-0 rounded-xl bg-surface-muted object-cover"
             />
           )}
           <div className="min-w-0 flex-1">
@@ -430,9 +477,56 @@ export function ListingPreviewStep() {
       )}
 
       <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,300px)_1fr]">
-        {/* Left column — video + price */}
+        {/* Left column — media + price */}
         <div className="flex flex-col gap-4">
-          {/* Videos card — 1–3, first is Primary */}
+          {isImageListing ? (
+            /* Images card — 2–10, first is Cover */
+            <div className="rounded-2xl border border-border bg-surface p-4">
+              <div className="flex items-center justify-between">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                  <Images size={14} weight="fill" aria-hidden="true" />
+                  Images · {images.length} of {MAX_IMAGES_PER_LISTING}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => router.push("/listings/new/images")}
+                  aria-label="Edit images"
+                  className="rounded-full px-2 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  Edit
+                </button>
+              </div>
+              {images.length > 0 ? (
+                <ul className="mt-3 grid grid-cols-2 gap-2">
+                  {images.map((image, index) => (
+                    <li
+                      key={image.id}
+                      className={`relative overflow-hidden rounded-xl bg-surface-muted ${
+                        index === 0 && images.length === 1 ? "col-span-2" : ""
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- local preview URLs need a plain img */}
+                      <img
+                        src={image.url || image.previewUrl || undefined}
+                        alt={`Image ${index + 1}`}
+                        className="aspect-square w-full object-cover"
+                      />
+                      {index === 0 && (
+                        <span className="absolute left-2 top-2 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-foreground">
+                          Cover
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 rounded-xl border border-danger/30 bg-danger/5 px-3 py-4 text-center text-xs font-medium text-danger">
+                  No images added
+                </p>
+              )}
+            </div>
+          ) : (
+          /* Videos card — 1–3, first is Primary */
           <div className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
@@ -507,6 +601,7 @@ export function ListingPreviewStep() {
               </p>
             )}
           </div>
+          )}
 
           {/* Price card */}
           <ReviewRow

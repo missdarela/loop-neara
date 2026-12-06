@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
+import { FyndLogo } from "../brand/FyndLogo";
 import { safeRedirectPath, useAuth } from "./AuthContext";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
@@ -122,6 +123,9 @@ export function RegisterForm({ next }: { next?: string }) {
       noValidate
       className="flex w-full max-w-sm flex-col gap-5 rounded-lg border border-border bg-surface p-6"
     >
+      <div className="flex justify-center">
+        <FyndLogo height={30} />
+      </div>
       <h1 className="text-xl font-semibold text-foreground">Create account</h1>
 
       {formError ? (

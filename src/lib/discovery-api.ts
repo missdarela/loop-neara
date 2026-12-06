@@ -10,6 +10,8 @@ export interface FeedCard {
   slug: string;
   title: string;
   type: "PRODUCT" | "SERVICE";
+  /** VIDEO (or legacy null) or IMAGE — picks which media field is populated. */
+  mediaMode: "VIDEO" | "IMAGE";
   price: string | null;
   currency: string;
   negotiable: boolean;
@@ -22,7 +24,10 @@ export interface FeedCard {
     latitude: number | null;
     longitude: number | null;
   } | null;
-  video: { url: string; thumbnailUrl: string | null; durationSeconds: number | null };
+  /** VIDEO listings only — null on IMAGE listings. */
+  video: { url: string; thumbnailUrl: string | null; durationSeconds: number | null } | null;
+  /** IMAGE listings only — display order. Empty on VIDEO listings. */
+  images: { url: string; altText: string | null }[];
   publishedAt: string;
   /** Present only when the request supplied geo params. */
   distanceKm?: number;
@@ -41,6 +46,10 @@ export interface FeedQuery {
   lat?: number;
   lng?: number;
   radiusKm?: number;
+  /** Comma-separated state names — the state-level Nearby mode. */
+  states?: string;
+  /** nearest requires lat/lng/radiusKm. */
+  sort?: "recommended" | "newest" | "nearest" | "price_asc" | "price_desc";
 }
 
 function buildQueryString(query: FeedQuery): string {
