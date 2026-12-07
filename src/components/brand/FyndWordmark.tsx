@@ -16,7 +16,7 @@ export function FyndWordmark({
       <span className={`fynd-art-dark ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/fynd-wordmark-dark.png"
+          src="/assets/brand/fynd-wordmark-dark.png"
           alt="fynd."
           width={height * 3}
           height={height}

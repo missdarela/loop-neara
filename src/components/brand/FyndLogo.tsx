@@ -19,7 +19,7 @@ export function FyndLogo({
       <span className={`fynd-art-dark ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/fynd-logo-dark.png"
+          src="/assets/brand/fynd-logo-dark.png"
           alt="fynd."
           width={height * 3}
           height={height}

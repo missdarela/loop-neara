@@ -21,7 +21,7 @@ export function FyndSymbol({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/brand/fynd-symbol-dark.png"
+        src="/assets/brand/fynd-symbol-dark.png"
         alt="FYND symbol"
         width={size}
         height={size}
