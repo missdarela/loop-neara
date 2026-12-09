@@ -13,6 +13,10 @@ export const dynamic = "force-dynamic";
  * carries geo. Legacy `?lat&lng&radiusKm` / `?states` links are parsed
  * into an initial Nearby area so shared links still land the shopper
  * on the Nearby tab — they never persist over a saved preference.
+ *
+ * `?tab=nearby` / `?tab=following` deep links (the More menu, shared
+ * links) open the matching feed tab. Only the discovery tabs are
+ * allowed — other values are ignored.
  */
 export default async function Home({
   searchParams,
@@ -36,6 +40,11 @@ export default async function Home({
       : null;
   const states = typeof params.states === "string" ? params.states : null;
 
+  const tabParam =
+    params.tab === "nearby" || params.tab === "following"
+      ? params.tab
+      : null;
+
   let initialPage: UnifiedFeedPage | null = null;
   let initialError: string | null = null;
   try {
@@ -47,13 +56,14 @@ export default async function Home({
 
   return (
     <WindowShopFeed
-      // A shared area link means a different starting context — remount
-      // so tab, pagination and loaded cards reset cleanly.
-      key={geo ? `${geo.lat},${geo.lng},${geo.radiusKm}` : states ?? "all"}
+      // A shared area or tab link means a different starting context —
+      // remount so tab, pagination and loaded cards reset cleanly.
+      key={`${geo ? `${geo.lat},${geo.lng},${geo.radiusKm}` : states ?? "all"}:${tabParam ?? ""}`}
       initialPage={initialPage}
       initialError={initialError}
       initialGeo={geo}
       initialStates={states}
+      initialTab={tabParam}
     />
   );
 }

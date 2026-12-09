@@ -118,6 +118,7 @@ export function WindowShopFeed({
   initialError,
   initialGeo,
   initialStates,
+  initialTab,
 }: {
   initialPage: UnifiedFeedPage | null;
   initialError: string | null;
@@ -125,12 +126,14 @@ export function WindowShopFeed({
   initialGeo?: Geo | null;
   /** Legacy ?states=Name,Name link — seeds a session-only states area. */
   initialStates?: string | null;
+  /** ?tab= deep link (Nearby/Following from the More menu, shared links). */
+  initialTab?: FeedTab | null;
 }) {
   const { status } = useAuth();
   const isAnon = status === "unauthenticated";
   const isAuthed = status === "authenticated";
   const [tab, setTab] = useState<FeedTab>(
-    initialGeo || initialStates ? "nearby" : "foryou",
+    initialTab ?? (initialGeo || initialStates ? "nearby" : "foryou"),
   );
   const [page, setPage] = useState<UnifiedFeedPage | null>(initialPage);
   const [error, setError] = useState<string | null>(initialError);
@@ -170,6 +173,14 @@ export function WindowShopFeed({
   const tabs = isAuthed
     ? [BASE_TABS[0], BASE_TABS[1], FOLLOWING_TAB, ...BASE_TABS.slice(2)]
     : BASE_TABS;
+
+  // An anonymous visitor on a shared Following link falls back to Window
+  // Shop once auth resolves — the tab is hidden and its feed needs a token.
+  // Deferred like the area hydration below (react-hooks/set-state-in-effect).
+  useEffect(() => {
+    if (!isAnon || tab !== "following") return;
+    queueMicrotask(() => setTab("foryou"));
+  }, [isAnon, tab]);
 
   // Hydrate the saved area: localStorage immediately, then the account
   // preference for signed-in shoppers. A saved manual pick always wins
@@ -243,6 +254,9 @@ export function WindowShopFeed({
     async (cursor?: string): Promise<UnifiedFeedPage> => {
       const paged = { limit: 10, ...(cursor ? { cursor } : {}) };
       if (tab === "following") {
+        // An anon deep-linker has no token — serve Window Shop until the
+        // auth guard below resets the tab; avoids a guaranteed 401.
+        if (isAnon) return getUnifiedFeed(paged);
         // Following is location-independent by design.
         return getFollowingFeed(paged);
       }
@@ -278,7 +292,7 @@ export function WindowShopFeed({
           : sort;
       return toUnifiedPage(await getFeed(q));
     },
-    [tab, area, categoryId, sort],
+    [tab, area, categoryId, sort, isAnon],
   );
 
   const loadFirstPage = useCallback(async () => {
@@ -322,7 +336,7 @@ export function WindowShopFeed({
   const areaKey = area ? JSON.stringify(area) : "";
   const filterKey = `${tab}:${areaKey}:${categoryId ?? ""}:${sort}`;
   const filterRef = useRef(
-    initialGeo || initialStates ? "__seeded__" : filterKey,
+    initialGeo || initialStates || initialTab ? "__seeded__" : filterKey,
   );
   useEffect(() => {
     if (tab === "stores" || filterRef.current === filterKey) return;

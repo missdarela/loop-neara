@@ -3,10 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AnonBanner } from "@/components/AnonBanner";
-import {
-  ThemeProvider,
-  THEME_STORAGE_KEY,
-} from "@/components/theme/ThemeProvider";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { THEME_STORAGE_KEY } from "@/components/theme/theme-key";
 import "./globals.css";
 
 /**
@@ -35,15 +33,20 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/brand/icons/icon-192.png",
+        url: "/assets/icons/icon-192.png",
         sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        url: "/assets/icons/icon-512.png",
+        sizes: "512x512",
         type: "image/png",
       },
     ],
     apple: [
       {
-        url: "/brand/icons/icon-192.png",
-        sizes: "192x192",
+        url: "/assets/icons/icon-180.png",
+        sizes: "180x180",
         type: "image/png",
       },
     ],

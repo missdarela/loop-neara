@@ -13,14 +13,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChatCircle,
+  Compass,
   DotsThreeVertical,
+  FilmSlate,
   FlagBanner,
   MapPin,
   SignOut,
   Storefront,
   UserCircle,
+  Users,
 } from "@phosphor-icons/react";
 import { ApiError } from "@/lib/api";
+import { getMyCreatorProfile } from "@/lib/creators-api";
 import { getMyVendor } from "@/lib/vendors";
 import { getStoredToken } from "@/lib/token-storage";
 import { useAuth } from "./auth/AuthContext";
@@ -38,24 +42,34 @@ export function SiteMenu() {
   const [open, setOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [isVendor, setIsVendor] = useState<boolean | null>(null);
+  const [isCreator, setIsCreator] = useState<boolean | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  // Resolve vendor capability lazily — only when the menu opens, so
-  // shoppers never pay for the extra request.
+  // Resolve vendor and creator capabilities lazily — only when the menu
+  // opens, so shoppers never pay for the extra requests. A 404 means the
+  // capability is absent; any other failure is treated as present (the
+  // target route guards itself) so a flaky request can't hide access.
   useEffect(() => {
     if (!open || !isAuthenticated) return;
     const token = getStoredToken();
     if (!token) return;
     let cancelled = false;
+    const not404 = (e: unknown) =>
+      !(e instanceof ApiError && e.status === 404);
     getMyVendor(token)
       .then(() => {
         if (!cancelled) setIsVendor(true);
       })
       .catch((e) => {
-        if (!cancelled) {
-          setIsVendor(!(e instanceof ApiError && e.status === 404));
-        }
+        if (!cancelled) setIsVendor(not404(e));
+      });
+    getMyCreatorProfile()
+      .then(() => {
+        if (!cancelled) setIsCreator(true);
+      })
+      .catch((e) => {
+        if (!cancelled) setIsCreator(not404(e));
       });
     return () => {
       cancelled = true;
@@ -161,6 +175,18 @@ export function SiteMenu() {
                 </Link>
               )}
 
+              {isCreator === true && (
+                <Link
+                  href="/creator"
+                  role="menuitem"
+                  className={ITEM_CLASS}
+                  onClick={() => setOpen(false)}
+                >
+                  <FilmSlate size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                  Creator Studio
+                </Link>
+              )}
+
               <Link
                 href="/account"
                 role="menuitem"
@@ -190,6 +216,31 @@ export function SiteMenu() {
           )}
 
           {/* ── Shared items ────────────────────────────────────── */}
+
+          {/* Discovery shortcuts — deep links into the Window Shop feed
+              tabs; no standalone routes exist for these. */}
+          <Link
+            href="/?tab=nearby"
+            role="menuitem"
+            className={ITEM_CLASS}
+            onClick={() => setOpen(false)}
+          >
+            <Compass size={18} className="shrink-0 text-muted" aria-hidden="true" />
+            Nearby
+          </Link>
+
+          {isAuthenticated && (
+            <Link
+              href="/?tab=following"
+              role="menuitem"
+              className={ITEM_CLASS}
+              onClick={() => setOpen(false)}
+            >
+              <Users size={18} className="shrink-0 text-muted" aria-hidden="true" />
+              Following
+            </Link>
+          )}
+
           <button
             type="button"
             role="menuitem"

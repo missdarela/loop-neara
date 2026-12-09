@@ -19,10 +19,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { THEME_STORAGE_KEY } from "./theme-key";
+
+// Re-exported so existing client imports keep working. Server Components
+// must import from "./theme-key" directly — this module is client-only.
+export { THEME_STORAGE_KEY };
 
 export type Theme = "dark" | "light";
-
-export const THEME_STORAGE_KEY = "loop_neara.theme";
 
 interface ThemeContextValue {
   theme: Theme;
