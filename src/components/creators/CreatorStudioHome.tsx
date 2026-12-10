@@ -17,6 +17,7 @@ import {
   UserPlus,
 } from "@phosphor-icons/react";
 import { ApiError } from "@/lib/api";
+import { useAuth } from "@/components/auth/AuthContext";
 import {
   activateCreator,
   getMyCreatorPosts,
@@ -24,10 +25,8 @@ import {
   type CreatorPost,
   type CreatorProfilePublic,
 } from "@/lib/creators-api";
-import { CREATOR_USERNAME_PATTERN } from "@/lib/creator-constants";
 
 export function CreatorStudioHome() {
-  const router = useRouter();
   const [profile, setProfile] = useState<CreatorProfilePublic | null>(null);
   const [posts, setPosts] = useState<CreatorPost[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">(
@@ -53,7 +52,10 @@ export function CreatorStudioHome() {
   }, []);
 
   useEffect(() => {
-    void load();
+    // Defer so load's loading-state update doesn't run synchronously
+    // inside the effect body.
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   if (state === "loading") {
@@ -232,16 +234,18 @@ function Stat({ label, value }: { label: string; value: number }) {
 
 function ActivationForm({ onActivated }: { onActivated: () => void }) {
   const router = useRouter();
-  const [username, setUsername] = useState("");
+  const { user } = useAuth();
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [topics, setTopics] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const usernameValid = CREATOR_USERNAME_PATTERN.test(username);
+  // The creator handle is the account's global username — the
+  // ProtectedRoute gate guarantees one exists on this page.
+  const accountUsername = user?.username ?? null;
   const canSubmit =
-    usernameValid && displayName.trim().length > 0 && !saving;
+    accountUsername !== null && displayName.trim().length > 0 && !saving;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -250,7 +254,6 @@ function ActivationForm({ onActivated }: { onActivated: () => void }) {
     setError(null);
     try {
       await activateCreator({
-        username: username.trim(),
         displayName: displayName.trim(),
         bio: bio.trim() || null,
         topics: topics
@@ -287,33 +290,33 @@ function ActivationForm({ onActivated }: { onActivated: () => void }) {
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>
-            <label
-              htmlFor="creator-username"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted"
-            >
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">
               Username
-            </label>
-            <div className="flex items-center rounded-md border border-border bg-background px-3 focus-within:border-accent">
-              <span className="text-sm text-muted">@</span>
-              <input
-                id="creator-username"
-                type="text"
-                value={username}
-                onChange={(e) =>
-                  setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
-                }
-                placeholder="yourname"
-                maxLength={30}
-                className="w-full bg-transparent px-1 py-2.5 text-sm text-foreground focus:outline-none"
-                autoComplete="off"
-              />
-            </div>
-            <p className="mt-1 text-xs text-muted">
-              3–30 characters: lowercase letters, numbers and underscores.
-              {username.length > 0 && !usernameValid && (
-                <span className="text-red-500"> Not valid yet.</span>
-              )}
-            </p>
+            </span>
+            {accountUsername ? (
+              <>
+                <div className="rounded-md border border-border bg-surface-muted px-3 py-2.5 text-sm text-foreground">
+                  @{accountUsername}
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  Your account username is your creator handle —{" "}
+                  <Link href="/account/profile" className="text-accent hover:underline">
+                    change it in Account profile
+                  </Link>
+                  .
+                </p>
+              </>
+            ) : (
+              <div className="rounded-md border border-border bg-surface-muted px-3 py-2.5 text-sm text-muted">
+                <Link
+                  href="/setup/username?next=/creator"
+                  className="text-accent hover:underline"
+                >
+                  Pick a username
+                </Link>{" "}
+                before creating your creator profile.
+              </div>
+            )}
           </div>
 
           <div>

@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { normalizeUsername } from '../../common/username';
 import { PrismaService } from '../../prisma/prisma.service';
 import { decodeCursor, encodeCursor } from '../listings/discovery/cursor';
 import {
@@ -20,7 +21,6 @@ import {
 const PUBLIC_PROFILE_SELECT = {
   id: true,
   userId: true, // internal — stripped by toPublicProfile, used for isOwner
-  username: true,
   displayName: true,
   bio: true,
   locationLabel: true,
@@ -28,6 +28,7 @@ const PUBLIC_PROFILE_SELECT = {
   createdAt: true,
   user: {
     select: {
+      username: true, // global account handle — the only username
       avatarUrl: true,
       displayName: true,
       firstName: true,
@@ -54,6 +55,7 @@ function toPublicProfile(row: PublicProfileRow | OwnerProfileRow) {
   return {
     ...rest,
     topics: Array.isArray(rest.topics) ? rest.topics : [],
+    username: user.username, // global handle — shared with the account
     avatarUrl: user.avatarUrl,
     // Fall back to the account name when no creator displayName exists.
     fallbackName:
@@ -81,31 +83,29 @@ export class CreatorsService {
       throw new ConflictException('Creator profile already exists');
     }
 
-    const username = dto.username.toLowerCase();
-    await this.assertUsernameAvailable(username);
-
-    try {
-      const profile = await this.prisma.creatorProfile.create({
-        data: {
-          user: { connect: { id: userId } },
-          username,
-          displayName: dto.displayName,
-          bio: dto.bio ?? null,
-          locationLabel: dto.locationLabel ?? null,
-          topics: dto.topics ?? [],
-        },
-        select: OWNER_PROFILE_SELECT,
-      });
-      return { profile: toPublicProfile(profile) };
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new ConflictException('Username is already taken');
-      }
-      throw error;
+    // The public creator handle is the account's global username —
+    // accounts without one are forced through username setup at login.
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { username: true },
+    });
+    if (!user?.username) {
+      throw new BadRequestException(
+        'Set a username on your account before becoming a creator',
+      );
     }
+
+    const profile = await this.prisma.creatorProfile.create({
+      data: {
+        user: { connect: { id: userId } },
+        displayName: dto.displayName,
+        bio: dto.bio ?? null,
+        locationLabel: dto.locationLabel ?? null,
+        topics: dto.topics ?? [],
+      },
+      select: OWNER_PROFILE_SELECT,
+    });
+    return { profile: toPublicProfile(profile) };
   }
 
   /** GET /creators/me — the caller's own profile, or 404 for non-creators. */
@@ -136,11 +136,15 @@ export class CreatorsService {
     };
   }
 
-  /** PATCH /creators/me — update mutable profile fields. */
+  /**
+   * PATCH /creators/me — update mutable profile fields.
+   * The username is NOT editable here — it is the account's global
+   * username and only changes through PATCH /users/me.
+   */
   async updateMyProfile(userId: string, dto: UpdateCreatorProfileDto) {
     const profile = await this.prisma.creatorProfile.findUnique({
       where: { userId },
-      select: { id: true, username: true },
+      select: { id: true },
     });
     if (!profile) {
       throw new NotFoundException('No creator profile');
@@ -151,34 +155,17 @@ export class CreatorsService {
     if (dto.bio !== undefined) data.bio = dto.bio;
     if (dto.locationLabel !== undefined) data.locationLabel = dto.locationLabel;
     if (dto.topics !== undefined) data.topics = dto.topics;
-    if (dto.username !== undefined) {
-      const username = dto.username.toLowerCase();
-      if (username !== profile.username) {
-        await this.assertUsernameAvailable(username);
-        data.username = username;
-      }
-    }
 
     if (Object.keys(data).length === 0) {
       throw new BadRequestException('No updatable fields provided');
     }
 
-    try {
-      const updated = await this.prisma.creatorProfile.update({
-        where: { id: profile.id },
-        data,
-        select: OWNER_PROFILE_SELECT,
-      });
-      return { profile: toPublicProfile(updated) };
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new ConflictException('Username is already taken');
-      }
-      throw error;
-    }
+    const updated = await this.prisma.creatorProfile.update({
+      where: { id: profile.id },
+      data,
+      select: OWNER_PROFILE_SELECT,
+    });
+    return { profile: toPublicProfile(updated) };
   }
 
   // ─── public profile ──────────────────────────────────────────────────
@@ -188,8 +175,8 @@ export class CreatorsService {
    * `viewerId` (optional) adds isFollowing for authenticated callers.
    */
   async getPublicProfile(username: string, viewerId?: string) {
-    const profile = await this.prisma.creatorProfile.findUnique({
-      where: { username: username.toLowerCase() },
+    const profile = await this.prisma.creatorProfile.findFirst({
+      where: { user: { username: normalizeUsername(username) } },
       select: PUBLIC_PROFILE_SELECT,
     });
     if (!profile) {
@@ -235,8 +222,8 @@ export class CreatorsService {
    * newest first, cursor-paginated on (createdAt, id).
    */
   async listPublicPosts(username: string, cursor?: string, limit = 12) {
-    const profile = await this.prisma.creatorProfile.findUnique({
-      where: { username: username.toLowerCase() },
+    const profile = await this.prisma.creatorProfile.findFirst({
+      where: { user: { username: normalizeUsername(username) } },
       select: { id: true },
     });
     if (!profile) {
@@ -312,8 +299,8 @@ export class CreatorsService {
 
   /** GET /creators/:username/follow-status — guarded follow state check. */
   async getFollowStatus(userId: string, username: string) {
-    const profile = await this.prisma.creatorProfile.findUnique({
-      where: { username: username.toLowerCase() },
+    const profile = await this.prisma.creatorProfile.findFirst({
+      where: { user: { username: normalizeUsername(username) } },
       select: { id: true, userId: true },
     });
     if (!profile) {
@@ -338,8 +325,8 @@ export class CreatorsService {
    * Self-follow is rejected; duplicates collapse to the existing row.
    */
   async follow(userId: string, username: string) {
-    const profile = await this.prisma.creatorProfile.findUnique({
-      where: { username: username.toLowerCase() },
+    const profile = await this.prisma.creatorProfile.findFirst({
+      where: { user: { username: normalizeUsername(username) } },
       select: { id: true, userId: true },
     });
     if (!profile) {
@@ -365,8 +352,8 @@ export class CreatorsService {
 
   /** DELETE /creators/:username/follow — idempotent unfollow. */
   async unfollow(userId: string, username: string) {
-    const profile = await this.prisma.creatorProfile.findUnique({
-      where: { username: username.toLowerCase() },
+    const profile = await this.prisma.creatorProfile.findFirst({
+      where: { user: { username: normalizeUsername(username) } },
       select: { id: true },
     });
     if (!profile) {
@@ -385,8 +372,8 @@ export class CreatorsService {
 
   /** GET /creators/:username/followers — public follower list (minimal fields). */
   async listFollowers(username: string) {
-    const profile = await this.prisma.creatorProfile.findUnique({
-      where: { username: username.toLowerCase() },
+    const profile = await this.prisma.creatorProfile.findFirst({
+      where: { user: { username: normalizeUsername(username) } },
       select: { id: true },
     });
     if (!profile) {
@@ -405,7 +392,7 @@ export class CreatorsService {
             firstName: true,
             lastName: true,
             avatarUrl: true,
-            creatorProfile: { select: { username: true } },
+            creatorProfile: { select: { id: true } },
           },
         },
       },
@@ -413,9 +400,8 @@ export class CreatorsService {
 
     return {
       followers: follows.map((f) => ({
-        username: f.follower.creatorProfile?.username ?? f.follower.username,
+        username: f.follower.username,
         displayName:
-          f.follower.creatorProfile?.username ??
           f.follower.displayName ??
           [f.follower.firstName, f.follower.lastName]
             .filter(Boolean)
@@ -435,12 +421,11 @@ export class CreatorsService {
         creator: {
           select: {
             id: true,
-            username: true,
             displayName: true,
             bio: true,
             locationLabel: true,
             topics: true,
-            user: { select: { avatarUrl: true } },
+            user: { select: { username: true, avatarUrl: true } },
           },
         },
       },
@@ -449,7 +434,7 @@ export class CreatorsService {
     return {
       following: follows.map((f) => ({
         id: f.creator.id,
-        username: f.creator.username,
+        username: f.creator.user.username,
         displayName: f.creator.displayName,
         bio: f.creator.bio,
         locationLabel: f.creator.locationLabel,
@@ -457,17 +442,5 @@ export class CreatorsService {
         avatarUrl: f.creator.user.avatarUrl,
       })),
     };
-  }
-
-  // ─── helpers ─────────────────────────────────────────────────────────
-
-  private async assertUsernameAvailable(username: string) {
-    const existing = await this.prisma.creatorProfile.findUnique({
-      where: { username },
-      select: { id: true },
-    });
-    if (existing) {
-      throw new ConflictException('Username is already taken');
-    }
   }
 }

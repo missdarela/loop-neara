@@ -4,9 +4,16 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
+import { useUsernameAvailability } from "@/lib/use-username-availability";
+import {
+  normalizeUsername,
+  USERNAME_MAX_LENGTH,
+  USERNAME_PATTERN,
+} from "@/lib/username";
 import { FyndLogo } from "../brand/FyndLogo";
 import { safeRedirectPath, useAuth } from "./AuthContext";
 import { GoogleSignInButton } from "./GoogleSignInButton";
+import { UsernameAvailabilityHint } from "./UsernameAvailabilityHint";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_MIN = 8;
@@ -15,6 +22,7 @@ const PASSWORD_MAX = 72; // backend DTO limit (bcrypt truncation boundary)
 interface FieldErrors {
   firstName?: string;
   lastName?: string;
+  username?: string;
   email?: string;
   password?: string;
   confirmPassword?: string;
@@ -28,6 +36,13 @@ const errorClass = "mt-1 text-xs text-accent";
 function toRegisterError(error: unknown): { fields: FieldErrors; form: string | null } {
   if (error instanceof ApiError) {
     if (error.status === 409) {
+      // Both unique collisions are 409 — the message names which one.
+      if (error.message.toLowerCase().includes("username")) {
+        return {
+          fields: { username: "That username is already taken." },
+          form: null,
+        };
+      }
       return {
         fields: { email: "An account with this email already exists." },
         form: null,
@@ -47,6 +62,7 @@ export function RegisterForm({ next }: { next?: string }) {
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -54,10 +70,19 @@ export function RegisterForm({ next }: { next?: string }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const usernameAvailability = useUsernameAvailability(username);
+
   function validateAccountFields(): boolean {
     const errors: FieldErrors = {};
     if (!firstName.trim()) errors.firstName = "First name is required.";
     if (!lastName.trim()) errors.lastName = "Last name is required.";
+    const normalizedUsername = normalizeUsername(username);
+    if (!normalizedUsername) errors.username = "Username is required.";
+    else if (!USERNAME_PATTERN.test(normalizedUsername))
+      errors.username =
+        "3–20 characters: lowercase letters, numbers and underscores.";
+    else if (usernameAvailability.status === "taken")
+      errors.username = "That username is already taken.";
     if (!email.trim()) errors.email = "Email is required.";
     else if (!EMAIL_PATTERN.test(email.trim()))
       errors.email = "Enter a valid email address.";
@@ -104,6 +129,7 @@ export function RegisterForm({ next }: { next?: string }) {
       await register({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        username: normalizeUsername(username),
         email: email.trim(),
         password,
       });
@@ -169,6 +195,35 @@ export function RegisterForm({ next }: { next?: string }) {
             <p className={errorClass}>{fieldErrors.lastName}</p>
           ) : null}
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="register-username" className={labelClass}>
+          Username
+        </label>
+        <div className="mt-1 flex items-center rounded-md border border-border bg-background px-3 focus-within:border-accent">
+          <span className="text-sm text-muted">@</span>
+          <input
+            id="register-username"
+            type="text"
+            autoComplete="username"
+            value={username}
+            onChange={(event) =>
+              setUsername(
+                event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""),
+              )
+            }
+            disabled={submitting}
+            maxLength={USERNAME_MAX_LENGTH}
+            placeholder="yourname"
+            className="w-full bg-transparent px-1 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
+          />
+        </div>
+        {fieldErrors.username ? (
+          <p className={errorClass}>{fieldErrors.username}</p>
+        ) : (
+          <UsernameAvailabilityHint state={usernameAvailability} />
+        )}
       </div>
 
       <div>

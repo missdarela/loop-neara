@@ -21,6 +21,26 @@ export function register(input: RegisterInput): Promise<AuthResponse> {
   });
 }
 
+/** Response of GET /auth/username-availability — always 200. */
+export interface UsernameAvailabilityResult {
+  username: string;
+  valid: boolean;
+  available: boolean;
+}
+
+/**
+ * Live availability check for the registration / username-setup forms.
+ * Public endpoint — `valid` is false for inputs that fail the rule,
+ * `available` is false when the normalized handle is already taken.
+ */
+export function checkUsernameAvailability(
+  username: string,
+): Promise<UsernameAvailabilityResult> {
+  return apiRequest<UsernameAvailabilityResult>(
+    `/auth/username-availability?username=${encodeURIComponent(username)}`,
+  );
+}
+
 export function login(input: LoginInput): Promise<AuthResponse> {
   return apiRequest<AuthResponse>("/auth/login", {
     method: "POST",

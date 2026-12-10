@@ -36,6 +36,8 @@ export interface MeResponse {
 
 export interface RegisterInput {
   email: string;
+  /** Global username — required, shared across Shopper/Creator/Vendor identities. */
+  username: string;
   password: string;
   firstName: string;
   lastName: string;

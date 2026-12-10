@@ -9,6 +9,10 @@ import { JwtService } from '@nestjs/jwt';
 import { OAuth2Client, TokenPayload } from 'google-auth-library';
 import { Prisma, PrimaryIntent, User } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import {
+  normalizeUsername,
+  USERNAME_PATTERN,
+} from '../../common/username';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JwtPayload } from './jwt.strategy';
 import { GoogleAuthDto } from './dto/google-auth.dto';
@@ -66,13 +70,23 @@ export class AuthService {
 
   async register(dto: RegisterDto): Promise<AuthResponse> {
     const email = dto.email.toLowerCase();
+    const username = normalizeUsername(dto.username);
 
-    const existing = await this.prisma.user.findUnique({
-      where: { email },
-      select: { id: true },
-    });
-    if (existing) {
+    const [existingEmail, existingUsername] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { email },
+        select: { id: true },
+      }),
+      this.prisma.user.findUnique({
+        where: { username },
+        select: { id: true },
+      }),
+    ]);
+    if (existingEmail) {
       throw new ConflictException('An account with this email already exists');
+    }
+    if (existingUsername) {
+      throw new ConflictException('That username is already taken');
     }
 
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_SALT_ROUNDS);
@@ -81,6 +95,7 @@ export class AuthService {
       const user = await this.prisma.user.create({
         data: {
           email,
+          username,
           passwordHash,
           firstName: dto.firstName,
           lastName: dto.lastName,
@@ -90,17 +105,44 @@ export class AuthService {
       });
       return { user, accessToken: this.signToken(user.id, user.email) };
     } catch (error) {
-      // Race-safe fallback for the unique constraint
+      // Race-safe fallback for the unique constraints — the P2002 target
+      // names which unique column collided (email vs username).
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
+        const target = Array.isArray(error.meta?.target)
+          ? error.meta.target.join(',')
+          : String(error.meta?.target ?? '');
         throw new ConflictException(
-          'An account with this email already exists',
+          target.includes('username')
+            ? 'That username is already taken'
+            : 'An account with this email already exists',
         );
       }
       throw error;
     }
+  }
+
+  /**
+   * Public availability check for the registration form's live feedback.
+   * Always 200 — `{ valid: false }` for inputs that fail the rule rather
+   * than a 400, so the client can distinguish invalid vs taken vs error.
+   */
+  async checkUsernameAvailability(raw: string): Promise<{
+    username: string;
+    valid: boolean;
+    available: boolean;
+  }> {
+    const username = normalizeUsername(raw ?? '');
+    if (!USERNAME_PATTERN.test(username)) {
+      return { username, valid: false, available: false };
+    }
+    const existing = await this.prisma.user.findUnique({
+      where: { username },
+      select: { id: true },
+    });
+    return { username, valid: true, available: !existing };
   }
 
   async login(dto: LoginDto): Promise<AuthResponse> {

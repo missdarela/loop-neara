@@ -61,9 +61,8 @@ function creatorRowFixture(id: string, createdAt: Date, creatorId = 'creator-1')
       },
     ],
     creator: {
-      username: 'alice',
       displayName: 'Alice',
-      user: { avatarUrl: null },
+      user: { username: 'alice', avatarUrl: null },
     },
     // Not selected, but keeps the row self-descriptive for debugging.
     _creatorId: creatorId,

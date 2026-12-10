@@ -73,9 +73,8 @@ const CREATOR_POST_SELECT = {
   },
   creator: {
     select: {
-      username: true,
       displayName: true,
-      user: { select: { avatarUrl: true } },
+      user: { select: { username: true, avatarUrl: true } },
     },
   },
 } satisfies Prisma.CreatorPostSelect;
@@ -103,7 +102,7 @@ function toCreatorFeedPost(row: CreatorPostRow) {
       sortOrder: m.sortOrder,
     })),
     creator: {
-      username: row.creator.username,
+      username: row.creator.user.username ?? '',
       displayName: row.creator.displayName,
       avatarUrl: row.creator.user.avatarUrl,
     },
@@ -366,6 +365,9 @@ export class FeedService {
       where: {
         status: CreatorPostStatus.PUBLISHED,
         creatorId: { in: creatorIds },
+        // Global handle is required to render the card — never emit a
+        // post whose account lacks a username (data-invariant guard).
+        creator: { user: { username: { not: null } } },
         ...(cursor
           ? {
               OR: [
@@ -447,6 +449,7 @@ export class FeedService {
     const rows = await this.prisma.creatorPost.findMany({
       where: {
         status: CreatorPostStatus.PUBLISHED,
+        creator: { user: { username: { not: null } } },
         AND: [
           ...locationWhere,
           // Category → topic match (creator posts carry free-form

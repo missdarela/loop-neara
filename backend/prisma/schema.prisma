@@ -628,8 +628,9 @@ model UserBlock {
 
 /**
  * Public creator identity — one per User, independent of Vendor capability.
- * `username` is the public handle (unique, case-insensitive via MySQL
- * collation). `locationLabel` is a free-text GENERAL location ("Lagos,
+ * The public handle is the account's global User.username — there is no
+ * separate creator username (unified username, one per account).
+ * `locationLabel` is a free-text GENERAL location ("Lagos,
  * Nigeria") — never a street address or coordinates.
  * `topics` is a JSON string[] of content interests (validated in service).
  * The avatar is the user's account avatar — one avatar system, no dupes.
@@ -638,7 +639,6 @@ model CreatorProfile {
   id            String   @id @default(cuid())
   userId        String   @unique
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username      String   @unique @db.VarChar(30)
   displayName   String   @db.VarChar(80)
   bio           String?  @db.VarChar(500)
   locationLabel String?  @db.VarChar(120)
@@ -647,8 +647,6 @@ model CreatorProfile {
   followers     CreatorFollow[] @relation("FollowedCreator")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-
-  @@index([username])
 }
 
 /**

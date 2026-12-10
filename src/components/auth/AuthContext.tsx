@@ -84,7 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setStatus("loading");
+    // Already signed in? Revalidate in the background instead of flashing
+    // "loading" — flipping status would unmount protected pages (and any
+    // unsaved form state) for the duration of the /auth/me round-trip.
+    setStatus((prev) => (prev === "authenticated" ? prev : "loading"));
     setSessionError(null);
     try {
       const me = await authApi.getMe(token);

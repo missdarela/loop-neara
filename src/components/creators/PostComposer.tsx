@@ -45,20 +45,10 @@ import {
   CREATOR_CAPTION_MAX,
   CREATOR_MAX_MEDIA,
 } from "@/lib/creator-constants";
-
-const MAX_VIDEO_BYTES = 100 * 1024 * 1024; // 100 MB
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
-const VIDEO_MIMES = new Set([
-  "video/mp4",
-  "video/quicktime",
-  "video/webm",
-]);
-const IMAGE_MIMES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+import {
+  CREATOR_MEDIA_ACCEPT,
+  validateCreatorMedia,
+} from "@/lib/creator-media";
 
 interface PendingFile {
   file: File;
@@ -156,25 +146,14 @@ export function PostComposer({ postId }: { postId?: string }) {
           setError(`A post can have at most ${CREATOR_MAX_MEDIA} media items.`);
           break;
         }
-        const kind = VIDEO_MIMES.has(file.type)
-          ? "VIDEO"
-          : IMAGE_MIMES.has(file.type)
-            ? "IMAGE"
-            : null;
-        if (!kind) {
-          setError(`Unsupported file type: ${file.type || file.name}`);
-          continue;
-        }
-        const max = kind === "VIDEO" ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
-        if (file.size > max) {
-          setError(
-            `${file.name} is too large (${kind === "VIDEO" ? "100 MB" : "10 MB"} max).`,
-          );
+        const result = validateCreatorMedia(file);
+        if (!result.ok) {
+          setError(result.error);
           continue;
         }
         next.push({
           file,
-          kind,
+          kind: result.kind,
           previewUrl: URL.createObjectURL(file),
         });
       }
@@ -414,7 +393,7 @@ export function PostComposer({ postId }: { postId?: string }) {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
+          accept={CREATOR_MEDIA_ACCEPT}
           multiple
           className="hidden"
           onChange={(e) => {

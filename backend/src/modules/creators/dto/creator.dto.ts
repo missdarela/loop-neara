@@ -6,7 +6,6 @@ import {
   IsLongitude,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -38,20 +37,12 @@ const normalizeTopics = () =>
     return out;
   });
 
-/** Public creator handle — lowercase letters, digits, underscores. */
-export const CREATOR_USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
-
 /**
  * POST /creators/activate — create the caller's CreatorProfile.
  * Independent of vendor capability; one profile per user.
+ * The public handle is the account's global username — no username field here.
  */
 export class ActivateCreatorDto {
-  @Matches(CREATOR_USERNAME_PATTERN, {
-    message:
-      'Username must be 3–30 characters: lowercase letters, numbers, underscores',
-  })
-  username!: string;
-
   @IsString()
   @MaxLength(80)
   @trim()
@@ -81,15 +72,12 @@ export class ActivateCreatorDto {
   topics?: string[];
 }
 
-/** PATCH /creators/me — update mutable profile fields. */
+/**
+ * PATCH /creators/me — update mutable profile fields.
+ * The username is the account's global handle — it only changes through
+ * PATCH /users/me, never here.
+ */
 export class UpdateCreatorProfileDto {
-  @IsOptional()
-  @Matches(CREATOR_USERNAME_PATTERN, {
-    message:
-      'Username must be 3–30 characters: lowercase letters, numbers, underscores',
-  })
-  username?: string;
-
   @IsOptional()
   @IsString()
   @MaxLength(80)

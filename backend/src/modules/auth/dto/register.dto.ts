@@ -5,20 +5,40 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
 import { PrimaryIntent } from '@prisma/client';
+import {
+  USERNAME_PATTERN,
+  USERNAME_RULE_MESSAGE,
+} from '../../../common/username';
 
 const trim = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   );
 
+const trimLowercase = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  );
+
 export class RegisterDto {
   @IsEmail()
   @trim()
   email: string;
+
+  /**
+   * Global username — required at registration, shared across Shopper,
+   * Creator and Vendor identities. Stored lowercase; MySQL collation
+   * enforces case-insensitive uniqueness.
+   */
+  @IsString()
+  @trimLowercase()
+  @Matches(USERNAME_PATTERN, { message: USERNAME_RULE_MESSAGE })
+  username: string;
 
   // bcrypt silently truncates beyond 72 bytes — enforce the limit explicitly
   @IsString()

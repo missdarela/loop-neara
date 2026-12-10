@@ -1,9 +1,8 @@
 /**
  * Shared creator constants — mirrors backend/src/modules/creators
- * validation rules. Keep in sync with CREATOR_USERNAME_PATTERN there.
+ * validation rules. The creator handle is the global account username
+ * (see src/lib/username.ts); there is no separate creator username rule.
  */
-
-export const CREATOR_USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
 export const CREATOR_BIO_MAX = 500;
 export const CREATOR_CAPTION_MAX = 2200;

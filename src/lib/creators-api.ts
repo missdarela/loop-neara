@@ -115,8 +115,11 @@ export interface UnifiedFeedQuery {
 
 // â”€â”€â”€ activation & profile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
+/**
+ * POST /creators/activate — the public handle is the account's global
+ * User.username, so there is deliberately no username field here.
+ */
 export interface ActivateCreatorInput {
-  username: string;
   displayName: string;
   bio?: string | null;
   locationLabel?: string | null;

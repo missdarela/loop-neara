@@ -2,8 +2,8 @@
 
 /**
  * Creator profile editor — display name, bio, general location and
- * topics. Username is immutable after activation (it is the public
- * handle); changing it would break shared links.
+ * topics. The handle is the account's global User.username — it is
+ * edited in the universal account profile editor, not here.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -50,7 +50,10 @@ export function CreatorProfileEditor() {
   }, []);
 
   useEffect(() => {
-    void load();
+    // Defer so load's loading-state update doesn't run synchronously
+    // inside the effect body.
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   async function save(e: React.FormEvent) {
@@ -143,7 +146,11 @@ export function CreatorProfileEditor() {
             @{profile.username}
           </div>
           <p className="mt-1 text-xs text-muted">
-            Usernames can&rsquo;t be changed after activation.
+            Your account username —{" "}
+            <Link href="/account/profile" className="text-accent hover:underline">
+              change it in Account profile
+            </Link>
+            .
           </p>
         </div>
 

@@ -9,6 +9,11 @@
  * account (GET /vendors/me) — non-vendors are redirected to /sell to
  * onboard. This is UX hardening only: the backend remains the final
  * authority and rejects listing mutations for non-vendors.
+ *
+ * Username gate: every account needs the global username (accounts that
+ * predate it — Google sign-ups, legacy shoppers — have NULL). Users
+ * without one are redirected to /setup/username before reaching any
+ * protected page; the target page is preserved in ?next=.
  */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -28,11 +33,17 @@ export function ProtectedRoute({
   /** Also require a Vendor account — shoppers get sent to /sell to onboard. */
   requireVendor?: boolean;
 }) {
-  const { status, sessionError, refreshSession } = useAuth();
+  const { status, user, sessionError, refreshSession } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [vendorGate, setVendorGate] = useState<VendorGate>("idle");
   const [vendorError, setVendorError] = useState<string | null>(null);
+
+  const needsUsername =
+    status === "authenticated" &&
+    !!user &&
+    !user.username &&
+    pathname !== "/setup/username";
 
   useEffect(() => {
     if (status !== "unauthenticated") return;
@@ -41,6 +52,13 @@ export function ProtectedRoute({
 
     router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [status, sessionError, pathname, router]);
+
+  // Existing accounts without a global username are completed first —
+  // every other protected destination waits behind /setup/username.
+  useEffect(() => {
+    if (!needsUsername) return;
+    router.replace(`/setup/username?next=${encodeURIComponent(pathname)}`);
+  }, [needsUsername, pathname, router]);
 
   /** Resolve the caller's Vendor record — 404 means "not a vendor yet". */
   const checkVendor = useCallback(async () => {
@@ -67,11 +85,11 @@ export function ProtectedRoute({
   }, []);
 
   useEffect(() => {
-    if (!requireVendor || status !== "authenticated") return;
+    if (!requireVendor || status !== "authenticated" || needsUsername) return;
     // Defer so the state updates don't run synchronously inside the effect.
     const timer = window.setTimeout(() => void checkVendor(), 0);
     return () => window.clearTimeout(timer);
-  }, [requireVendor, status, checkVendor]);
+  }, [requireVendor, status, needsUsername, checkVendor]);
 
   // Authenticated shopper without a Vendor record → onboarding entry point.
   useEffect(() => {
@@ -104,6 +122,11 @@ export function ProtectedRoute({
       );
     }
     // Redirect is in flight — render nothing to avoid flashing protected UI.
+    return null;
+  }
+
+  if (needsUsername) {
+    // Redirect to /setup/username is in flight — render nothing.
     return null;
   }
 

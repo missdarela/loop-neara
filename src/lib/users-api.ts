@@ -22,7 +22,8 @@ export interface UserProfile {
 export interface UpdateProfileInput {
   firstName?: string;
   lastName?: string;
-  username?: string | null;
+  /** Global username — changeable to a new valid value, never clearable. */
+  username?: string;
   bio?: string | null;
 }
 

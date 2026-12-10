@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
@@ -28,6 +29,16 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  /**
+   * Live availability check for the registration / username-setup forms.
+   * Public — always 200 with { username, valid, available } so clients can
+   * show invalid vs taken vs network-error states distinctly.
+   */
+  @Get('username-availability')
+  usernameAvailability(@Query('username') username: string) {
+    return this.authService.checkUsernameAvailability(username);
   }
 
   /**
