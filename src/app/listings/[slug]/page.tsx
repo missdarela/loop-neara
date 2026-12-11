@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getListingBySlug } from "@/lib/listings-api";
 import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
 import { ContactActions } from "@/components/contact/ContactActions";
+import { EngagementBar } from "@/components/engagement/EngagementBar";
 
 // Listing content changes constantly — never serve a build-time snapshot.
 export const dynamic = "force-dynamic";
@@ -107,6 +108,18 @@ export default async function ListingDetailPage({ params }: PageProps) {
               {listing.description}
             </p>
           )}
+
+          {/* Engagement — reactions, comments, save, share. */}
+          <div className="mt-6 border-t border-border pt-4">
+            <EngagementBar
+              targetType="listing"
+              targetId={listing.id}
+              shareUrl={`/listings/${listing.slug}`}
+              shareTitle={listing.title}
+              initialTotal={listing.reactionCount}
+              initialCommentCount={listing.commentCount}
+            />
+          </div>
 
           {/* Store — links through to the public store page; contact
               actions appear only for verified + vendor-enabled channels. */}

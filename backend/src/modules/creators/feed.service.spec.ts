@@ -30,6 +30,8 @@ function cardFixture(id: string, publishedAt: Date): FeedCard {
     location: null,
     video: { url: 'https://v/x.mp4', thumbnailUrl: null, durationSeconds: 60 },
     images: [],
+    reactionCount: 0,
+    commentCount: 0,
     publishedAt,
   };
 }
@@ -81,17 +83,16 @@ describe('FeedService', () => {
   const t0 = new Date('2026-01-03T10:00:00Z');
   const t1 = new Date('2026-01-02T10:00:00Z');
   const t2 = new Date('2026-01-01T10:00:00Z');
-  const t3 = new Date('2025-12-31T10:00:00Z');
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    const testModule: TestingModule = await Test.createTestingModule({
       providers: [
         FeedService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: ListingsService, useValue: mockListings },
       ],
     }).compile();
-    service = module.get<FeedService>(FeedService);
+    service = testModule.get<FeedService>(FeedService);
 
     jest.clearAllMocks();
   });
@@ -157,6 +158,22 @@ describe('FeedService', () => {
       // No vendor internals on the creator projection.
       expect(post.post).not.toHaveProperty('store');
       expect(post.post).not.toHaveProperty('price');
+    });
+
+    it('keeps legacy mixed-media posts renderable — media passes through in order', async () => {
+      // Posts created before the no-mixed-media rule still exist; the
+      // feed projection must not drop or reorder their items.
+      mockListings.feed.mockResolvedValue({ items: [], nextCursor: null });
+      mockPrisma.creatorPost.findMany.mockResolvedValue([
+        creatorRowFixture('legacy-mixed', t1),
+      ]);
+
+      const page = await service.unifiedFeed({});
+      const post = page.items[0];
+      expect(post.kind).toBe('creator');
+      if (post.kind !== 'creator') return;
+      expect(post.post.media.map((m) => m.type)).toEqual(['IMAGE', 'VIDEO']);
+      expect(post.post.media.map((m) => m.sortOrder)).toEqual([0, 1]);
     });
   });
 

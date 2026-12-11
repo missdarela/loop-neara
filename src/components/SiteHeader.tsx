@@ -12,6 +12,7 @@ import { FyndLogo } from "./brand/FyndLogo";
 import { useAuth } from "./auth/AuthContext";
 import { SiteMenu } from "./SiteMenu";
 import { ThemeToggle } from "./theme/ThemeToggle";
+import { NotificationBell } from "./notifications/NotificationBell";
 
 export function SiteHeader() {
   const { status } = useAuth();
@@ -35,6 +36,7 @@ export function SiteHeader() {
           <MagnifyingGlass size={18} weight="bold" aria-hidden="true" />
         </Link>
         <ThemeToggle />
+        <NotificationBell />
         <SiteMenu />
         {/* Login / Sign-up only shown to unauthenticated visitors. */}
         {status === "unauthenticated" && (

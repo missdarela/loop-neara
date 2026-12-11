@@ -136,6 +136,27 @@ enum ReportStatus {
   DISMISSED
 }
 
+// The five FYND reactions — one per user per content item. "Totally
+// buying this" (BUYING) expresses purchase intent only; it never
+// creates an order or cart state.
+enum ReactionType {
+  LOVE     // 💖
+  BUYING   // 🛒 Totally buying this
+  FIRE     // 🔥
+  SLAY     // 💅
+  PERFECT  // 💯
+}
+
+// In-app notification kinds. Click-through targets are resolved from
+// the related entity columns, not stored URLs.
+enum NotificationType {
+  REACTION        // someone reacted to your post or listing
+  COMMENT         // someone commented on your post or listing
+  COMMENT_REPLY   // someone replied to your comment
+  COMMENT_LIKE    // someone liked your comment
+  CREATOR_FOLLOW  // someone followed your creator profile
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -167,6 +188,14 @@ model User {
   blocksReceived  UserBlock[]               @relation("Blocked")
   reportsMade     MessageReport[]           @relation("Reporter")
   reportsReceived MessageReport[]           @relation("ReportedUser")
+  // Engagement
+  reactions              Reaction[]         @relation("ReactionAuthor")
+  comments               Comment[]          @relation("CommentAuthor")
+  commentLikes           CommentLike[]
+  commentReports         CommentReport[]    @relation("CommentReporter")
+  savedItems             SavedItem[]
+  notificationsReceived  Notification[]     @relation("NotificationRecipient")
+  notificationsMade      Notification[]     @relation("NotificationActor")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
@@ -291,6 +320,14 @@ model Listing {
   videoPosts  VideoPost[]
   conversations Conversation[]
   messages      Message[]
+  // Engagement counters — maintained transactionally with the
+  // reaction/comment writes; used for feed cards and detail pages.
+  reactionCount Int               @default(0)
+  commentCount  Int               @default(0)
+  reactions     Reaction[]
+  comments      Comment[]
+  savedBy       SavedItem[]
+  notifications Notification[]
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
@@ -670,6 +707,14 @@ model CreatorPost {
   topics      Json?              // string[] — per-post content topics
   status      CreatorPostStatus  @default(DRAFT)
   media       CreatorPostMedia[]
+  // Engagement counters — maintained transactionally with the
+  // reaction/comment writes.
+  reactionCount Int              @default(0)
+  commentCount  Int              @default(0)
+  reactions     Reaction[]
+  comments      Comment[]
+  savedBy       SavedItem[]
+  notifications Notification[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -714,4 +759,150 @@ model CreatorFollow {
 
   @@unique([followerId, creatorId])
   @@index([creatorId])
+}
+
+// ─── Engagement (reactions, comments, saves, notifications) ──────────────────
+
+/**
+ * One reaction per user per content item. The target is exactly one of
+ * creatorPostId / listingId — paired nullable FKs keep full referential
+ * integrity (no unsafe polymorphic id) while the service enforces the
+ * XOR. MySQL treats NULLs as distinct in composite uniques, so each
+ * @@unique only constrains its own content type.
+ */
+model Reaction {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation("ReactionAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  type          ReactionType
+  creatorPostId String?
+  creatorPost   CreatorPost? @relation(fields: [creatorPostId], references: [id], onDelete: Cascade)
+  listingId     String?
+  listing       Listing?     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([userId, creatorPostId])
+  @@unique([userId, listingId])
+  @@index([creatorPostId])
+  @@index([listingId])
+}
+
+/**
+ * A text comment on a CreatorPost or Listing (same XOR target pattern
+ * as Reaction). One reply level only — a reply's parent is always a
+ * top-level comment (enforced in service), matching Instagram.
+ *
+ * pinnedSlot: 1..3 when pinned by the content owner, null otherwise.
+ * The composite uniques make "max three pinned" race-safe — a fourth
+ * concurrent pin exhausts the slot set and 409s.
+ *
+ * deletedAt: soft delete. A deleted comment with replies keeps a
+ * placeholder so the thread never breaks.
+ */
+model Comment {
+  id            String       @id @default(cuid())
+  authorId      String
+  author        User         @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  creatorPostId String?
+  creatorPost   CreatorPost? @relation(fields: [creatorPostId], references: [id], onDelete: Cascade)
+  listingId     String?
+  listing       Listing?     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  parentId      String?
+  parent        Comment?     @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]    @relation("CommentReplies")
+  body          String       @db.VarChar(2000)
+  likeCount     Int          @default(0)
+  replyCount    Int          @default(0)
+  pinnedSlot    Int?
+  editedAt      DateTime?
+  deletedAt     DateTime?
+  createdAt     DateTime     @default(now())
+  likes         CommentLike[]
+  reports       CommentReport[]
+  notifications Notification[]
+
+  @@unique([creatorPostId, pinnedSlot])
+  @@unique([listingId, pinnedSlot])
+  @@index([creatorPostId, deletedAt, createdAt])
+  @@index([listingId, deletedAt, createdAt])
+  @@index([parentId])
+  @@index([authorId])
+}
+
+/** One like per user per comment — separate from content reactions. */
+model CommentLike {
+  id        String   @id @default(cuid())
+  commentId String
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([commentId, userId])
+  @@index([userId])
+}
+
+/** A user report against a comment — one open report per reporter. */
+model CommentReport {
+  id          String       @id @default(cuid())
+  commentId   String
+  comment     Comment      @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporterId  String
+  reporter    User         @relation("CommentReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason      ReportReason
+  description String?      @db.VarChar(1000)
+  status      ReportStatus @default(OPEN)
+  createdAt   DateTime     @default(now())
+
+  @@unique([commentId, reporterId])
+  @@index([status])
+}
+
+/**
+ * A shopper's private save/bookmark — one per user per content item.
+ * XOR target identical to Reaction. Never exposed publicly.
+ */
+model SavedItem {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creatorPostId String?
+  creatorPost   CreatorPost? @relation(fields: [creatorPostId], references: [id], onDelete: Cascade)
+  listingId     String?
+  listing       Listing?     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now())
+
+  @@unique([userId, creatorPostId])
+  @@unique([userId, listingId])
+  @@index([userId, createdAt])
+}
+
+/**
+ * Persisted in-app notification. `dedupeKey` is a deterministic string
+ * (e.g. "reaction:{actor}:{post}", "comment_like:{actor}:{comment}")
+ * with a global unique — repeated requests can never double-notify.
+ * Target columns are SetNull so deleting content keeps the row and the
+ * client renders an "unavailable" state instead of a broken link.
+ */
+model Notification {
+  id            String           @id @default(cuid())
+  recipientId   String
+  recipient     User             @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actorId       String
+  actor         User             @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  type          NotificationType
+  reactionType  ReactionType?
+  creatorPostId String?
+  creatorPost   CreatorPost?     @relation(fields: [creatorPostId], references: [id], onDelete: SetNull)
+  listingId     String?
+  listing       Listing?         @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  commentId     String?
+  comment       Comment?         @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  dedupeKey     String           @unique
+  readAt        DateTime?
+  createdAt     DateTime         @default(now())
+
+  @@index([recipientId, readAt])
+  @@index([recipientId, createdAt])
 }

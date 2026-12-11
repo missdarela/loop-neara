@@ -12,6 +12,7 @@
 
 import {
   ArrowRight,
+  BookmarkSimple,
   ChatCircle,
   FilmSlate,
   PencilSimple,
@@ -169,6 +170,10 @@ export function AccountPanel() {
         <Link href="/messages" className={linkClass}>
           <ChatCircle size={18} aria-hidden="true" />
           Messages
+        </Link>
+        <Link href="/account/saved" className={linkClass}>
+          <BookmarkSimple size={18} aria-hidden="true" />
+          Saved
         </Link>
         {isCreator ? (
           <Link href="/creator" className={linkClass}>

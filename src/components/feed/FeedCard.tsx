@@ -21,15 +21,11 @@ import {
   CaretLeft,
   CaretRight,
   Tag,
-  Heart,
-  ChatCircle,
-  ShareFat,
   Play,
-  Check,
 } from "@phosphor-icons/react";
 import type { FeedCard as FeedCardData } from "@/lib/discovery-api";
-import { useAuth } from "@/components/auth/AuthContext";
-import { AuthPromptSheet } from "@/components/auth/AuthPromptSheet";
+import type { ReactionType } from "@/lib/engagement-api";
+import { EngagementBar } from "@/components/engagement/EngagementBar";
 
 function priceLabel(card: FeedCardData): string {
   if (card.type === "SERVICE" && card.servicePricingType === "STARTING_FROM") {
@@ -40,14 +36,18 @@ function priceLabel(card: FeedCardData): string {
   return card.negotiable ? `${base} · negotiable` : base;
 }
 
-export function FeedCard({ card }: { card: FeedCardData }) {
-  const { status } = useAuth();
-  const [authPrompt, setAuthPrompt] = useState<string | null>(null);
+export function FeedCard({
+  card,
+  viewer,
+}: {
+  card: FeedCardData;
+  /** Batched viewer engagement state from /engagement/state. */
+  viewer?: { reaction: ReactionType | null; saved: boolean } | null;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [shared, setShared] = useState(false);
   const isImageCard = card.mediaMode === "IMAGE";
   const [imageIndex, setImageIndex] = useState(0);
   const [cardVisible, setCardVisible] = useState(false);
@@ -103,21 +103,6 @@ export function FeedCard({ card }: { card: FeedCardData }) {
     } else {
       video.pause();
       setPaused(true);
-    }
-  };
-
-  const share = async () => {
-    const url = `${window.location.origin}/listings/${card.slug}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: card.title, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setShared(true);
-      setTimeout(() => setShared(false), 1600);
-    } catch {
-      /* user dismissed the share sheet */
     }
   };
 
@@ -232,44 +217,18 @@ export function FeedCard({ card }: { card: FeedCardData }) {
         </span>
       )}
 
-      {/* Right action rail — like/comment/more are Phase 3 placeholders;
-          share is functional today. */}
-      <div className="absolute bottom-28 right-3 z-10 flex flex-col items-center gap-5">
-        <button
-          type="button"
-          aria-label="Like listing"
-          onClick={() => {
-            if (status !== "authenticated") setAuthPrompt("like listings");
-          }}
-          className="flex flex-col items-center gap-1 text-white transition-opacity hover:opacity-80"
-        >
-          <Heart size={26} />
-        </button>
-        <button
-          type="button"
-          aria-label="Comment on listing"
-          onClick={() => {
-            if (status !== "authenticated") setAuthPrompt("comment on listings");
-          }}
-          className="flex flex-col items-center gap-1 text-white transition-opacity hover:opacity-80"
-        >
-          <ChatCircle size={26} />
-        </button>
-        <button
-          type="button"
-          aria-label="Share listing"
-          onClick={share}
-          className="flex flex-col items-center gap-1 text-white transition-opacity hover:opacity-80"
-        >
-          {shared ? (
-            <Check size={26} weight="bold" />
-          ) : (
-            <ShareFat size={26} />
-          )}
-          <span className="text-[11px] font-medium">
-            {shared ? "Copied" : "Share"}
-          </span>
-        </button>
+      {/* Right action rail — reaction / comments / save / share. */}
+      <div className="absolute bottom-28 right-3 z-10">
+        <EngagementBar
+          targetType="listing"
+          targetId={card.id}
+          shareUrl={`/listings/${card.slug}`}
+          shareTitle={card.title}
+          initialTotal={card.reactionCount}
+          initialCommentCount={card.commentCount}
+          viewer={viewer}
+          variant="rail"
+        />
       </div>
 
       {/* Mute toggle — video cards only */}
@@ -334,11 +293,6 @@ export function FeedCard({ card }: { card: FeedCardData }) {
         </div>
       )}
 
-      <AuthPromptSheet
-        open={authPrompt !== null}
-        onClose={() => setAuthPrompt(null)}
-        action={authPrompt ?? undefined}
-      />
     </article>
   );
 }

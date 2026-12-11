@@ -2,13 +2,17 @@
 
 /**
  * Desktop/tablet grid card (screen 11) — poster-style tile. The video
- * plays muted on hover; the whole card links to the listing detail.
+ * plays muted on hover; the media + text link to the listing detail.
+ * A compact engagement row (reaction / comments / save / share) sits
+ * below the link so interactions never hijack navigation.
  */
 
 import { useRef } from "react";
 import Link from "next/link";
 import { Images, MapPin, Play } from "@phosphor-icons/react";
 import type { FeedCard as FeedCardData } from "@/lib/discovery-api";
+import type { ReactionType } from "@/lib/engagement-api";
+import { EngagementBar } from "@/components/engagement/EngagementBar";
 
 function priceLabel(card: FeedCardData): string {
   if (card.type === "SERVICE" && card.servicePricingType === "STARTING_FROM") {
@@ -21,17 +25,26 @@ function priceLabel(card: FeedCardData): string {
   return card.negotiable ? `${base} · negotiable` : base;
 }
 
-export function FeedGridCard({ card }: { card: FeedCardData }) {
+export function FeedGridCard({
+  card,
+  viewer,
+}: {
+  card: FeedCardData;
+  /** Batched viewer engagement state from /engagement/state. */
+  viewer?: { reaction: ReactionType | null; saved: boolean } | null;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   return (
-    <Link
-      href={`/listings/${card.slug}`}
+    <div
       className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong"
       onMouseEnter={() => videoRef.current?.play().catch(() => {})}
       onMouseLeave={() => videoRef.current?.pause()}
     >
-      <div className="relative aspect-[3/4] bg-black">
+      <Link
+        href={`/listings/${card.slug}`}
+        className="relative block aspect-[3/4] bg-black"
+      >
         {card.mediaMode === "IMAGE" && card.images.length > 0 ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- hosted cover image */}
@@ -70,17 +83,32 @@ export function FeedGridCard({ card }: { card: FeedCardData }) {
             {card.distanceKm} km
           </span>
         )}
-      </div>
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <h3 className="line-clamp-2 text-sm font-semibold text-foreground">
-          {card.title}
-        </h3>
-        <p className="text-sm font-semibold text-accent">{priceLabel(card)}</p>
-        <p className="mt-auto pt-1 text-xs text-muted">
+      </Link>
+      <div className="flex flex-1 flex-col gap-1 p-3 pb-2">
+        <Link href={`/listings/${card.slug}`} className="group/title">
+          <h3 className="line-clamp-2 text-sm font-semibold text-foreground group-hover/title:text-accent">
+            {card.title}
+          </h3>
+          <p className="text-sm font-semibold text-accent">
+            {priceLabel(card)}
+          </p>
+        </Link>
+        <p className="text-xs text-muted">
           {card.store.name}
           {card.location?.city && ` · ${card.location.city}`}
         </p>
+        <div className="mt-auto border-t border-border pt-2">
+          <EngagementBar
+            targetType="listing"
+            targetId={card.id}
+            shareUrl={`/listings/${card.slug}`}
+            shareTitle={card.title}
+            initialTotal={card.reactionCount}
+            initialCommentCount={card.commentCount}
+            viewer={viewer}
+          />
+        </div>
       </div>
-    </Link>
+    </div>
   );
 }

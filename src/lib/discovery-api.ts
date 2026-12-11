@@ -29,6 +29,9 @@ export interface FeedCard {
   /** IMAGE listings only — display order. Empty on VIDEO listings. */
   images: { url: string; altText: string | null }[];
   publishedAt: string;
+  /** Engagement counters — denormalised on the listing row. */
+  reactionCount: number;
+  commentCount: number;
   /** Present only when the request supplied geo params. */
   distanceKm?: number;
 }

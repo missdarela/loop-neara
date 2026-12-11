@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAddMediaToPost,
   CREATOR_IMAGE_MIMES,
   CREATOR_MEDIA_ACCEPT,
   CREATOR_VIDEO_MIMES,
@@ -89,5 +90,25 @@ describe("accept attribute + MIME sets", () => {
 describe("carousel limit", () => {
   it("remains 10 media items", () => {
     expect(CREATOR_MAX_MEDIA).toBe(10);
+  });
+});
+
+describe("canAddMediaToPost — composition rules", () => {
+  it("allows a video only on an empty post", () => {
+    expect(canAddMediaToPost([], "VIDEO")).toEqual({ ok: true });
+    expect(canAddMediaToPost(["IMAGE"], "VIDEO").ok).toBe(false);
+    expect(canAddMediaToPost(["VIDEO"], "VIDEO").ok).toBe(false);
+  });
+
+  it("allows images unless a video is present", () => {
+    expect(canAddMediaToPost([], "IMAGE")).toEqual({ ok: true });
+    expect(canAddMediaToPost(["IMAGE", "IMAGE"], "IMAGE")).toEqual({ ok: true });
+    expect(canAddMediaToPost(["VIDEO"], "IMAGE").ok).toBe(false);
+  });
+
+  it("explains the mix rejection", () => {
+    const r = canAddMediaToPost(["VIDEO"], "IMAGE");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/can't contain photos/);
   });
 });

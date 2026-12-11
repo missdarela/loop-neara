@@ -10,10 +10,19 @@
 import Link from "next/link";
 import { MapPin } from "@phosphor-icons/react";
 import type { CreatorFeedPost } from "@/lib/creators-api";
+import type { ReactionType } from "@/lib/engagement-api";
+import { EngagementBar } from "@/components/engagement/EngagementBar";
 import { MediaCarousel } from "./MediaCarousel";
 import { FollowButton } from "./FollowButton";
 
-export function CreatorFeedCard({ post }: { post: CreatorFeedPost }) {
+export function CreatorFeedCard({
+  post,
+  viewer,
+}: {
+  post: CreatorFeedPost;
+  /** Batched viewer engagement state from /engagement/state. */
+  viewer?: { reaction: ReactionType | null; saved: boolean } | null;
+}) {
   const creatorName = post.creator.displayName || `@${post.creator.username}`;
   const singleVideo =
     post.media.length === 1 && post.media[0].type === "VIDEO"
@@ -41,6 +50,22 @@ export function CreatorFeedCard({ post }: { post: CreatorFeedPost }) {
         ) : (
           <MediaCarousel media={post.media} className="h-full" />
         )}
+      </div>
+
+      {/* Right action rail — reaction / comments / save / share. */}
+      <div className="absolute bottom-32 right-3 z-10">
+        <EngagementBar
+          targetType="creator_post"
+          targetId={post.id}
+          shareUrl={`/creators/${post.creator.username}/posts/${post.id}`}
+          shareTitle={
+            post.caption?.slice(0, 80) || `Post by ${creatorName}`
+          }
+          initialTotal={post.reactionCount}
+          initialCommentCount={post.commentCount}
+          viewer={viewer}
+          variant="rail"
+        />
       </div>
 
       {/* Bottom overlay — creator identity + caption + actions */}

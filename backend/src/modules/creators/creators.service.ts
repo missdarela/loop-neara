@@ -7,9 +7,11 @@ import {
 import { Prisma } from '@prisma/client';
 import { normalizeUsername } from '../../common/username';
 import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationsService } from '../engagement/notifications.service';
 import { decodeCursor, encodeCursor } from '../listings/discovery/cursor';
 import {
   ActivateCreatorDto,
+  CreatorSearchDto,
   UpdateCreatorProfileDto,
 } from './dto/creator.dto';
 
@@ -66,7 +68,10 @@ function toPublicProfile(row: PublicProfileRow | OwnerProfileRow) {
 
 @Injectable()
 export class CreatorsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   // ─── activation & profile ────────────────────────────────────────────
 
@@ -218,6 +223,77 @@ export class CreatorsService {
   }
 
   /**
+   * GET /creators/search — public creator discovery. `q` matches the
+   * creator display name, the account display name fallback and the
+   * global username; results are the same public-safe profile shape as
+   * GET /creators/:username (no userId, email or account internals),
+   * cursor-paginated on (createdAt, id).
+   */
+  async searchCreators(dto: CreatorSearchDto) {
+    const q = dto.q.trim();
+    // A blank term would match every profile — that is a browse-all,
+    // not a search. Return an empty page instead.
+    if (!q) return { creators: [], nextCursor: null };
+    const limit = dto.limit ?? 20;
+    const decoded = dto.cursor ? decodeCursor(dto.cursor) : null;
+    if (dto.cursor && !decoded) {
+      throw new BadRequestException('Invalid cursor');
+    }
+
+    const rows = await this.prisma.creatorProfile.findMany({
+      where: {
+        // A creator profile always has a global username (activation
+        // requires one) — the guard just keeps the profile link valid.
+        user: {
+          username: { not: null },
+        },
+        OR: [
+          { displayName: { contains: q } },
+          { user: { username: { contains: q } } },
+          { user: { displayName: { contains: q } } },
+        ],
+        ...(decoded
+          ? {
+              AND: {
+                OR: [
+                  { createdAt: { lt: decoded.createdAt } },
+                  { createdAt: decoded.createdAt, id: { lt: decoded.id } },
+                ],
+              },
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: {
+        ...PUBLIC_PROFILE_SELECT,
+        _count: {
+          select: {
+            followers: true,
+            posts: { where: { status: 'PUBLISHED' } },
+          },
+        },
+      },
+    });
+
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    const last = page[page.length - 1];
+
+    return {
+      creators: page.map(({ _count, ...row }) => ({
+        ...toPublicProfile(row),
+        followersCount: _count.followers,
+        postsCount: _count.posts,
+      })),
+      nextCursor:
+        hasMore && last
+          ? encodeCursor({ createdAt: last.createdAt, id: last.id })
+          : null,
+    };
+  }
+
+  /**
    * GET /creators/:username/posts — public, published posts only,
    * newest first, cursor-paginated on (createdAt, id).
    */
@@ -255,6 +331,8 @@ export class CreatorsService {
         caption: true,
         locationLabel: true,
         topics: true,
+        reactionCount: true,
+        commentCount: true,
         createdAt: true,
         media: {
           select: {
@@ -280,6 +358,8 @@ export class CreatorsService {
         caption: row.caption,
         locationLabel: row.locationLabel,
         topics: Array.isArray(row.topics) ? (row.topics as string[]) : [],
+        reactionCount: row.reactionCount,
+        commentCount: row.commentCount,
         publishedAt: row.createdAt,
         media: row.media.map((m) => ({
           type: m.type,
@@ -294,6 +374,78 @@ export class CreatorsService {
         hasMore && last
           ? encodeCursor({ createdAt: last.createdAt, id: last.id })
           : null,
+    };
+  }
+
+  /**
+   * GET /creators/:username/posts/:postId — public single-post view for
+   * shared links and notification click-throughs. Returns the feed-card
+   * projection plus the creator identity; PUBLISHED only — drafts and
+   * archives answer 404 as if they never existed.
+   */
+  async getPublicPost(username: string, postId: string) {
+    const row = await this.prisma.creatorPost.findFirst({
+      where: {
+        id: postId,
+        status: 'PUBLISHED',
+        creator: { user: { username: normalizeUsername(username) } },
+      },
+      select: {
+        id: true,
+        caption: true,
+        locationLabel: true,
+        topics: true,
+        reactionCount: true,
+        commentCount: true,
+        createdAt: true,
+        location: { select: { city: true, state: true } },
+        media: {
+          select: {
+            type: true,
+            url: true,
+            thumbnailUrl: true,
+            durationSeconds: true,
+            altText: true,
+            sortOrder: true,
+          },
+          orderBy: { sortOrder: 'asc' as const },
+        },
+        creator: {
+          select: {
+            displayName: true,
+            user: { select: { username: true, avatarUrl: true } },
+          },
+        },
+      },
+    });
+    if (!row) throw new NotFoundException('Post not found');
+
+    return {
+      post: {
+        id: row.id,
+        caption: row.caption,
+        locationLabel: row.locationLabel,
+        topics: Array.isArray(row.topics) ? (row.topics as string[]) : [],
+        reactionCount: row.reactionCount,
+        commentCount: row.commentCount,
+        publishedAt: row.createdAt,
+        location: row.location
+          ? { city: row.location.city, state: row.location.state }
+          : null,
+        media: row.media.map((m) => ({
+          type: m.type,
+          url: m.url,
+          thumbnailUrl: m.thumbnailUrl,
+          durationSeconds: m.durationSeconds,
+          altText: m.altText,
+          sortOrder: m.sortOrder,
+        })),
+        creator: {
+          username: row.creator.user.username ?? '',
+          displayName: row.creator.displayName,
+          avatarUrl: row.creator.user.avatarUrl,
+        },
+      },
     };
   }
 
@@ -342,6 +494,15 @@ export class CreatorsService {
       },
       create: { followerId: userId, creatorId: profile.id },
       update: {},
+    });
+
+    // The dedupe key guarantees at most one follow notification per
+    // (follower, creator) pair — re-follows and retries never re-notify.
+    await this.notifications.notify({
+      recipientId: profile.userId,
+      actorId: userId,
+      type: 'CREATOR_FOLLOW',
+      dedupeKey: NotificationsService.keys.creatorFollow(userId, profile.id),
     });
 
     const followersCount = await this.prisma.creatorFollow.count({

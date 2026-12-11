@@ -15,6 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
@@ -24,6 +25,7 @@ import { FeedService } from './feed.service';
 import {
   ActivateCreatorDto,
   CreateCreatorPostDto,
+  CreatorSearchDto,
   ReorderCreatorMediaDto,
   UpdateCreatorPostDto,
   UpdateCreatorProfileDto,
@@ -112,6 +114,16 @@ export class CreatorsController {
   }
 
   // ─── public profile & follows ────────────────────────────────────────
+
+  /**
+   * GET /creators/search — public creator discovery by display name or
+   * username. Declared before :username so "search" isn't read as one.
+   */
+  @Get('creators/search')
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  async searchCreators(@Query() query: CreatorSearchDto) {
+    return this.creators.searchCreators(query);
+  }
 
   @Get('creators/:username')
   async publicProfile(@Param('username') username: string) {
@@ -260,6 +272,19 @@ export class CreatorsController {
     @Param('id') id: string,
   ) {
     return this.posts.remove(user.id, id);
+  }
+
+  /**
+   * Public single post — canonical share/notification target:
+   * /creators/:username/posts/:postId. Declared before the gallery
+   * route is safe either way (distinct path depth).
+   */
+  @Get('creators/:username/posts/:postId')
+  async publicPost(
+    @Param('username') username: string,
+    @Param('postId') postId: string,
+  ) {
+    return this.creators.getPublicPost(username, postId);
   }
 
   /**

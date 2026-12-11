@@ -47,6 +47,7 @@ import {
 } from "@/lib/creator-constants";
 import {
   CREATOR_MEDIA_ACCEPT,
+  canAddMediaToPost,
   validateCreatorMedia,
 } from "@/lib/creator-media";
 
@@ -151,6 +152,20 @@ export function PostComposer({ postId }: { postId?: string }) {
           setError(result.error);
           continue;
         }
+        // Composition rules match the backend publish gate — a video
+        // post is standalone; image posts hold 1-10 images.
+        const mix = canAddMediaToPost(
+          [
+            ...existingMedia.map((m) => m.type),
+            ...pending.map((p) => p.kind),
+            ...next.map((p) => p.kind),
+          ],
+          result.kind,
+        );
+        if (!mix.ok) {
+          setError(mix.error);
+          continue;
+        }
         next.push({
           file,
           kind: result.kind,
@@ -159,7 +174,7 @@ export function PostComposer({ postId }: { postId?: string }) {
       }
       if (next.length) setPending((prev) => [...prev, ...next]);
     },
-    [existingMedia.length, pending.length],
+    [existingMedia, pending],
   );
 
   const removePending = (index: number) => {
@@ -286,6 +301,19 @@ export function PostComposer({ postId }: { postId?: string }) {
   async function handlePublish() {
     setPublishing(true);
     setError(null);
+    // Composition gate — mirrors the backend publish rule. A legacy
+    // draft could still hold video+images; catch it locally first.
+    const kinds = [
+      ...existingMedia.map((m) => m.type),
+      ...pending.map((p) => p.kind),
+    ];
+    if (kinds.includes("VIDEO") && kinds.includes("IMAGE")) {
+      setError(
+        "A video post can't contain photos — remove the video or the photos to publish.",
+      );
+      setPublishing(false);
+      return;
+    }
     try {
       const saved = await saveDraft();
       if (!saved) return;
@@ -385,9 +413,10 @@ export function PostComposer({ postId }: { postId?: string }) {
           className="mt-3 flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border py-8 text-sm text-muted transition-colors hover:border-accent hover:text-foreground"
         >
           <UploadSimple size={24} aria-hidden="true" />
-          Add photos or videos
+          Add photos or a video
           <span className="text-xs">
-            Up to {CREATOR_MAX_MEDIA} items · video 100 MB · image 10 MB
+            1 video alone or up to {CREATOR_MAX_MEDIA} photos · video 100 MB ·
+            image 10 MB
           </span>
         </button>
         <input

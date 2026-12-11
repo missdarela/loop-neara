@@ -90,6 +90,9 @@ export interface PublicListing {
   discoveryRadiusKm: number | null;
   /** VIDEO (or legacy null) or IMAGE. */
   mediaMode: "VIDEO" | "IMAGE" | null;
+  /** Engagement counters — denormalised on the listing row. */
+  reactionCount: number;
+  commentCount: number;
   createdAt: string;
   updatedAt: string;
   store: {

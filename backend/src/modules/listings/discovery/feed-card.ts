@@ -21,6 +21,8 @@ export const FEED_CARD_SELECT = {
   condition: true,
   servicePricingType: true,
   discoveryRadiusKm: true, // eligibility only — never emitted on the card
+  reactionCount: true,
+  commentCount: true,
   createdAt: true,
   store: {
     select: { name: true, slug: true, logoUrl: true, locationVisibility: true },
@@ -106,6 +108,8 @@ export function toFeedCard(row: FeedCardRow, geo?: GeoFilter): FeedCard | null {
       mediaMode === 'IMAGE'
         ? row.images.map((img) => ({ url: img.url, altText: img.altText }))
         : [],
+    reactionCount: row.reactionCount,
+    commentCount: row.commentCount,
     publishedAt: row.createdAt,
   };
 

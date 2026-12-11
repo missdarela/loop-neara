@@ -36,16 +36,27 @@ import {
   type StoreCard,
   type StoreListPage,
 } from "@/lib/stores-api";
+import {
+  searchCreators,
+  type CreatorSearchResult,
+} from "@/lib/creators-api";
+import Link from "next/link";
 import { FeedGridCard } from "@/components/feed/FeedGridCard";
 import { StoreGridCard } from "@/components/stores/StoreGridCard";
+import { useAuth } from "@/components/auth/AuthContext";
+import {
+  getEngagementState,
+  type ReactionType,
+} from "@/lib/engagement-api";
 
-type TypeFilter = "all" | "PRODUCT" | "SERVICE" | "stores";
+type TypeFilter = "all" | "PRODUCT" | "SERVICE" | "stores" | "creators";
 
 const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "PRODUCT", label: "Products" },
   { value: "SERVICE", label: "Services" },
   { value: "stores", label: "Stores" },
+  { value: "creators", label: "Creators" },
 ];
 
 const RADIUS_OPTIONS = [5, 10, 25, 50] as const;
@@ -56,11 +67,17 @@ interface Geo {
   radiusKm: number;
 }
 
+type CreatorListPage = {
+  items: CreatorSearchResult[];
+  nextCursor: string | null;
+};
+
 type SearchState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "ok"; page: FeedPage }
   | { status: "stores"; page: StoreListPage }
+  | { status: "creators"; page: CreatorListPage }
   | { status: "empty" }
   | { status: "error"; message: string };
 
@@ -81,6 +98,39 @@ export function SearchPage() {
   const [locating, setLocating] = useState(false);
   const [state, setState] = useState<SearchState>({ status: "idle" });
   const [loadingMore, setLoadingMore] = useState(false);
+  const { status } = useAuth();
+  const [viewerState, setViewerState] = useState<
+    Record<string, { reaction: ReactionType | null; saved: boolean }>
+  >({});
+
+  // Batch the viewer's reaction/save state for listing results.
+  useEffect(() => {
+    if (status !== "authenticated" || state.status !== "ok") return;
+    const listingIds = state.page.items.map((i) => i.id);
+    if (listingIds.length === 0) return;
+    let cancelled = false;
+    getEngagementState({ listingIds })
+      .then((s) => {
+        if (cancelled) return;
+        setViewerState(() => {
+          const next: Record<
+            string,
+            { reaction: ReactionType | null; saved: boolean }
+          > = {};
+          for (const id of listingIds) {
+            next[id] = {
+              reaction: s.reactions[id] ?? null,
+              saved: s.saved[id] === true,
+            };
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [status, state]);
 
   // Guards against stale responses and duplicate in-flight requests.
   const requestId = useRef(0);
@@ -142,6 +192,34 @@ export function SearchPage() {
           return;
         }
 
+        if (typeFilter === "creators") {
+          // Creator discovery — GET /api/creators/search (username +
+          // display name). Needs a term; the idle guard below keeps
+          // this branch from firing on an empty query anyway.
+          const page = await searchCreators(q, cursor);
+          if (id !== requestId.current) return;
+          setState((prev) =>
+            cursor && prev.status === "creators"
+              ? {
+                  status: "creators",
+                  page: {
+                    items: [...prev.page.items, ...page.creators],
+                    nextCursor: page.nextCursor,
+                  },
+                }
+              : page.creators.length > 0
+                ? {
+                    status: "creators",
+                    page: {
+                      items: page.creators,
+                      nextCursor: page.nextCursor,
+                    },
+                  }
+                : { status: "empty" },
+          );
+          return;
+        }
+
         const query: SearchQuery = {
           q: q || undefined,
           type: typeFilter === "all" ? undefined : typeFilter,
@@ -180,8 +258,14 @@ export function SearchPage() {
   // state updates don't run synchronously inside the effect body.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      if (!q && !categoryId && typeFilter === "all" && !geo) {
-        // Nothing to search yet — show the prompt state, not an empty list.
+      if (
+        !q &&
+        !categoryId &&
+        !geo &&
+        (typeFilter === "all" || typeFilter === "creators")
+      ) {
+        // Nothing to search yet — show the prompt state, not an empty
+        // list. Creator search requires a term (name or username).
         setState({ status: "idle" });
         return;
       }
@@ -246,10 +330,13 @@ export function SearchPage() {
   }, [typeFilter, productCategories, serviceCategories]);
 
   const results =
-    state.status === "ok" || state.status === "stores"
+    state.status === "ok" ||
+    state.status === "stores" ||
+    state.status === "creators"
       ? state.page.items
       : [];
   const isStoreResults = state.status === "stores";
+  const isCreatorResults = state.status === "creators";
   const searching = state.status === "loading";
 
   return (
@@ -269,7 +356,7 @@ export function SearchPage() {
             type="search"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Search products, services or stores…"
+            placeholder="Search products, services, stores or creators…"
             aria-label="Search listings"
             className="h-12 w-full rounded-full border border-border bg-surface-muted pl-11 pr-11 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
           />
@@ -314,8 +401,8 @@ export function SearchPage() {
           </button>
         ))}
 
-        {/* Category filter applies to listings — hidden in stores mode. */}
-        {typeFilter !== "stores" && visibleCategories.length > 0 && (
+        {/* Category filter applies to listings — hidden for stores and creators. */}
+        {typeFilter !== "stores" && typeFilter !== "creators" && visibleCategories.length > 0 && (
           <select
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
@@ -440,13 +527,51 @@ export function SearchPage() {
         </div>
       )}
 
-      {(state.status === "ok" || state.status === "stores") && (
+      {(state.status === "ok" || state.status === "stores" || state.status === "creators") && (
         <>
           <p className="text-xs text-muted">
             {results.length} result{results.length === 1 ? "" : "s"}
             {q ? ` for “${q}”` : ""}
           </p>
-          {isStoreResults ? (
+          {isCreatorResults ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {(results as CreatorSearchResult[]).map((creator) => (
+                <Link
+                  key={creator.id}
+                  href={`/creators/${creator.username}`}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-border-strong"
+                >
+                  {creator.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL
+                    <img
+                      src={creator.avatarUrl}
+                      alt=""
+                      className="h-12 w-12 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-muted text-sm font-semibold text-muted">
+                      {(creator.displayName || creator.fallbackName || creator.username || "?")
+                        .slice(0, 1)
+                        .toUpperCase()}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {creator.displayName || creator.fallbackName || creator.username}
+                    </p>
+                    <p className="truncate text-xs text-muted">
+                      @{creator.username}
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      {creator.followersCount} follower{creator.followersCount === 1 ? "" : "s"}
+                      {" · "}
+                      {creator.postsCount} post{creator.postsCount === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : isStoreResults ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {(results as StoreCard[]).map((store) => (
                 <StoreGridCard key={store.id} store={store} />
@@ -455,7 +580,11 @@ export function SearchPage() {
           ) : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {(results as FeedCard[]).map((card) => (
-                <FeedGridCard key={card.id} card={card} />
+                <FeedGridCard
+                  key={card.id}
+                  card={card}
+                  viewer={viewerState[card.id] ?? null}
+                />
               ))}
             </div>
           )}

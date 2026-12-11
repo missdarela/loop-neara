@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BookmarkSimple,
   ChatCircle,
   Compass,
   DotsThreeVertical,
@@ -161,6 +162,16 @@ export function SiteMenu() {
               >
                 <ChatCircle size={18} className="shrink-0 text-muted" aria-hidden="true" />
                 Messages
+              </Link>
+
+              <Link
+                href="/account/saved"
+                role="menuitem"
+                className={ITEM_CLASS}
+                onClick={() => setOpen(false)}
+              >
+                <BookmarkSimple size={18} className="shrink-0 text-muted" aria-hidden="true" />
+                Saved
               </Link>
 
               {isVendor === true && (

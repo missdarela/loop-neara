@@ -33,6 +33,31 @@ export const CREATOR_MEDIA_ACCEPT = [
   ...CREATOR_VIDEO_MIMES,
 ].join(",");
 
+/**
+ * Post-level composition rule — mirrors the backend publish gate:
+ * a video post is standalone (no video+image mixing, no multi-video
+ * carousels); image posts may hold 1–10 images. `existing` is the kind
+ * list already attached (uploaded + pending).
+ */
+export function canAddMediaToPost(
+  existing: CreatorMediaKind[],
+  next: CreatorMediaKind,
+): { ok: true } | { ok: false; error: string } {
+  if (next === "VIDEO" && existing.length > 0) {
+    return {
+      ok: false,
+      error: "A video post can't contain photos — remove them first, or post photos only.",
+    };
+  }
+  if (next === "IMAGE" && existing.includes("VIDEO")) {
+    return {
+      ok: false,
+      error: "A video post can't contain photos — remove the video first, or post photos only.",
+    };
+  }
+  return { ok: true };
+}
+
 export type CreatorMediaKind = "VIDEO" | "IMAGE";
 
 export type CreatorMediaValidation =

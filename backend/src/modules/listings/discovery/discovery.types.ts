@@ -74,6 +74,9 @@ export interface FeedCard {
   video: FeedCardVideo | null;
   /** IMAGE listings only — all images in display order. Empty on VIDEO listings. */
   images: FeedCardImage[];
+  /** Engagement counters — denormalised on the listing row. */
+  reactionCount: number;
+  commentCount: number;
   publishedAt: Date;
   /**
    * Shopper→listing distance in km. Only populated when the request

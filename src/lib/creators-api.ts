@@ -73,6 +73,9 @@ export interface CreatorFeedPost {
   /** General area only - city/state; coordinates never emitted. */
   location: { city: string | null; state: string | null } | null;
   topics: string[];
+  /** Engagement counters — denormalised on the post row. */
+  reactionCount: number;
+  commentCount: number;
   media: CreatorFeedMedia[];
   creator: {
     username: string;
@@ -158,6 +161,35 @@ export async function getPublicCreatorProfile(
   return apiRequestAuth(`/creators/${encodeURIComponent(username)}`);
 }
 
+/** Result shape for GET /creators/search — public-safe profile fields. */
+export type CreatorSearchResult = Pick<
+  CreatorProfilePublic,
+  | "id"
+  | "username"
+  | "displayName"
+  | "fallbackName"
+  | "avatarUrl"
+  | "bio"
+  | "locationLabel"
+  | "topics"
+  | "followersCount"
+  | "postsCount"
+>;
+
+/**
+ * GET /creators/search — public creator discovery by display name or
+ * username. Anonymous-safe (public endpoint — plain apiRequest so it
+ * works anywhere), cursor-paginated.
+ */
+export async function searchCreators(
+  q: string,
+  cursor?: string,
+): Promise<{ creators: CreatorSearchResult[]; nextCursor: string | null }> {
+  const qs = new URLSearchParams({ q });
+  if (cursor) qs.set("cursor", cursor);
+  return apiRequest(`/creators/search?${qs.toString()}`);
+}
+
 // ─── public creator posts ───────────────────────────────────────────────
 
 export interface PublicCreatorPost {
@@ -176,6 +208,23 @@ export async function getPublicCreatorPosts(
   const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
   return apiRequestAuth(
     `/creators/${encodeURIComponent(username)}/posts${qs}`,
+  );
+}
+
+/**
+ * Single published post — the share/notification permalink payload.
+ * 404s for drafts, archived posts and wrong-username links.
+ * Public endpoint — uses apiRequest (NOT apiRequestAuth) so it is safe
+ * to call from server components, where getStoredToken would crash.
+ */
+export async function getPublicCreatorPost(
+  username: string,
+  postId: string,
+): Promise<{
+  post: CreatorFeedPost & { publishedAt: string };
+}> {
+  return apiRequest(
+    `/creators/${encodeURIComponent(username)}/posts/${encodeURIComponent(postId)}`,
   );
 }
 // â”€â”€â”€ follows â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

@@ -78,6 +78,9 @@ const LISTING_SELECT = {
   servicePricingType: true,
   discoveryRadiusKm: true,
   mediaMode: true,
+  // Denormalised engagement counters — public counts only.
+  reactionCount: true,
+  commentCount: true,
   createdAt: true,
   updatedAt: true,
   // Public listing shape — store identity only. Vendor contact fields

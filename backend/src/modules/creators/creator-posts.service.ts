@@ -207,6 +207,16 @@ export class CreatorPostsService {
       if (existing.some((m) => m.type === CreatorMediaType.VIDEO)) {
         throw new BadRequestException('A post can contain only one video');
       }
+      // A video post is standalone — images are not allowed alongside it.
+      if (existing.some((m) => m.type === CreatorMediaType.IMAGE)) {
+        throw new BadRequestException(
+          'A video post cannot contain images — remove the images first',
+        );
+      }
+    } else if (existing.some((m) => m.type === CreatorMediaType.VIDEO)) {
+      throw new BadRequestException(
+        'A video post cannot contain images — remove the video first',
+      );
     } else if (
       existing.filter((m) => m.type === CreatorMediaType.IMAGE).length >=
       MAX_IMAGES_PER_POST
@@ -420,10 +430,11 @@ export class CreatorPostsService {
   /**
    * Publish gate — the composition rules for every creator post format:
    *  - at least one media item
-   *  - at most one video
-   *  - at most 10 media items total
+   *  - one standalone video (no video carousels, no mixed posts)
    *  - image-only posts: 1 image (single) or 2–10 (carousel)
-   *  - mixed posts: 1 video + 1–9 images
+   * Mixed media is rejected at publish even though legacy posts from
+   * before this rule may still exist — they stay renderable but the
+   * combination is no longer creatable (addMedia blocks it too).
    */
   private assertPublishableMedia(types: CreatorMediaType[]) {
     if (types.length === 0) {
@@ -439,13 +450,9 @@ export class CreatorPostsService {
     if (videos > 1) {
       throw new BadRequestException('A post can contain only one video');
     }
-    if (videos === 0) {
-      // Single image or carousel — both valid (1..10 images).
-      return;
-    }
-    if (images > MAX_IMAGES_PER_POST - 1) {
+    if (videos === 1 && images > 0) {
       throw new BadRequestException(
-        `A mixed post can have at most ${MAX_IMAGES_PER_POST - 1} images alongside the video`,
+        'A video post cannot contain images — publish a standalone video or an image post',
       );
     }
   }

@@ -36,6 +36,8 @@ function listingCardFixture(
     location: null,
     video: { url: "https://v/x.mp4", thumbnailUrl: null, durationSeconds: 60 },
     images: [],
+    reactionCount: 0,
+    commentCount: 0,
     publishedAt,
   };
 }
@@ -51,6 +53,8 @@ function creatorItem(id: string, publishedAt: string): UnifiedFeedItem {
       locationLabel: null,
       location: null,
       topics: [],
+      reactionCount: 0,
+      commentCount: 0,
       media: [],
       creator: { username: "alice", displayName: "Alice", avatarUrl: null },
     },

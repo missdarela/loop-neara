@@ -9,17 +9,26 @@
 import Link from "next/link";
 import { MapPin, Images } from "@phosphor-icons/react";
 import type { CreatorFeedPost } from "@/lib/creators-api";
+import type { ReactionType } from "@/lib/engagement-api";
+import { EngagementBar } from "@/components/engagement/EngagementBar";
 import { MediaCarousel } from "./MediaCarousel";
 import { FollowButton } from "./FollowButton";
 
-export function CreatorGridCard({ post }: { post: CreatorFeedPost }) {
+export function CreatorGridCard({
+  post,
+  viewer,
+}: {
+  post: CreatorFeedPost;
+  /** Batched viewer engagement state from /engagement/state. */
+  viewer?: { reaction: ReactionType | null; saved: boolean } | null;
+}) {
   const creatorName = post.creator.displayName || `@${post.creator.username}`;
   const cover = post.media[0];
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong">
       <Link
-        href={`/creators/${post.creator.username}`}
+        href={`/creators/${post.creator.username}/posts/${post.id}`}
         className="relative block aspect-[3/4] bg-black"
       >
         {cover?.type === "VIDEO" ? (
@@ -87,7 +96,7 @@ export function CreatorGridCard({ post }: { post: CreatorFeedPost }) {
           </p>
         )}
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-muted">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-muted">
           {post.topics.length > 0 && (
             <span className="truncate">
               {post.topics.slice(0, 2).map((t) => `#${t}`).join(" ")}
@@ -99,6 +108,19 @@ export function CreatorGridCard({ post }: { post: CreatorFeedPost }) {
               {post.locationLabel}
             </span>
           )}
+        </div>
+        <div className="mt-auto border-t border-border pt-2">
+          <EngagementBar
+            targetType="creator_post"
+            targetId={post.id}
+            shareUrl={`/creators/${post.creator.username}/posts/${post.id}`}
+            shareTitle={
+              post.caption?.slice(0, 80) || `Post by ${creatorName}`
+            }
+            initialTotal={post.reactionCount}
+            initialCommentCount={post.commentCount}
+            viewer={viewer}
+          />
         </div>
       </div>
     </div>

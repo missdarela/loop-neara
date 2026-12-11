@@ -54,6 +54,10 @@ import {
   type NearbyArea,
 } from "@/lib/nearby-area";
 import { useAuth } from "@/components/auth/AuthContext";
+import {
+  getEngagementState,
+  type ReactionType,
+} from "@/lib/engagement-api";
 import { appendUnique, itemKey, toUnifiedPage } from "@/lib/unified-feed";
 import { LocationPickerDialog } from "../LocationPickerDialog";
 import { FeedCard as ListingFeedCard } from "./FeedCard";
@@ -142,6 +146,10 @@ export function WindowShopFeed({
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sort, setSort] = useState<SortMode>("recommended");
+  /** Viewer engagement state keyed by item id (reaction + saved). */
+  const [viewerState, setViewerState] = useState<
+    Record<string, { reaction: ReactionType | null; saved: boolean }>
+  >({});
 
   // The shopper's Nearby area. Legacy URL params seed a session-only
   // area — shared links never overwrite a saved preference.
@@ -184,21 +192,29 @@ export function WindowShopFeed({
 
   // Hydrate the saved area: localStorage immediately, then the account
   // preference for signed-in shoppers. A saved manual pick always wins
-  // over an auto suggestion — on either side.
+  // over an auto suggestion — on either side. `areaHydrated` flips once
+  // BOTH sources have had their say so the Nearby prompt below doesn't
+  // open before a saved preference arrives.
+  const [areaHydrated, setAreaHydrated] = useState(
+    () => Boolean(initialGeo || initialStates),
+  );
   useEffect(() => {
-    if (initialGeo || initialStates) return; // explicit URL area wins
+    if (initialGeo || initialStates || status === "loading") return;
+    let cancelled = false;
     // Deferred — localStorage is an external system read; doing it in
     // a microtask avoids a synchronous setState inside the effect body.
     queueMicrotask(() => {
       const local = loadLocalArea();
-      if (local) setArea((prev) => manualWins(prev, local));
+      if (!cancelled && local) setArea((prev) => manualWins(prev, local));
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (status !== "authenticated") return;
-    let cancelled = false;
+    if (status !== "authenticated") {
+      queueMicrotask(() => {
+        if (!cancelled) setAreaHydrated(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     getNearbyPreference()
       .then((pref) => {
         if (cancelled || !pref || !isNearbyArea(pref)) return;
@@ -206,11 +222,25 @@ export function WindowShopFeed({
       })
       .catch(() => {
         /* preference fetch is best-effort; local area still applies */
+      })
+      .finally(() => {
+        if (!cancelled) setAreaHydrated(true);
       });
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
+
+  // Nearby is meaningless without an area — open the picker instead of
+  // silently fetching the global feed. Fires on tab clicks AND on
+  // ?tab=nearby deep links, once hydration settles (deps unchanged on
+  // picker close — it doesn't reopen on its own).
+  useEffect(() => {
+    if (!areaHydrated || tab !== "nearby" || area) return;
+    // Deferred — see the anonymous-following effect above.
+    queueMicrotask(() => setLocationOpen(true));
+  }, [areaHydrated, tab, area]);
 
   // Load the category tree once for the shortcut row. Categories are
   // database-backed — if the request fails the row simply stays hidden.
@@ -250,6 +280,38 @@ export function WindowShopFeed({
     pageRef.current = page;
   }, [page]);
 
+  // Batch-fetch the viewer's reaction/save state for the loaded items —
+  // one request per page change, only when signed in. Results merge
+  // into viewerState so appended pages keep earlier entries.
+  useEffect(() => {
+    if (!isAuthed || !page || page.items.length === 0) return;
+    const listingIds: string[] = [];
+    const creatorPostIds: string[] = [];
+    for (const item of page.items) {
+      if (item.kind === "listing") listingIds.push(item.id);
+      else creatorPostIds.push(item.id);
+    }
+    let cancelled = false;
+    getEngagementState({ listingIds, creatorPostIds })
+      .then((s) => {
+        if (cancelled) return;
+        setViewerState((prev) => {
+          const next = { ...prev };
+          for (const id of [...listingIds, ...creatorPostIds]) {
+            next[id] = {
+              reaction: s.reactions[id] ?? null,
+              saved: s.saved[id] === true,
+            };
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthed, page]);
+
   const fetchPage = useCallback(
     async (cursor?: string): Promise<UnifiedFeedPage> => {
       const paged = { limit: 10, ...(cursor ? { cursor } : {}) };
@@ -270,6 +332,9 @@ export function WindowShopFeed({
         });
       }
       if (tab === "nearby") {
+        // No area → no fetch. Nearby without a selection must not fall
+        // back to the global stream; the picker prompt handles it.
+        if (!area) return { items: [], nextCursor: null };
         return getUnifiedFeed({
           ...paged,
           ...areaToFeedQuery(area),
@@ -528,6 +593,12 @@ export function WindowShopFeed({
             Try again
           </button>
         </div>
+        <LocationPickerDialog
+          open={locationOpen}
+          onClose={() => setLocationOpen(false)}
+          initial={area}
+          onApply={applyArea}
+        />
       </main>
     );
   }
@@ -549,6 +620,12 @@ export function WindowShopFeed({
             />
           ))}
         </div>
+        <LocationPickerDialog
+          open={locationOpen}
+          onClose={() => setLocationOpen(false)}
+          initial={area}
+          onApply={applyArea}
+        />
       </main>
     );
   }
@@ -562,10 +639,15 @@ export function WindowShopFeed({
           ? "Try a different category — nothing here matches that filter yet."
           : "No published content yet — check back soon as sellers and creators start posting.",
       },
-      nearby: {
-        title: "Nothing nearby just yet.",
-        body: "Try expanding your search area.",
-      },
+      nearby: area
+        ? {
+            title: "Nothing nearby just yet.",
+            body: "Try expanding your search area.",
+          }
+        : {
+            title: "See what's near you.",
+            body: "Pick a place to search around, or choose one or more states.",
+          },
       products: {
         title: "We're finding more interesting things for you.",
         body: "Try a different category or adjust your filters.",
@@ -594,7 +676,7 @@ export function WindowShopFeed({
               onClick={() => setLocationOpen(true)}
               className="mt-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
             >
-              Change search area
+              {area ? "Change search area" : "Select a location"}
             </button>
           ) : (
             filtersActive &&
@@ -609,6 +691,12 @@ export function WindowShopFeed({
             )
           )}
         </div>
+        <LocationPickerDialog
+          open={locationOpen}
+          onClose={() => setLocationOpen(false)}
+          initial={area}
+          onApply={applyArea}
+        />
       </main>
     );
   }
@@ -623,9 +711,15 @@ export function WindowShopFeed({
         {page.items.map((item) => (
           <div key={itemKey(item)} className="h-full w-full">
             {item.kind === "listing" ? (
-              <ListingFeedCard card={item.card} />
+              <ListingFeedCard
+                card={item.card}
+                viewer={viewerState[item.id] ?? null}
+              />
             ) : (
-              <CreatorFeedCard post={item.post} />
+              <CreatorFeedCard
+                post={item.post}
+                viewer={viewerState[item.id] ?? null}
+              />
             )}
           </div>
         ))}
@@ -648,9 +742,17 @@ export function WindowShopFeed({
           {page.items.flatMap((item, index) => {
             const nodes = [
               item.kind === "listing" ? (
-                <FeedGridCard key={itemKey(item)} card={item.card} />
+                <FeedGridCard
+                  key={itemKey(item)}
+                  card={item.card}
+                  viewer={viewerState[item.id] ?? null}
+                />
               ) : (
-                <CreatorGridCard key={itemKey(item)} post={item.post} />
+                <CreatorGridCard
+                  key={itemKey(item)}
+                  post={item.post}
+                  viewer={viewerState[item.id] ?? null}
+                />
               ),
             ];
             if (isAnon && (index + 1) % 6 === 0) {

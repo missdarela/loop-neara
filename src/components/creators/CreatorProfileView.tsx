@@ -229,7 +229,11 @@ export function CreatorProfileView({
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4">
               {posts.map((post) => (
-                <PostTile key={post.id} post={post} />
+                <PostTile
+                  key={post.id}
+                  post={post}
+                  username={profile.username}
+                />
               ))}
             </div>
           )}
@@ -251,10 +255,20 @@ export function CreatorProfileView({
   );
 }
 
-function PostTile({ post }: { post: PublicCreatorPost }) {
+function PostTile({
+  post,
+  username,
+}: {
+  post: PublicCreatorPost;
+  username: string;
+}) {
   const cover = post.media[0];
   return (
-    <div className="group relative aspect-square overflow-hidden rounded-xl bg-black">
+    <Link
+      href={`/creators/${username}/posts/${post.id}`}
+      className="group relative block aspect-square overflow-hidden rounded-xl bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      aria-label={post.caption ? post.caption.slice(0, 80) : "View post"}
+    >
       {cover?.type === "VIDEO" ? (
         <video
           src={cover.url}
@@ -289,6 +303,6 @@ function PostTile({ post }: { post: PublicCreatorPost }) {
           {post.caption}
         </p>
       )}
-    </div>
+    </Link>
   );
 }

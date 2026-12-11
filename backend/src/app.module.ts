@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import configuration from './config/configuration';
 import { HealthModule } from './modules/health/health.module';
@@ -14,6 +15,8 @@ import { StoresModule } from './modules/stores/stores.module';
 import { VideoPostsModule } from './modules/video-posts/video-posts.module';
 import { MessagesModule } from './modules/messages/messages.module';
 import { CreatorsModule } from './modules/creators/creators.module';
+import { EngagementModule } from './modules/engagement/engagement.module';
+import { UserThrottlerGuard } from './common/user-throttler.guard';
 
 @Module({
   imports: [
@@ -36,7 +39,11 @@ import { CreatorsModule } from './modules/creators/creators.module';
     VideoPostsModule,
     MessagesModule,
     CreatorsModule,
+    EngagementModule,
     HealthModule,
   ],
+  // Actually enforces the limits above — ThrottlerModule.forRoot only
+  // configures storage; without this guard every @Throttle is a no-op.
+  providers: [{ provide: APP_GUARD, useClass: UserThrottlerGuard }],
 })
 export class AppModule {}

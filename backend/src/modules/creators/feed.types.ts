@@ -38,6 +38,9 @@ export interface CreatorFeedPost {
   id: string;
   caption: string | null;
   locationLabel: string | null;
+  /** Engagement counters — denormalised on the post row. */
+  reactionCount: number;
+  commentCount: number;
   /**
    * General area for Nearby display/matching — city/state only.
    * Precise coordinates are used server-side for radius matching and

@@ -2,11 +2,14 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsInt,
   IsLatitude,
   IsLongitude,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -217,3 +220,24 @@ export class ReorderCreatorMediaDto {
   mediaIds!: string[];
 }
 
+
+/**
+ * GET /creators/search — public creator discovery.
+ * `q` matches the creator's display name and account username.
+ */
+export class CreatorSearchDto {
+  @IsString()
+  @MaxLength(120)
+  q!: string;
+
+  @IsOptional()
+  @IsString()
+  cursor?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+}

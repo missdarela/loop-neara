@@ -7,7 +7,7 @@
  * No Follow/Message actions — messaging ships in a later phase.
  */
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowClockwise,
@@ -18,6 +18,11 @@ import {
 } from "@phosphor-icons/react";
 import { getStore, getStoreListings, type StoreCard } from "@/lib/stores-api";
 import type { FeedPage } from "@/lib/discovery-api";
+import { useAuth } from "@/components/auth/AuthContext";
+import {
+  getEngagementState,
+  type ReactionType,
+} from "@/lib/engagement-api";
 import { FeedGridCard } from "@/components/feed/FeedGridCard";
 import { ContactActions } from "@/components/contact/ContactActions";
 
@@ -39,6 +44,36 @@ export function StorePage({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const inflight = useRef(false);
+  const { status } = useAuth();
+  const [viewerState, setViewerState] = useState<
+    Record<string, { reaction: ReactionType | null; saved: boolean }>
+  >({});
+
+  // Batch the viewer's reaction/save state for the loaded listings.
+  useEffect(() => {
+    if (status !== "authenticated" || !listings) return;
+    const listingIds = listings.items.map((i) => i.id);
+    if (listingIds.length === 0) return;
+    let cancelled = false;
+    getEngagementState({ listingIds })
+      .then((s) => {
+        if (cancelled) return;
+        setViewerState((prev) => {
+          const next = { ...prev };
+          for (const id of listingIds) {
+            next[id] = {
+              reaction: s.reactions[id] ?? null,
+              saved: s.saved[id] === true,
+            };
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [status, listings]);
 
   /** Full reload — the server-fetched path failed, retry client-side. */
   const reload = useCallback(async () => {
@@ -222,7 +257,11 @@ export function StorePage({
           <>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {listings.items.map((card) => (
-                <FeedGridCard key={card.id} card={card} />
+                <FeedGridCard
+                  key={card.id}
+                  card={card}
+                  viewer={viewerState[card.id] ?? null}
+                />
               ))}
             </div>
             {listings.nextCursor && (

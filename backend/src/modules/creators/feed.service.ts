@@ -51,6 +51,8 @@ const CREATOR_POST_SELECT = {
   caption: true,
   locationLabel: true,
   topics: true,
+  reactionCount: true,
+  commentCount: true,
   createdAt: true,
   location: {
     select: {
@@ -88,6 +90,8 @@ function toCreatorFeedPost(row: CreatorPostRow) {
     id: row.id,
     caption: row.caption,
     locationLabel: row.locationLabel,
+    reactionCount: row.reactionCount,
+    commentCount: row.commentCount,
     // General area only — coordinates are never exposed publicly.
     location: row.location
       ? { city: row.location.city, state: row.location.state }
