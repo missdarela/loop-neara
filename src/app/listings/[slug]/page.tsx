@@ -3,9 +3,11 @@ import { MapPin, Storefront } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getListingBySlug } from "@/lib/listings-api";
+import { getRelatedListings } from "@/lib/discovery-api";
 import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
 import { ContactActions } from "@/components/contact/ContactActions";
 import { EngagementBar } from "@/components/engagement/EngagementBar";
+import { FeedGridCard } from "@/components/feed/FeedGridCard";
 
 // Listing content changes constantly — never serve a build-time snapshot.
 export const dynamic = "force-dynamic";
@@ -47,7 +49,15 @@ export async function generateMetadata({
 
 export default async function ListingDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const listing = await getListingBySlug(slug);
+  // Related listings degrade gracefully — a failure hides the section
+  // rather than breaking the detail page.
+  const [listing, related] = await Promise.all([
+    getListingBySlug(slug),
+    getRelatedListings(slug, { limit: 4 }).catch(() => ({
+      items: [],
+      nextCursor: null,
+    })),
+  ]);
 
   if (!listing || listing.status !== "PUBLISHED") {
     notFound();
@@ -157,6 +167,35 @@ export default async function ListingDetailPage({ params }: PageProps) {
           </div>
         </div>
       </div>
+
+      {/* More from this store — other eligible listings by the same
+          vendor. Hidden entirely when the store has nothing else. */}
+      {related.items.length > 0 && (
+        <section
+          aria-labelledby="related-listings-heading"
+          className="mt-12 border-t border-border pt-6"
+        >
+          <div className="mb-4 flex items-baseline justify-between gap-3">
+            <h2
+              id="related-listings-heading"
+              className="text-lg font-semibold text-foreground"
+            >
+              More from this store
+            </h2>
+            <Link
+              href={`/stores/${listing.store.slug}`}
+              className="shrink-0 text-sm font-semibold text-accent transition-colors hover:text-accent-hover"
+            >
+              View store
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {related.items.map((card) => (
+              <FeedGridCard key={card.id} card={card} />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

@@ -86,3 +86,18 @@ export async function searchListings(
   const qs = buildQueryString(query);
   return apiRequest<FeedPage>(`/listings/search${qs ? `?${qs}` : ""}`);
 }
+
+/**
+ * GET /listings/:slug/related — other eligible listings from the same
+ * store ("More from this store"), excluding the viewed listing.
+ * Public — no auth token. Small pages by design.
+ */
+export async function getRelatedListings(
+  slug: string,
+  query: Pick<FeedQuery, "cursor" | "limit"> = {},
+): Promise<FeedPage> {
+  const qs = buildQueryString(query);
+  return apiRequest<FeedPage>(
+    `/listings/${encodeURIComponent(slug)}/related${qs ? `?${qs}` : ""}`,
+  );
+}

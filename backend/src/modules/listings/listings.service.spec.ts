@@ -54,7 +54,7 @@ describe('ListingsService', () => {
   const mockCategoryId = 'category-123';
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    const testModule: TestingModule = await Test.createTestingModule({
       providers: [
         ListingsService,
         { provide: PrismaService, useValue: mockPrismaService },
@@ -62,8 +62,8 @@ describe('ListingsService', () => {
       ],
     }).compile();
 
-    service = module.get<ListingsService>(ListingsService);
-    prisma = module.get<PrismaService>(PrismaService);
+    service = testModule.get<ListingsService>(ListingsService);
+    prisma = testModule.get<PrismaService>(PrismaService);
 
     // Reset all mocks
     jest.clearAllMocks();
@@ -571,6 +571,111 @@ describe('ListingsService', () => {
       await expect(
         service.feed({ sort: 'price_asc', cursor: 'not-a-cursor' }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('related — "More from this store"', () => {
+    const feedRow = (id: string, mediaMode: 'VIDEO' | 'IMAGE' = 'VIDEO') => ({
+      id,
+      slug: `slug-${id}`,
+      title: `Listing ${id}`,
+      type: 'PRODUCT' as const,
+      mediaMode,
+      price: null,
+      currency: 'NGN',
+      negotiable: false,
+      condition: 'NEW' as const,
+      servicePricingType: null,
+      discoveryRadiusKm: null,
+      reactionCount: 0,
+      commentCount: 0,
+      createdAt: new Date('2026-01-05T10:00:00Z'),
+      store: {
+        name: 'Same Store',
+        slug: 'same-store',
+        logoUrl: null,
+        locationVisibility: 'GENERAL' as const,
+      },
+      category: { name: 'Phones', slug: 'phones' },
+      location: {
+        city: 'Lagos',
+        neighbourhood: null,
+        latitude: null,
+        longitude: null,
+      },
+      videos:
+        mediaMode === 'VIDEO'
+          ? [{ url: `https://v/${id}.mp4`, thumbnailUrl: null, durationSeconds: 30 }]
+          : [],
+      images:
+        mediaMode === 'IMAGE'
+          ? [
+              { url: `https://i/${id}-0.jpg`, altText: null },
+              { url: `https://i/${id}-1.jpg`, altText: null },
+            ]
+          : [],
+    });
+
+    it('scopes the query to the viewed listing’s store and excludes it', async () => {
+      mockPrismaService.listing.findFirst.mockResolvedValue({
+        id: 'lst-current',
+        storeId: 'store-1',
+      });
+      mockPrismaService.listing.findMany.mockResolvedValue([feedRow('lst-a')]);
+
+      const page = await service.related('current-slug', { limit: 4 });
+
+      expect(mockPrismaService.listing.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            slug: 'current-slug',
+            status: 'PUBLISHED',
+            store: { status: 'ACTIVE', vendor: { status: 'ACTIVE' } },
+          }),
+        }),
+      );
+      const call = mockPrismaService.listing.findMany.mock.calls[0][0];
+      expect(call.where.AND).toEqual(
+        expect.arrayContaining([{ storeId: 'store-1' }, { id: { not: 'lst-current' } }]),
+      );
+      expect(page.items).toHaveLength(1);
+      expect(page.items[0].store.slug).toBe('same-store');
+    });
+
+    it('returns cards for both VIDEO and IMAGE listings', async () => {
+      mockPrismaService.listing.findFirst.mockResolvedValue({
+        id: 'lst-current',
+        storeId: 'store-1',
+      });
+      mockPrismaService.listing.findMany.mockResolvedValue([
+        feedRow('lst-video'),
+        feedRow('lst-image', 'IMAGE'),
+      ]);
+
+      const page = await service.related('current-slug', { limit: 4 });
+      expect(page.items.map((i) => i.mediaMode)).toEqual(['VIDEO', 'IMAGE']);
+      expect(page.items[0].video?.url).toContain('lst-video');
+      expect(page.items[1].images).toHaveLength(2);
+    });
+
+    it('returns an empty page when the store has no other eligible listings', async () => {
+      mockPrismaService.listing.findFirst.mockResolvedValue({
+        id: 'lst-current',
+        storeId: 'store-1',
+      });
+      mockPrismaService.listing.findMany.mockResolvedValue([]);
+
+      const page = await service.related('current-slug', { limit: 4 });
+      expect(page.items).toEqual([]);
+      expect(page.nextCursor).toBeNull();
+    });
+
+    it('404s when the viewed listing is missing or not public', async () => {
+      mockPrismaService.listing.findFirst.mockResolvedValue(null);
+      await expect(service.related('gone', { limit: 4 })).rejects.toThrow(
+        'Listing not found',
+      );
+      expect(mockPrismaService.listing.findMany).not.toHaveBeenCalled();
     });
   });
 });

@@ -10,13 +10,25 @@
  * fresh search with pagination reset.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Crosshair,
   MagnifyingGlass,
   MapPin,
+  Package,
+  Storefront,
+  User,
   Warning,
+  Wrench,
   X,
 } from "@phosphor-icons/react";
 import {
@@ -40,6 +52,13 @@ import {
   searchCreators,
   type CreatorSearchResult,
 } from "@/lib/creators-api";
+import {
+  creatorToSuggestion,
+  listingToSuggestion,
+  storeToSuggestion,
+  type SearchSuggestion,
+  type SuggestionKind,
+} from "@/lib/search-suggest";
 import Link from "next/link";
 import { FeedGridCard } from "@/components/feed/FeedGridCard";
 import { StoreGridCard } from "@/components/stores/StoreGridCard";
@@ -60,6 +79,17 @@ const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
 ];
 
 const RADIUS_OPTIONS = [5, 10, 25, 50] as const;
+
+/** Autocomplete tuning — debounce + minimum term length. */
+const SUGGEST_DEBOUNCE_MS = 350;
+const SUGGEST_MIN_LEN = 2;
+
+const KIND_LABEL: Record<SuggestionKind, string> = {
+  product: "Product",
+  service: "Service",
+  store: "Store",
+  creator: "Creator",
+};
 
 interface Geo {
   lat: number;
@@ -136,6 +166,16 @@ export function SearchPage() {
   const requestId = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Autocomplete dropdown — independent of the committed search state.
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+  const [suggestStatus, setSuggestStatus] = useState<
+    "idle" | "loading" | "ok" | "empty" | "error"
+  >("idle");
+  // -1 = none; suggestions.length = the "Search for …" submit row.
+  const [highlight, setHighlight] = useState(-1);
+  const suggestSeq = useRef(0);
+
   // Keep the box in sync when the URL query changes (back/forward nav) —
   // adjust-during-render pattern, not an effect (react-hooks/set-state-in-effect).
   const [prevQ, setPrevQ] = useState(q);
@@ -164,6 +204,75 @@ export function SearchPage() {
       live = false;
     };
   }, []);
+
+  /**
+   * Autocomplete fetch — scoped to the selected type filter so a
+   * "stores" shopper only ever gets store suggestions (one request),
+   * while "all" fans out to the three public search endpoints in
+   * parallel. Reuses the exact projections the result pages consume.
+   */
+  const loadSuggestions = useCallback(
+    async (term: string, scope: TypeFilter): Promise<SearchSuggestion[]> => {
+      if (scope === "stores") {
+        const page = await getStores({ q: term, limit: 4 });
+        return page.items.map(storeToSuggestion);
+      }
+      if (scope === "creators") {
+        const page = await searchCreators(term);
+        return page.creators.slice(0, 4).map(creatorToSuggestion);
+      }
+      if (scope === "PRODUCT" || scope === "SERVICE") {
+        const page = await searchListings({ q: term, type: scope, limit: 6 });
+        return page.items.map(listingToSuggestion);
+      }
+      const [listings, stores, creators] = await Promise.all([
+        searchListings({ q: term, limit: 4 }),
+        getStores({ q: term, limit: 3 }),
+        searchCreators(term),
+      ]);
+      return [
+        ...listings.items.map(listingToSuggestion),
+        ...stores.items.map(storeToSuggestion),
+        ...creators.creators.slice(0, 3).map(creatorToSuggestion),
+      ];
+    },
+    [],
+  );
+
+  // Debounced suggestion fetch. Stale responses are dropped via a
+  // sequence counter — an older request can never overwrite newer
+  // results. Deferred into the timer so no setState runs synchronously
+  // in the effect body (react-hooks/set-state-in-effect).
+  useEffect(() => {
+    if (!suggestOpen) return;
+    const term = input.trim();
+    const seq = ++suggestSeq.current;
+    const timer = window.setTimeout(
+      () => {
+        if (term.length < SUGGEST_MIN_LEN) {
+          setSuggestions([]);
+          setSuggestStatus("idle");
+          setHighlight(-1);
+          return;
+        }
+        setSuggestStatus("loading");
+        loadSuggestions(term, typeFilter)
+          .then((rows) => {
+            if (seq !== suggestSeq.current) return;
+            setSuggestions(rows);
+            setSuggestStatus(rows.length > 0 ? "ok" : "empty");
+            setHighlight(-1);
+          })
+          .catch(() => {
+            if (seq !== suggestSeq.current) return;
+            setSuggestions([]);
+            setSuggestStatus("error");
+          });
+      },
+      term.length < SUGGEST_MIN_LEN ? 0 : SUGGEST_DEBOUNCE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [input, typeFilter, suggestOpen, loadSuggestions]);
 
   const runSearch = useCallback(
     async (cursor?: string) => {
@@ -276,6 +385,7 @@ export function SearchPage() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    setSuggestOpen(false);
     const next = input.trim();
     if (next === q) {
       // Same submission — re-run without pushing another history entry.
@@ -283,6 +393,40 @@ export function SearchPage() {
       return;
     }
     router.replace(next ? `/search?q=${encodeURIComponent(next)}` : "/search");
+  }
+
+  /** Commits a term straight to the URL — the suggestion footer row. */
+  function commitSearch(term: string) {
+    setSuggestOpen(false);
+    router.replace(`/search?q=${encodeURIComponent(term)}`);
+  }
+
+  /** Combobox keys: arrows cycle suggestions + submit row; Enter acts. */
+  function onInputKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (!suggestOpen) return;
+    const max = suggestions.length; // index max = "Search for …" row
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlight((h) => Math.min(h + 1, max));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlight((h) => Math.max(h - 1, -1));
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setSuggestOpen(false);
+      setHighlight(-1);
+    } else if (e.key === "Enter" && highlight >= 0) {
+      e.preventDefault();
+      if (highlight === max) {
+        commitSearch(input.trim());
+        return;
+      }
+      const s = suggestions[highlight];
+      if (s) {
+        setSuggestOpen(false);
+        router.push(s.href);
+      }
+    }
   }
 
   function clearQuery() {
@@ -354,8 +498,32 @@ export function SearchPage() {
           <input
             ref={inputRef}
             type="search"
+            role="combobox"
+            aria-expanded={suggestOpen}
+            aria-controls="search-suggestions"
+            aria-autocomplete="list"
+            aria-activedescendant={
+              highlight >= 0 ? `search-suggestion-${highlight}` : undefined
+            }
+            autoComplete="off"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setSuggestOpen(true);
+            }}
+            onFocus={() => {
+              // Don't re-suggest the term already committed in ?q= —
+              // the results ARE that term's answer. An empty box still
+              // gets the hint panel on focus.
+              if (input.trim() === "" || input.trim() !== q) {
+                setSuggestOpen(true);
+              }
+            }}
+            onBlur={() => {
+              setSuggestOpen(false);
+              setHighlight(-1);
+            }}
+            onKeyDown={onInputKeyDown}
             placeholder="Search products, services, stores or creators…"
             aria-label="Search listings"
             className="h-12 w-full rounded-full border border-border bg-surface-muted pl-11 pr-11 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
@@ -369,6 +537,117 @@ export function SearchPage() {
             >
               <X size={16} aria-hidden="true" />
             </button>
+          )}
+
+          {/* Autocomplete — mousedown is swallowed so clicking a row
+              doesn't blur the input before the click lands. Idle and
+              loading panels are hint-only, so they're click-transparent
+              and never block the filters underneath. */}
+          {suggestOpen && (
+            <div
+              id="search-suggestions"
+              role="listbox"
+              aria-label="Search suggestions"
+              onMouseDown={(e) => e.preventDefault()}
+              className={`absolute inset-x-0 top-full z-40 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-border bg-surface py-1.5 shadow-lg ${
+                suggestStatus === "idle" || suggestStatus === "loading"
+                  ? "pointer-events-none"
+                  : ""
+              }`}
+            >
+              {suggestStatus === "idle" && (
+                <p className="px-4 py-2.5 text-xs text-muted">
+                  {input.trim().length === 0
+                    ? "Start typing to see suggestions."
+                    : "Keep typing — suggestions appear after 2 characters."}
+                </p>
+              )}
+              {suggestStatus === "loading" && (
+                <p className="px-4 py-2.5 text-xs text-muted" role="status">
+                  Searching…
+                </p>
+              )}
+              {suggestStatus === "error" && (
+                <p className="px-4 py-2.5 text-xs text-muted" role="alert">
+                  Couldn&rsquo;t load suggestions — press Enter to search
+                  anyway.
+                </p>
+              )}
+              {suggestStatus === "empty" && (
+                <p className="px-4 py-2.5 text-xs text-muted">
+                  No suggestions — press Enter to search anyway.
+                </p>
+              )}
+
+              {suggestions.map((s, i) => (
+                <button
+                  key={s.key}
+                  id={`search-suggestion-${i}`}
+                  type="button"
+                  role="option"
+                  aria-selected={i === highlight}
+                  onMouseEnter={() => setHighlight(i)}
+                  onClick={() => {
+                    setSuggestOpen(false);
+                    router.push(s.href);
+                  }}
+                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${
+                    i === highlight ? "bg-surface-muted" : ""
+                  }`}
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted">
+                    {s.kind === "store" ? (
+                      <Storefront size={14} aria-hidden="true" />
+                    ) : s.kind === "creator" ? (
+                      <User size={14} aria-hidden="true" />
+                    ) : s.kind === "service" ? (
+                      <Wrench size={14} aria-hidden="true" />
+                    ) : (
+                      <Package size={14} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-foreground">
+                      {s.title}
+                    </span>
+                    {s.subtitle && (
+                      <span className="block truncate text-xs text-muted">
+                        {s.subtitle}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    {KIND_LABEL[s.kind]}
+                  </span>
+                </button>
+              ))}
+
+              {(suggestStatus === "ok" ||
+                suggestStatus === "empty" ||
+                suggestStatus === "error") &&
+                input.trim().length > 0 && (
+                <button
+                  id={`search-suggestion-${suggestions.length}`}
+                  type="button"
+                  role="option"
+                  aria-selected={highlight === suggestions.length}
+                  onMouseEnter={() => setHighlight(suggestions.length)}
+                  onClick={() => commitSearch(input.trim())}
+                  className={`flex w-full items-center gap-3 border-t border-border px-4 py-2.5 text-left transition-colors ${
+                    highlight === suggestions.length ? "bg-surface-muted" : ""
+                  }`}
+                >
+                  <MagnifyingGlass
+                    size={14}
+                    className="shrink-0 text-muted"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate text-sm font-semibold text-foreground">
+                    Search for “{input.trim()}”
+                  </span>
+                </button>
+              )}
+            </div>
           )}
         </div>
         <button

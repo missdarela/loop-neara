@@ -424,6 +424,34 @@ export class ListingsService {
   }
 
   /**
+   * GET /listings/:slug/related — "More from this store". The same
+   * eligible public listing projection (PUBLISHED + valid media +
+   * active store/vendor), scoped to the viewed listing's store and
+   * excluding the listing itself. Cursor-paginated, newest-first —
+   * the frontend shows a small first page plus a store link.
+   */
+  async related(
+    slug: string,
+    query: FeedQueryDto,
+  ): Promise<CursorPage<FeedCard>> {
+    const current = await this.prisma.listing.findFirst({
+      where: {
+        slug,
+        status: ListingStatus.PUBLISHED,
+        store: { status: 'ACTIVE', vendor: { status: VendorStatus.ACTIVE } },
+      },
+      select: { id: true, storeId: true },
+    });
+    if (!current) {
+      throw new NotFoundException('Listing not found');
+    }
+    return this.runDiscoveryQuery(query, [
+      { storeId: current.storeId },
+      { id: { not: current.id } },
+    ]);
+  }
+
+  /**
    * Shared discovery core — feed and keyword search differ only in the
    * extra predicates layered onto eligibility + geo + cursor.
    */

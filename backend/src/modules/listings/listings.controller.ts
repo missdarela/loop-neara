@@ -71,6 +71,16 @@ export class ListingsController {
     return this.listingsService.search(query);
   }
 
+  /**
+   * "More from this store" — eligible listings sharing the viewed
+   * listing's store, excluding itself. Same discovery eligibility and
+   * cursor pagination as the feed; anonymous-safe.
+   */
+  @Get(':slug/related')
+  async related(@Param('slug') slug: string, @Query() query: FeedQueryDto) {
+    return this.listingsService.related(slug, query);
+  }
+
   /** Public listing detail — only PUBLISHED listings are visible. */
   @Get(':slug')
   async findBySlug(@Param('slug') slug: string) {
