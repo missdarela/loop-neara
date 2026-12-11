@@ -777,14 +777,34 @@ export function SearchPage() {
       {state.status === "empty" && (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-muted">
-            <MagnifyingGlass size={24} className="text-muted" aria-hidden="true" />
+            {typeFilter === "SERVICE" ? (
+              <Wrench size={24} className="text-muted" aria-hidden="true" />
+            ) : (
+              <MagnifyingGlass size={24} className="text-muted" aria-hidden="true" />
+            )}
           </span>
           <p className="text-sm font-semibold text-foreground">
-            No results{q ? ` for “${q}”` : ""}
+            {typeFilter === "SERVICE"
+              ? `No services${q ? ` matching “${q}”` : ""} right now`
+              : `No results${q ? ` for “${q}”` : ""}`}
           </p>
           <p className="max-w-xs text-xs text-muted">
-            Try different keywords, a broader category, or a larger radius.
+            {typeFilter === "SERVICE"
+              ? "Try different keywords, another service category, or a wider search area."
+              : "Try different keywords, a broader category, or a larger radius."}
           </p>
+          {typeFilter === "SERVICE" && (
+            <button
+              type="button"
+              onClick={() => {
+                setTypeFilter("PRODUCT");
+                setCategoryId("");
+              }}
+              className="mt-1 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+            >
+              Browse products instead
+            </button>
+          )}
         </div>
       )}
 

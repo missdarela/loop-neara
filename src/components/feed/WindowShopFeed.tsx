@@ -653,8 +653,10 @@ export function WindowShopFeed({
         body: "Try a different category or adjust your filters.",
       },
       services: {
-        title: "We're finding more interesting things for you.",
-        body: "Try a different category or adjust your filters.",
+        title: "No services listed here yet.",
+        body: categoryId
+          ? "Nothing in this category right now — try another category, or check back soon as providers join."
+          : "No providers have listed services yet — check back soon, or browse products and stores in the meantime.",
       },
       following: {
         title: "Your feed is waiting.",

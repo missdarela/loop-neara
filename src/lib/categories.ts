@@ -60,13 +60,32 @@ interface CategoriesResponse {
 }
 
 /**
+ * Session cache for the pruned trees. Categories are managed by the
+ * seed only — there is no runtime write API — so data can't go stale
+ * within a page session. Caching the promise also dedupes mounts that
+ * fire while the first request is still in flight (SearchPage,
+ * ListingEditor, StoreEditor and the listing wizard all call this).
+ */
+const categoryCache = new Map<ListingType, Promise<Category[]>>();
+
+/**
  * Fetches the pruned tree for a listing type — leaves of the other
  * type and empty branches are removed server-side.
  */
 export function fetchCategories(type: ListingType): Promise<Category[]> {
-  return apiRequest<CategoriesResponse>(`/categories?type=${type}`).then(
-    (r) => r.categories,
-  );
+  let cached = categoryCache.get(type);
+  if (!cached) {
+    cached = apiRequest<CategoriesResponse>(`/categories?type=${type}`).then(
+      (r) => r.categories,
+    );
+    categoryCache.set(type, cached);
+    // A transient failure must not poison the session — evict so the
+    // next mount retries.
+    cached.catch(() => {
+      if (categoryCache.get(type) === cached) categoryCache.delete(type);
+    });
+  }
+  return cached;
 }
 
 /** Slug → Phosphor icon. Fallback: Tag. */

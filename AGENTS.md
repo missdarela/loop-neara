@@ -15,3 +15,15 @@ fenced code block so it is copyable as a prompt/handoff. Include only the
 sections relevant to the work: summary of what changed, files created or
 modified, API/schema changes, commands run with actual results (never claim
 passes that did not run), known limitations, and required setup steps.
+
+# Dev server vs build — do not run them together
+
+NEVER run `next build` (or `npm run build`) while `next dev` is running on
+this tree. The build clobbers `.next` state the dev server serves from —
+observed twice as valid routes (e.g. the creator-post permalink) returning
+Next-level 404s until the dev server is restarted. The OneDrive-synced
+working copy may aggravate manifest staleness.
+
+Safe sequence: stop `next dev` → run the build → restart `next dev` if
+needed. If a dev server starts 404ing existing routes for no code reason,
+restart it before suspecting a regression.
