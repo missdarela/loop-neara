@@ -30,6 +30,8 @@ function describe(n: NotificationItem): string {
       return "liked your comment";
     case "CREATOR_FOLLOW":
       return "started following you";
+    case "REVIEW_RECEIVED":
+      return "left a review on your store";
     default:
       return "interacted with your content";
   }

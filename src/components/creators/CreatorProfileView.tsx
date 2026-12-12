@@ -58,7 +58,11 @@ export function CreatorProfileView({
   }, [username]);
 
   useEffect(() => {
-    if (initialProfile === null) void loadProfile();
+    // Defer so loadProfile's state updates don't run synchronously
+    // inside the effect body.
+    if (initialProfile !== null) return;
+    const timer = window.setTimeout(() => void loadProfile(), 0);
+    return () => window.clearTimeout(timer);
   }, [initialProfile, loadProfile]);
 
   const loadMore = useCallback(async () => {
@@ -200,7 +204,10 @@ export function CreatorProfileView({
                 Creator Studio
               </Link>
             ) : (
-              <FollowButton username={profile.username} />
+              <FollowButton
+                username={profile.username}
+                initialFollowing={profile.isFollowing}
+              />
             )}
           </div>
         </div>

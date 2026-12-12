@@ -155,6 +155,23 @@ enum NotificationType {
   COMMENT_REPLY   // someone replied to your comment
   COMMENT_LIKE    // someone liked your comment
   CREATOR_FOLLOW  // someone followed your creator profile
+  REVIEW_RECEIVED // a customer reviewed one of your stores
+}
+
+enum StoreReviewStatus {
+  PUBLISHED
+  HIDDEN   // hidden by moderation — excluded from rating aggregates
+  REMOVED
+}
+
+// Review/report categories — kept separate from message ReportReason.
+enum ReviewReportReason {
+  FAKE_SPAM
+  HARASSMENT
+  PERSONAL_INFO
+  IRRELEVANT
+  CONFLICT_OF_INTEREST
+  OTHER
 }
 
 model User {
@@ -196,6 +213,9 @@ model User {
   savedItems             SavedItem[]
   notificationsReceived  Notification[]     @relation("NotificationRecipient")
   notificationsMade      Notification[]     @relation("NotificationActor")
+  // Store reviews — as the reviewing customer
+  storeReviews           StoreReview[]       @relation("ReviewAuthor")
+  reviewReports          ReviewReport[]      @relation("ReviewReporter")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
@@ -207,6 +227,7 @@ model Vendor {
   // Extensible for future verification/suspension workflows; onboarding defaults to ACTIVE
   status    VendorStatus @default(ACTIVE)
   stores    Store[]
+  reviewReplies      ReviewReply[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 }
@@ -258,6 +279,7 @@ model Store {
   videoPosts  VideoPost[]
   conversations Conversation[]
   messages      Message[]
+  reviews     StoreReview[]
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -899,10 +921,94 @@ model Notification {
   listing       Listing?         @relation(fields: [listingId], references: [id], onDelete: SetNull)
   commentId     String?
   comment       Comment?         @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  // Review click-through — new reviews land on the store's public page.
+  storeReviewId       String?
+  storeReview         StoreReview?       @relation(fields: [storeReviewId], references: [id], onDelete: SetNull)
   dedupeKey     String           @unique
   readAt        DateTime?
   createdAt     DateTime         @default(now())
 
   @@index([recipientId, readAt])
   @@index([recipientId, createdAt])
+}
+
+// ─── Store reviews (Phase 1) ─────────────────────────────────────────
+// Customer-submitted ratings — no purchase verification exists yet, so
+// any authenticated user may review a store once. The @@unique pair is
+// the DB-level guarantee of one active review per customer per store;
+// moderation hides via status (HIDDEN/REMOVED stay excluded from every
+// public aggregate and list).
+
+model StoreReview {
+  id            String            @id @default(cuid())
+  storeId       String
+  store         Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customerId    String
+  customer      User              @relation("ReviewAuthor", fields: [customerId], references: [id], onDelete: Cascade)
+  rating        Int               // 1–5 — DTO + service + a CHECK constraint in the migration
+  title         String?           @db.VarChar(120)
+  body          String?           @db.Text
+  status        StoreReviewStatus @default(PUBLISHED)
+  reply         ReviewReply?
+  revisions     StoreReviewRevision[]
+  reports       ReviewReport[]
+  notifications Notification[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([storeId, customerId])
+  @@index([storeId, status, createdAt])
+  @@index([customerId])
+}
+
+// Prior versions of an edited review — retained for moderation/audit.
+model StoreReviewRevision {
+  id        String      @id @default(cuid())
+  reviewId  String
+  review    StoreReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  rating    Int
+  title     String?     @db.VarChar(120)
+  body      String?     @db.Text
+  createdAt DateTime    @default(now())
+
+  @@index([reviewId])
+}
+
+model ReviewReply {
+  id        String     @id @default(cuid())
+  // One reply per review — unique is the server-side guarantee.
+  reviewId  String     @unique
+  review    StoreReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  vendorId  String
+  vendor    Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  body      String     @db.VarChar(2000)
+  reports   ReviewReport[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([vendorId])
+}
+
+model ReviewReport {
+  id         String             @id @default(cuid())
+  // Exactly one target — enforced in the service layer.
+  reviewId   String?
+  review     StoreReview?       @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  replyId    String?
+  reply      ReviewReply?       @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User               @relation("ReviewReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     ReviewReportReason
+  details    String?            @db.VarChar(500)
+  status     ReportStatus       @default(OPEN)
+  createdAt  DateTime           @default(now())
+
+  // One report per reporter per target — the DB is the final authority
+  // (the service pre-check stays for the friendly 409). NULL targets
+  // don't collide, so each pair only binds when that target is set.
+  @@unique([reviewId, reporterId])
+  @@unique([replyId, reporterId])
+  @@index([reviewId])
+  @@index([replyId])
+  @@index([status, createdAt])
 }

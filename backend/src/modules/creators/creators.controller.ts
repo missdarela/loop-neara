@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -16,8 +17,10 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
+import { CreatorPostStatus } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { CreatorsService } from './creators.service';
 import { CreatorPostsService } from './creator-posts.service';
@@ -126,10 +129,14 @@ export class CreatorsController {
   }
 
   @Get('creators/:username')
-  async publicProfile(@Param('username') username: string) {
-    // Fully anonymous-safe — follow state is fetched separately via the
-    // guarded /creators/:username/follow-status endpoint.
-    return this.creators.getPublicProfile(username);
+  @UseGuards(OptionalJwtAuthGuard)
+  async publicProfile(
+    @CurrentUser() user: AuthenticatedUser | undefined,
+    @Param('username') username: string,
+  ) {
+    // Anonymous-safe — an absent token yields safe defaults; when a
+    // token is present the viewer's isFollowing/isOwner are accurate.
+    return this.creators.getPublicProfile(username, user?.id);
   }
 
   @Get('creators/:username/follow-status')
@@ -142,8 +149,17 @@ export class CreatorsController {
   }
 
   @Get('creators/:username/followers')
-  async followers(@Param('username') username: string) {
-    return this.creators.listFollowers(username);
+  async followers(
+    @Param('username') username: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const n = limit ? Number(limit) : undefined;
+    return this.creators.listFollowers(
+      username,
+      cursor,
+      n !== undefined && Number.isFinite(n) ? Math.min(Math.max(n, 1), 100) : 50,
+    );
   }
 
   @Post('creators/:username/follow')
@@ -177,8 +193,29 @@ export class CreatorsController {
 
   @Get('creators/me/posts')
   @UseGuards(JwtAuthGuard)
-  async listPosts(@CurrentUser() user: AuthenticatedUser) {
-    return this.posts.listMine(user.id);
+  async listPosts(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+    @Query('status') status?: CreatorPostStatus,
+  ) {
+    if (
+      status !== undefined &&
+      !Object.values(CreatorPostStatus).includes(status)
+    ) {
+      throw new BadRequestException(
+        'status must be one of DRAFT, PUBLISHED, ARCHIVED',
+      );
+    }
+    const n = limit ? Number(limit) : undefined;
+    return this.posts.listMine(user.id, {
+      cursor,
+      limit:
+        n !== undefined && Number.isFinite(n)
+          ? Math.min(Math.max(n, 1), 50)
+          : 24,
+      status,
+    });
   }
 
   @Get('creators/me/posts/:id')

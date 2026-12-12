@@ -324,12 +324,16 @@ export class ListingsService {
   ) {}
 
   /**
-   * POST /listings — vendor-only. Resolves the caller's primary store and
-   * always creates the listing as DRAFT (media uploads need the listing id
-   * for their Cloudinary folder, so publish happens via PATCH afterwards).
+   * POST /listings — vendor-only. Creates the listing under the store the
+   * caller picked (dto.storeId, validated as owned + ACTIVE) or their
+   * primary ACTIVE store when omitted — always as DRAFT (media uploads
+   * need the listing id for their Cloudinary folder, so publish happens
+   * via PATCH afterwards).
    */
   async create(userId: string, dto: CreateListingDto) {
-    const store = await this.findVendorStore(userId);
+    const store = dto.storeId
+      ? await this.findOwnedActiveStore(userId, dto.storeId)
+      : await this.findVendorStore(userId);
     const category = await this.assertValidCategory(dto.categoryId, dto.type);
     this.assertConditionAllowed(dto.type, dto.condition ?? null);
     this.assertServicePricingTypeAllowed(dto.type, dto.servicePricingType ?? null);
@@ -802,34 +806,42 @@ export class ListingsService {
             'Verify a contact email or phone number before publishing listings',
           );
         }
-        // A location object in this same request satisfies the location gate
-        // even when the row has no locationId yet (the create happens below).
-        // The UI always captures coordinates, so they are publish-required.
-        const locationCoords =
-          dto.location === null
-            ? null
-            : dto.location != null
-              ? {
-                  latitude: dto.location.latitude ?? null,
-                  longitude: dto.location.longitude ?? null,
-                }
-              : current.location;
-        const description =
-          dto.description !== undefined ? dto.description : current.description;
-        await this.assertPublishable({
-          id: current.id,
-          type: nextType,
-          mediaMode: current.mediaMode ?? ListingMediaMode.VIDEO,
-          description,
-          condition: nextType === ListingType.PRODUCT ? nextCondition : null,
-          servicePricingType:
-            nextType === ListingType.SERVICE ? nextServicePricingType : null,
-          categoryId:
-            dto.categoryId !== undefined ? dto.categoryId : current.categoryId,
-          locationCoords,
-        });
       }
       data.status = dto.status;
+    }
+
+    // Publish invariants apply to the listing's merged post-update state —
+    // not just the →PUBLISHED transition — so a live listing can't be
+    // PATCHed into a state the publish gate would reject (empty
+    // description, missing condition/pricing, removed coordinates).
+    // A location object in this same request satisfies the location gate
+    // even when the row has no locationId yet (the write happens below).
+    // The UI always captures coordinates, so they are publish-required.
+    const finalStatus = dto.status ?? current.status;
+    if (finalStatus === ListingStatus.PUBLISHED) {
+      const locationCoords =
+        dto.location === null
+          ? null
+          : dto.location != null
+            ? {
+                latitude: dto.location.latitude ?? null,
+                longitude: dto.location.longitude ?? null,
+              }
+            : current.location;
+      const description =
+        dto.description !== undefined ? dto.description : current.description;
+      await this.assertPublishable({
+        id: current.id,
+        type: nextType,
+        mediaMode: current.mediaMode ?? ListingMediaMode.VIDEO,
+        description,
+        condition: nextType === ListingType.PRODUCT ? nextCondition : null,
+        servicePricingType:
+          nextType === ListingType.SERVICE ? nextServicePricingType : null,
+        categoryId:
+          dto.categoryId !== undefined ? dto.categoryId : current.categoryId,
+        locationCoords,
+      });
     }
 
     // videoOrder must reference every video on this listing exactly once —
@@ -1341,6 +1353,29 @@ export class ListingsService {
     });
     if (!store) {
       throw new NotFoundException('Vendor has no active store');
+    }
+    return store;
+  }
+
+  /**
+   * Resolve an explicitly requested store for listing creation. The store
+   * must belong to the caller's vendor and be ACTIVE — 404 intentionally
+   * covers both "doesn't exist" and "owned by another vendor" so the
+   * response can't be used to enumerate other vendors' store ids.
+   */
+  private async findOwnedActiveStore(userId: string, storeId: string) {
+    const vendorId = await this.findVendorId(userId);
+    const store = await this.prisma.store.findFirst({
+      where: { id: storeId, vendorId },
+      select: { id: true, status: true },
+    });
+    if (!store) {
+      throw new NotFoundException('Store not found');
+    }
+    if (store.status !== 'ACTIVE') {
+      throw new BadRequestException(
+        'This store is not active — reactivate it before creating listings',
+      );
     }
     return store;
   }

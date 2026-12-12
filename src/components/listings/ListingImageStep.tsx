@@ -35,6 +35,7 @@ import {
   MIN_IMAGES_PER_LISTING,
   validateListingImage,
 } from "@/lib/listing-image";
+import { getActiveStoreId, toStoreSelectionError } from "@/lib/active-store";
 import { createListingDraft } from "@/lib/listings-api";
 import { uploadListingImage, deleteListingMedia } from "@/lib/listing-media";
 import type { ListingImageDraft } from "@/types/listing";
@@ -104,6 +105,9 @@ export function ListingImageStep() {
         categoryId: draft.categoryId,
         description: draft.description || undefined,
         mediaMode: "IMAGE",
+        // Read at call time — a dashboard store switch before this draft
+        // is created must pick the new store, not a stale one.
+        storeId: getActiveStoreId() ?? undefined,
       }).then((listing) => {
         setListingId(listing.id);
         return listing.id;
@@ -111,9 +115,11 @@ export function ListingImageStep() {
     }
     try {
       return await listingIdPromiseRef.current;
-    } catch {
+    } catch (err) {
       listingIdPromiseRef.current = null;
-      return null;
+      // Surface the real failure (e.g. stale store selection) instead of
+      // swallowing it behind a generic draft error.
+      throw toStoreSelectionError(err) ?? err;
     }
   }, [draft.listingId, draft.categoryId, draft.title, draft.type, draft.description, setListingId]);
 

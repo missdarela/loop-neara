@@ -15,7 +15,7 @@ const DEFAULT_LIMIT = 20;
  * so shared links never rot when a store/listing slug changes.
  */
 export interface NotificationTarget {
-  kind: 'creator_post' | 'listing' | 'creator_profile';
+  kind: 'creator_post' | 'listing' | 'creator_profile' | 'store_review';
   url: string;
 }
 
@@ -28,6 +28,7 @@ export interface NotifyInput {
   creatorPostId?: string;
   listingId?: string;
   commentId?: string;
+  storeReviewId?: string;
   /**
    * Deterministic dedupe key — e.g. `reaction:{actor}:{post}`.
    * Globally unique; a conflict means "already notified" and is skipped.
@@ -65,6 +66,7 @@ export class NotificationsService {
           creatorPostId: input.creatorPostId ?? null,
           listingId: input.listingId ?? null,
           commentId: input.commentId ?? null,
+          storeReviewId: input.storeReviewId ?? null,
           dedupeKey: input.dedupeKey,
         },
       });
@@ -141,6 +143,9 @@ export class NotificationsService {
           },
         },
         listing: { select: { slug: true } },
+        storeReview: {
+          select: { store: { select: { slug: true } } },
+        },
         comment: {
           select: {
             id: true,
@@ -221,6 +226,7 @@ export class NotificationsService {
       creator: { user: { username: string | null } };
     } | null;
     listing: { slug: string } | null;
+    storeReview: { store: { slug: string } } | null;
     comment: {
       id: string;
       creatorPostId: string | null;
@@ -239,7 +245,16 @@ export class NotificationsService {
       `${row.actor.firstName} ${row.actor.lastName}`.trim();
 
     let target: NotificationTarget | null = null;
-    if (row.type === 'CREATOR_FOLLOW') {
+    if (row.type === 'REVIEW_RECEIVED') {
+      // The vendor lands on their store's public page where the review
+      // is visible.
+      if (row.storeReview?.store.slug) {
+        target = {
+          kind: 'store_review',
+          url: `/stores/${row.storeReview.store.slug}`,
+        };
+      }
+    } else if (row.type === 'CREATOR_FOLLOW') {
       // The follower's own profile — only navigable when they're a creator.
       if (row.actor.creatorProfile && row.actor.username) {
         target = {

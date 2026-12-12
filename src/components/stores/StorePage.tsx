@@ -25,6 +25,7 @@ import {
 } from "@/lib/engagement-api";
 import { FeedGridCard } from "@/components/feed/FeedGridCard";
 import { ContactActions } from "@/components/contact/ContactActions";
+import { StoreReviews } from "@/components/stores/StoreReviews";
 
 export function StorePage({
   slug,
@@ -277,6 +278,10 @@ export function StorePage({
           </>
         )}
       </section>
+
+      {/* Customer reviews — transaction-confirmed feedback for this
+          store only; never conflated with engagement reactions. */}
+      <StoreReviews slug={slug} storeId={store.id} />
     </main>
   );
 }

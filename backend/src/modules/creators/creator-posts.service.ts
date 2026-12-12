@@ -9,6 +9,10 @@ import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { CloudinaryFolder } from '../../cloudinary/cloudinary.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
+  decodeCursor,
+  encodeCursor,
+} from '../listings/discovery/cursor';
+import {
   CreateCreatorPostDto,
   CreatorPostLocationDto,
   UpdateCreatorPostDto,
@@ -17,6 +21,14 @@ import {
 /** Media rules enforced at publish time (and partially at upload time). */
 const MAX_MEDIA_PER_POST = 10;
 const MAX_IMAGES_PER_POST = 10;
+
+/**
+ * Server-side size cap for image uploads — mirrors the client rule in
+ * src/lib/creator-media.ts (10 MB). The transport-level multer cap is
+ * 100 MB to accommodate videos; image size is enforced per-kind here,
+ * after the MIME-derived media type is known.
+ */
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 /**
  * Owner-facing post shape — includes DRAFT/ARCHIVED posts and media
@@ -104,15 +116,69 @@ export class CreatorPostsService {
     return { post: toApiPost(post) };
   }
 
-  /** GET /creators/me/posts — all of the caller's posts, newest first. */
-  async listMine(userId: string) {
+  /**
+   * GET /creators/me/posts — the caller's posts, newest first,
+   * cursor-paginated on (createdAt, id) like the public surfaces.
+   * `status` narrows to one lifecycle bucket; `counts` returns the
+   * per-status totals so the studio can render stat cards without
+   * walking every page.
+   */
+  async listMine(
+    userId: string,
+    opts: { cursor?: string; limit?: number; status?: CreatorPostStatus } = {},
+  ) {
     const profile = await this.requireProfile(userId);
-    const posts = await this.prisma.creatorPost.findMany({
-      where: { creatorId: profile.id },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      select: POST_SELECT,
-    });
-    return { posts: posts.map(toApiPost) };
+    const limit = opts.limit ?? 24;
+
+    const decoded = opts.cursor ? decodeCursor(opts.cursor) : null;
+    if (opts.cursor && !decoded) {
+      throw new BadRequestException('Invalid cursor');
+    }
+
+    const where: Prisma.CreatorPostWhereInput = {
+      creatorId: profile.id,
+      ...(opts.status ? { status: opts.status } : {}),
+      ...(decoded
+        ? {
+            OR: [
+              { createdAt: { lt: decoded.createdAt } },
+              { createdAt: decoded.createdAt, id: { lt: decoded.id } },
+            ],
+          }
+        : {}),
+    };
+
+    const [rows, grouped] = await Promise.all([
+      this.prisma.creatorPost.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        select: POST_SELECT,
+      }),
+      this.prisma.creatorPost.groupBy({
+        by: ['status'],
+        where: { creatorId: profile.id },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    const last = page[page.length - 1];
+    const byStatus = new Map(grouped.map((g) => [g.status, g._count._all]));
+
+    return {
+      posts: page.map(toApiPost),
+      nextCursor:
+        hasMore && last
+          ? encodeCursor({ createdAt: last.createdAt, id: last.id })
+          : null,
+      counts: {
+        drafts: byStatus.get(CreatorPostStatus.DRAFT) ?? 0,
+        published: byStatus.get(CreatorPostStatus.PUBLISHED) ?? 0,
+        archived: byStatus.get(CreatorPostStatus.ARCHIVED) ?? 0,
+      },
+    };
   }
 
   /** GET /creators/me/posts/:id — one owned post. */
@@ -191,6 +257,11 @@ export class CreatorPostsService {
     if (!type) {
       throw new BadRequestException(
         'Unsupported media type — upload a JPEG/PNG/WebP image or a video file',
+      );
+    }
+    if (type === CreatorMediaType.IMAGE && file.size > MAX_IMAGE_BYTES) {
+      throw new BadRequestException(
+        'Images must be 10 MB or smaller — choose a smaller file',
       );
     }
 

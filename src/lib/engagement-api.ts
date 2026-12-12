@@ -98,7 +98,8 @@ export interface NotificationItem {
     | "COMMENT"
     | "COMMENT_REPLY"
     | "COMMENT_LIKE"
-    | "CREATOR_FOLLOW";
+    | "CREATOR_FOLLOW"
+    | "REVIEW_RECEIVED";
   reactionType: ReactionType | null;
   actor: {
     username: string | null;
@@ -107,7 +108,11 @@ export interface NotificationItem {
   };
   /** Null when the content was deleted — render a muted row. */
   target: {
-    kind: "creator_post" | "listing" | "creator_profile";
+    kind:
+      | "creator_post"
+      | "listing"
+      | "creator_profile"
+      | "store_review";
     url: string;
   } | null;
   readAt: string | null;

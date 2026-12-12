@@ -10,9 +10,20 @@
  * cookies (requires backend support for cookie-based auth).
  */
 
+import { ACTIVE_STORE_KEY } from "./active-store";
+
 const TOKEN_KEY = "loop_neara.access_token";
 
 const isBrowser = () => typeof window !== "undefined";
+
+/**
+ * Store selections belong to an account — drop them at every auth
+ * boundary so one vendor's pick can't leak into another account on the
+ * same browser. The dashboard re-persists a valid id on its next load.
+ */
+function clearActiveStoreSelection(): void {
+  window.localStorage.removeItem(ACTIVE_STORE_KEY);
+}
 
 export function getStoredToken(): string | null {
   if (!isBrowser()) return null;
@@ -22,9 +33,11 @@ export function getStoredToken(): string | null {
 export function setStoredToken(token: string): void {
   if (!isBrowser()) return;
   window.localStorage.setItem(TOKEN_KEY, token);
+  clearActiveStoreSelection();
 }
 
 export function clearStoredToken(): void {
   if (!isBrowser()) return;
   window.localStorage.removeItem(TOKEN_KEY);
+  clearActiveStoreSelection();
 }

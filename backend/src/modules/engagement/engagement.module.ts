@@ -19,7 +19,9 @@ import { NotificationsService } from './notifications.service';
     NotificationsService,
   ],
   // NotificationsService is exported so CreatorsModule can emit
-  // CREATOR_FOLLOW notifications from the follow flow.
-  exports: [NotificationsService],
+  // CREATOR_FOLLOW notifications from the follow flow; EngagementTargets
+  // is exported so CreatorsModule can reuse the either-direction
+  // UserBlock check (assertNotBlocked) in the same flow.
+  exports: [NotificationsService, EngagementTargets],
 })
 export class EngagementModule {}

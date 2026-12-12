@@ -18,12 +18,21 @@ import {
 export function FollowButton({
   username,
   className = "",
+  initialFollowing,
+  isOwner = false,
 }: {
   username: string;
   className?: string;
+  /** Seed from the profile payload (CS-06) — the lazy follow-status
+      fetch still reconciles the authoritative state. */
+  initialFollowing?: boolean;
+  /** Profile owner never follows themselves — the button is hidden. */
+  isOwner?: boolean;
 }) {
   const { status } = useAuth();
-  const [following, setFollowing] = useState<boolean | null>(null);
+  const [following, setFollowing] = useState<boolean | null>(
+    initialFollowing ?? null,
+  );
   const [busy, setBusy] = useState(false);
   const [prompt, setPrompt] = useState(false);
 
@@ -67,6 +76,8 @@ export function FollowButton({
       : following
         ? "Following"
         : "Follow";
+
+  if (isOwner) return null;
 
   return (
     <>

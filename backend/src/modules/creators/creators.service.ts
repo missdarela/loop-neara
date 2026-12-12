@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { normalizeUsername } from '../../common/username';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EngagementTargets } from '../engagement/engagement-targets';
 import { NotificationsService } from '../engagement/notifications.service';
 import { decodeCursor, encodeCursor } from '../listings/discovery/cursor';
 import {
@@ -71,6 +72,7 @@ export class CreatorsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly targets: EngagementTargets,
   ) {}
 
   // ─── activation & profile ────────────────────────────────────────────
@@ -487,6 +489,11 @@ export class CreatorsService {
     if (profile.userId === userId) {
       throw new BadRequestException('You cannot follow yourself');
     }
+    // A block in either direction makes following unavailable — the
+    // same rule comments and reactions already enforce. Runs before the
+    // upsert so a rejected attempt writes no follow row and, because
+    // notify only runs on success, emits no notification.
+    await this.targets.assertNotBlocked(userId, profile.userId);
 
     await this.prisma.creatorFollow.upsert({
       where: {
@@ -531,8 +538,13 @@ export class CreatorsService {
     return { following: false, followersCount };
   }
 
-  /** GET /creators/:username/followers — public follower list (minimal fields). */
-  async listFollowers(username: string) {
+  /**
+   * GET /creators/:username/followers — public follower list (minimal
+   * fields), cursor-paginated on (createdAt, id) like the other
+   * discovery surfaces. Rows strictly older than the cursor form the
+   * next page; a malformed cursor is a 400, matching listPublicPosts.
+   */
+  async listFollowers(username: string, cursor?: string, limit = 50) {
     const profile = await this.prisma.creatorProfile.findFirst({
       where: { user: { username: normalizeUsername(username) } },
       select: { id: true },
@@ -541,11 +553,28 @@ export class CreatorsService {
       throw new NotFoundException('Creator not found');
     }
 
+    const decoded = cursor ? decodeCursor(cursor) : null;
+    if (cursor && !decoded) {
+      throw new BadRequestException('Invalid cursor');
+    }
+
     const follows = await this.prisma.creatorFollow.findMany({
-      where: { creatorId: profile.id },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
+      where: {
+        creatorId: profile.id,
+        ...(decoded
+          ? {
+              OR: [
+                { createdAt: { lt: decoded.createdAt } },
+                { createdAt: decoded.createdAt, id: { lt: decoded.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
       select: {
+        id: true,
+        createdAt: true,
         follower: {
           select: {
             username: true,
@@ -559,8 +588,12 @@ export class CreatorsService {
       },
     });
 
+    const hasMore = follows.length > limit;
+    const page = hasMore ? follows.slice(0, limit) : follows;
+    const last = page[page.length - 1];
+
     return {
-      followers: follows.map((f) => ({
+      followers: page.map((f) => ({
         username: f.follower.username,
         displayName:
           f.follower.displayName ??
@@ -570,6 +603,10 @@ export class CreatorsService {
         avatarUrl: f.follower.avatarUrl,
         isCreator: f.follower.creatorProfile !== null,
       })),
+      nextCursor:
+        hasMore && last
+          ? encodeCursor({ createdAt: last.createdAt, id: last.id })
+          : null,
     };
   }
 

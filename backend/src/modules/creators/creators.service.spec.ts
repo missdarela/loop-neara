@@ -2,9 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { CreatorsService } from './creators.service';
+import { EngagementTargets } from '../engagement/engagement-targets';
 import { NotificationsService } from '../engagement/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -57,6 +59,10 @@ describe('CreatorsService — activation & capability coexistence', () => {
         {
           provide: NotificationsService,
           useValue: { notify: jest.fn() },
+        },
+        {
+          provide: EngagementTargets,
+          useValue: { assertNotBlocked: jest.fn() },
         },
       ],
     }).compile();
@@ -167,6 +173,10 @@ describe('CreatorsService — searchCreators', () => {
         CreatorsService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: { notify: jest.fn() } },
+        {
+          provide: EngagementTargets,
+          useValue: { assertNotBlocked: jest.fn() },
+        },
       ],
     }).compile();
     service = testModule.get<CreatorsService>(CreatorsService);
@@ -230,5 +240,250 @@ describe('CreatorsService — searchCreators', () => {
     await expect(
       service.searchCreators({ q: 'a', cursor: 'not-a-cursor' }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+
+describe('CreatorsService — follow/unfollow with blocking', () => {
+  let service: CreatorsService;
+
+  const mockPrisma = {
+    creatorProfile: { findFirst: jest.fn() },
+    creatorFollow: {
+      upsert: jest.fn(),
+      deleteMany: jest.fn(),
+      count: jest.fn(),
+    },
+  };
+  const mockNotifications = { notify: jest.fn() };
+  const mockTargets = { assertNotBlocked: jest.fn() };
+
+  const creatorRow = { id: 'creator-9', userId: 'user-9' };
+
+  beforeEach(async () => {
+    const testModule: TestingModule = await Test.createTestingModule({
+      providers: [
+        CreatorsService,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: NotificationsService, useValue: mockNotifications },
+        { provide: EngagementTargets, useValue: mockTargets },
+      ],
+    }).compile();
+    service = testModule.get<CreatorsService>(CreatorsService);
+    jest.clearAllMocks();
+    mockPrisma.creatorProfile.findFirst.mockResolvedValue(creatorRow);
+    mockTargets.assertNotBlocked.mockResolvedValue(undefined);
+    mockPrisma.creatorFollow.count.mockResolvedValue(7);
+  });
+
+  it('follows a creator — upserts the row and emits one notification', async () => {
+    const res = await service.follow('user-1', 'ownername');
+    expect(res).toEqual({ following: true, followersCount: 7 });
+    expect(mockTargets.assertNotBlocked).toHaveBeenCalledWith(
+      'user-1',
+      'user-9',
+    );
+    expect(mockPrisma.creatorFollow.upsert).toHaveBeenCalledTimes(1);
+    expect(mockNotifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipientId: 'user-9',
+        actorId: 'user-1',
+        type: 'CREATOR_FOLLOW',
+      }),
+    );
+  });
+
+  it('unfollows — deletes the row idempotently', async () => {
+    const res = await service.unfollow('user-1', 'ownername');
+    expect(res).toEqual({ following: false, followersCount: 7 });
+    expect(mockPrisma.creatorFollow.deleteMany).toHaveBeenCalledWith({
+      where: { followerId: 'user-1', creatorId: 'creator-9' },
+    });
+  });
+
+  it('rejects a self-follow without touching the database', async () => {
+    mockPrisma.creatorProfile.findFirst.mockResolvedValue({
+      id: 'creator-1',
+      userId: 'user-1',
+    });
+    await expect(service.follow('user-1', 'me')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(mockPrisma.creatorFollow.upsert).not.toHaveBeenCalled();
+    expect(mockNotifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('rejects the follow when the pair is blocked — no row, no notification', async () => {
+    // EngagementTargets.assertNotBlocked enforces the either-direction
+    // rule (blocker→blocked and blocked→blocker alike); the service
+    // delegates so the rejection is identical to comments/reactions.
+    mockTargets.assertNotBlocked.mockRejectedValue(
+      new ForbiddenException('This action is unavailable for this user'),
+    );
+    await expect(service.follow('user-1', 'ownername')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(mockPrisma.creatorFollow.upsert).not.toHaveBeenCalled();
+    expect(mockNotifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('404s on an unknown creator before any write', async () => {
+    mockPrisma.creatorProfile.findFirst.mockResolvedValue(null);
+    await expect(service.follow('user-1', 'ghost')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(mockTargets.assertNotBlocked).not.toHaveBeenCalled();
+    expect(mockPrisma.creatorFollow.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('CreatorsService — listFollowers pagination', () => {
+  let service: CreatorsService;
+
+  const mockPrisma = {
+    creatorProfile: { findFirst: jest.fn() },
+    creatorFollow: { findMany: jest.fn() },
+  };
+  const mockTargets = { assertNotBlocked: jest.fn() };
+
+  const followRow = (id: string, username: string, createdAt: Date) => ({
+    id,
+    createdAt,
+    follower: {
+      username,
+      displayName: `User ${username}`,
+      firstName: null,
+      lastName: null,
+      avatarUrl: null,
+      creatorProfile: null,
+    },
+  });
+
+  beforeEach(async () => {
+    const testModule: TestingModule = await Test.createTestingModule({
+      providers: [
+        CreatorsService,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: NotificationsService, useValue: { notify: jest.fn() } },
+        { provide: EngagementTargets, useValue: mockTargets },
+      ],
+    }).compile();
+    service = testModule.get<CreatorsService>(CreatorsService);
+    jest.clearAllMocks();
+    mockPrisma.creatorProfile.findFirst.mockResolvedValue({ id: 'creator-1' });
+  });
+
+  it('returns the first page with a nextCursor when more rows exist', async () => {
+    const t = (s: number) => new Date(`2026-03-0${s}T00:00:00Z`);
+    mockPrisma.creatorFollow.findMany.mockResolvedValue([
+      followRow('f1', 'a', t(3)),
+      followRow('f2', 'b', t(2)),
+      followRow('f3', 'c', t(1)),
+    ]);
+    const res = await service.listFollowers('alice', undefined, 2);
+    expect(res.followers).toHaveLength(2);
+    expect(res.followers.map((f) => f.username)).toEqual(['a', 'b']);
+    expect(res.nextCursor).toBeTruthy();
+    // The query over-fetches one row to detect the next page.
+    expect(mockPrisma.creatorFollow.findMany.mock.calls[0][0].take).toBe(3);
+  });
+
+  it('pages forward with the cursor — strictly older rows, no duplicates', async () => {
+    const t = (s: number) => new Date(`2026-03-0${s}T00:00:00Z`);
+    mockPrisma.creatorFollow.findMany.mockResolvedValue([
+      followRow('f1', 'a', t(3)),
+      followRow('f2', 'b', t(2)),
+      followRow('f3', 'c', t(1)),
+    ]);
+    const page1 = await service.listFollowers('alice', undefined, 2);
+    mockPrisma.creatorFollow.findMany.mockResolvedValue([
+      followRow('f3', 'c', t(1)),
+    ]);
+    const page2 = await service.listFollowers('alice', page1.nextCursor!, 2);
+    const where = mockPrisma.creatorFollow.findMany.mock.calls[1][0].where;
+    expect(where.OR).toBeDefined();
+    expect(page2.followers.map((f) => f.username)).toEqual(['c']);
+    expect(page2.nextCursor).toBeNull();
+    const seen = new Set([
+      ...page1.followers.map((f) => f.username),
+      ...page2.followers.map((f) => f.username),
+    ]);
+    expect(seen.size).toBe(3);
+  });
+
+  it('returns an empty page when the creator has no followers', async () => {
+    mockPrisma.creatorFollow.findMany.mockResolvedValue([]);
+    const res = await service.listFollowers('alice', undefined, 50);
+    expect(res).toEqual({ followers: [], nextCursor: null });
+  });
+
+  it('rejects a malformed cursor', async () => {
+    await expect(
+      service.listFollowers('alice', 'not-a-cursor', 50),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(mockPrisma.creatorFollow.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('CreatorsService — getPublicProfile viewer state', () => {
+  let service: CreatorsService;
+
+  const mockPrisma = {
+    creatorProfile: { findFirst: jest.fn() },
+    creatorFollow: {
+      count: jest.fn(),
+      findUnique: jest.fn(),
+    },
+    creatorPost: { count: jest.fn() },
+  };
+  const mockTargets = { assertNotBlocked: jest.fn() };
+
+  beforeEach(async () => {
+    const testModule: TestingModule = await Test.createTestingModule({
+      providers: [
+        CreatorsService,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: NotificationsService, useValue: { notify: jest.fn() } },
+        { provide: EngagementTargets, useValue: mockTargets },
+      ],
+    }).compile();
+    service = testModule.get<CreatorsService>(CreatorsService);
+    jest.clearAllMocks();
+    mockPrisma.creatorProfile.findFirst.mockResolvedValue(profileRow);
+    mockPrisma.creatorFollow.count.mockResolvedValue(4);
+    mockPrisma.creatorPost.count.mockResolvedValue(9);
+    mockPrisma.creatorFollow.findUnique.mockResolvedValue(null);
+  });
+
+  it('anonymous viewer — safe defaults, no viewer lookup', async () => {
+    const res = await service.getPublicProfile('alice');
+    expect(res.profile.isFollowing).toBe(false);
+    expect(res.profile.isOwner).toBe(false);
+    expect(mockPrisma.creatorFollow.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('profile owner — isOwner true', async () => {
+    const res = await service.getPublicProfile('alice', 'user-1');
+    expect(res.profile.isOwner).toBe(true);
+  });
+
+  it('existing follower — isFollowing true', async () => {
+    mockPrisma.creatorFollow.findUnique.mockResolvedValue({ id: 'f-1' });
+    const res = await service.getPublicProfile('alice', 'user-2');
+    expect(res.profile.isFollowing).toBe(true);
+    expect(res.profile.isOwner).toBe(false);
+  });
+
+  it('authenticated non-follower — accurate false values', async () => {
+    const res = await service.getPublicProfile('alice', 'user-3');
+    expect(res.profile.isFollowing).toBe(false);
+    expect(res.profile.isOwner).toBe(false);
+  });
+
+  it('404s for a nonexistent creator', async () => {
+    mockPrisma.creatorProfile.findFirst.mockResolvedValue(null);
+    await expect(service.getPublicProfile('ghost')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });

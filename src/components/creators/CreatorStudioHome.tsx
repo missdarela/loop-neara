@@ -21,6 +21,7 @@ import { useAuth } from "@/components/auth/AuthContext";
 import {
   activateCreator,
   getMyCreatorPosts,
+  type CreatorPostCounts,
   getMyCreatorProfile,
   type CreatorPost,
   type CreatorProfilePublic,
@@ -29,6 +30,7 @@ import {
 export function CreatorStudioHome() {
   const [profile, setProfile] = useState<CreatorProfilePublic | null>(null);
   const [posts, setPosts] = useState<CreatorPost[]>([]);
+  const [counts, setCounts] = useState<CreatorPostCounts | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -38,8 +40,9 @@ export function CreatorStudioHome() {
     try {
       const { profile: p } = await getMyCreatorProfile();
       setProfile(p);
-      const { posts: mine } = await getMyCreatorPosts();
+      const { posts: mine, counts: c } = await getMyCreatorPosts();
       setPosts(mine);
+      setCounts(c);
       setState("ready");
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) {
@@ -95,8 +98,10 @@ export function CreatorStudioHome() {
     return <ActivationForm onActivated={() => void load()} />;
   }
 
-  const published = posts.filter((p) => p.status === "PUBLISHED").length;
-  const drafts = posts.filter((p) => p.status === "DRAFT").length;
+  // Per-status totals come from the API — the loaded page only holds
+  // the newest posts, not the full set.
+  const published = counts?.published ?? 0;
+  const drafts = counts?.drafts ?? 0;
   const recent = posts.slice(0, 6);
 
   return (
@@ -131,7 +136,7 @@ export function CreatorStudioHome() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Posts" value={profile.postsCount} />
+        <Stat label="Posts" value={published + drafts + (counts?.archived ?? 0)} />
         <Stat label="Published" value={published} />
         <Stat label="Drafts" value={drafts} />
         <Stat label="Followers" value={profile.followersCount} />

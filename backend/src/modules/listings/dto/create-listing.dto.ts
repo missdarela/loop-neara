@@ -143,6 +143,15 @@ export class CreateListingDto {
   @IsNotEmpty()
   categoryId: string;
 
+  /**
+   * Optional store the listing belongs to — must be one of the caller's
+   * ACTIVE stores. Omitted → the vendor's earliest ACTIVE store.
+   */
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  storeId?: string;
+
   @IsOptional()
   @ValidateNested()
   @Type(() => ListingLocationDto)

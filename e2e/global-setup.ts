@@ -83,6 +83,17 @@ export default async function globalSetup() {
   });
   if (vn.status !== 201) throw new Error(`vendor failed: ${JSON.stringify(vn.body)}`);
 
+  // second shopper + second vendor — Day 4.8 cross-account UAT identities
+  const sh2U = `pw_sh2_${T}`;
+  const sh2Token = await registerUser(sh2U);
+  const vn2U = `pw_vn2_${T}`;
+  const vn2Token = await registerUser(vn2U, "SELLER");
+  const vn2 = await req("POST", "/vendors", {
+    token: vn2Token,
+    body: { storeName: `PW Store B ${T}` },
+  });
+  if (vn2.status !== 201) throw new Error(`vendor2 failed: ${JSON.stringify(vn2.body)}`);
+
   // all three
   const allU = `pw_all_${T}`;
   const allToken = await registerUser(allU, "SELLER");
@@ -128,6 +139,8 @@ export default async function globalSetup() {
   const fixtures = {
     password,
     shopper: { email: `${shU}@e2e.test`, username: shU },
+    shopper2: { email: `${sh2U}@e2e.test`, username: sh2U, token: sh2Token },
+    vendor2: { email: `${vn2U}@e2e.test`, username: vn2U, token: vn2Token },
     creator: { email: `${crU}@e2e.test`, username: crU, token: crToken },
     vendor: { email: `${vnU}@e2e.test`, username: vnU, token: vnToken },
     allThree: { email: `${allU}@e2e.test`, username: allU, token: allToken },

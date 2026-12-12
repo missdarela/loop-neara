@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Users, UserMinus, UserPlus } from "@phosphor-icons/react";
+import { Users, UserMinus } from "@phosphor-icons/react";
 import { ApiError } from "@/lib/api";
 import {
   getCreatorFollowers,
@@ -23,22 +23,27 @@ type Tab = "followers" | "following";
 
 export function CreatorFollowersManager() {
   const [tab, setTab] = useState<Tab>("followers");
+  const [username, setUsername] = useState<string | null>(null);
   const [followers, setFollowers] = useState<CreatorFollower[]>([]);
+  const [followersCursor, setFollowersCursor] = useState<string | null>(null);
   const [following, setFollowing] = useState<FollowedCreator[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error" | "not-creator">(
     "loading",
   );
   const [busyUser, setBusyUser] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
     setState("loading");
     try {
       const { profile } = await getMyCreatorProfile();
+      setUsername(profile.username);
       const [f, g] = await Promise.all([
         getCreatorFollowers(profile.username),
         getMyFollowing(),
       ]);
       setFollowers(f.followers);
+      setFollowersCursor(f.nextCursor);
       setFollowing(g.following);
       setState("ready");
     } catch (e) {
@@ -51,8 +56,35 @@ export function CreatorFollowersManager() {
   }, []);
 
   useEffect(() => {
-    void load();
+    // Defer so load's loading-state update doesn't run synchronously
+    // inside the effect body.
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
+
+  async function loadMoreFollowers() {
+    if (!username || !followersCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await getCreatorFollowers(username, {
+        cursor: followersCursor,
+      });
+      setFollowers((prev) => {
+        const seen = new Set(prev.map((f) => f.username ?? f.displayName));
+        return [
+          ...prev,
+          ...page.followers.filter(
+            (f) => !seen.has(f.username ?? f.displayName),
+          ),
+        ];
+      });
+      setFollowersCursor(page.nextCursor);
+    } catch {
+      // ignore — next manual retry reloads the list
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function unfollow(username: string) {
     setBusyUser(username);
@@ -203,6 +235,19 @@ export function CreatorFollowersManager() {
                 </li>
               ))}
         </ul>
+      )}
+
+      {tab === "followers" && followersCursor && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => void loadMoreFollowers()}
+            disabled={loadingMore}
+            className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-border-strong disabled:opacity-60"
+          >
+            {loadingMore ? "Loading…" : "Load more"}
+          </button>
+        </div>
       )}
     </div>
   );

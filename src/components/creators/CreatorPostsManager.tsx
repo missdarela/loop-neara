@@ -30,19 +30,24 @@ type Filter = "ALL" | "PUBLISHED" | "DRAFT" | "ARCHIVED";
 
 export function CreatorPostsManager() {
   const [posts, setPosts] = useState<CreatorPost[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [state, setState] = useState<"loading" | "ready" | "error" | "not-creator">(
     "loading",
   );
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (f: Filter) => {
     setState("loading");
     try {
       await getMyCreatorProfile();
-      const { posts: mine } = await getMyCreatorPosts();
-      setPosts(mine);
+      const page = await getMyCreatorPosts({
+        status: f === "ALL" ? undefined : f,
+      });
+      setPosts(page.posts);
+      setNextCursor(page.nextCursor);
       setState("ready");
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) {
@@ -54,15 +59,39 @@ export function CreatorPostsManager() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    // Defer so load's loading-state update doesn't run synchronously
+    // inside the effect body.
+    const timer = window.setTimeout(() => void load(filter), 0);
+    return () => window.clearTimeout(timer);
+  }, [filter, load]);
+
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const page = await getMyCreatorPosts({
+        cursor: nextCursor,
+        status: filter === "ALL" ? undefined : filter,
+      });
+      setPosts((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        return [...prev, ...page.posts.filter((p) => !seen.has(p.id))];
+      });
+      setNextCursor(page.nextCursor);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Could not load more posts.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function act(id: string, fn: () => Promise<unknown>) {
     setBusyId(id);
     setError(null);
     try {
       await fn();
-      await load();
+      await load(filter);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Action failed.");
     } finally {
@@ -105,7 +134,7 @@ export function CreatorPostsManager() {
         <p className="text-sm text-muted">Couldn&rsquo;t load your posts.</p>
         <button
           type="button"
-          onClick={() => void load()}
+          onClick={() => void load(filter)}
           className="mt-4 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
         >
           Try again
@@ -113,9 +142,6 @@ export function CreatorPostsManager() {
       </div>
     );
   }
-
-  const filtered =
-    filter === "ALL" ? posts : posts.filter((p) => p.status === filter);
 
   return (
     <div className="space-y-5">
@@ -153,7 +179,7 @@ export function CreatorPostsManager() {
         </p>
       )}
 
-      {filtered.length === 0 ? (
+      {posts.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border py-16 text-center">
           <FilmSlate
             size={28}
@@ -173,7 +199,7 @@ export function CreatorPostsManager() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {filtered.map((post) => (
+          {posts.map((post) => (
             <PostCard
               key={post.id}
               post={post}
@@ -191,6 +217,19 @@ export function CreatorPostsManager() {
               }}
             />
           ))}
+        </div>
+      )}
+
+      {nextCursor && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => void loadMore()}
+            disabled={loadingMore}
+            className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-border-strong disabled:opacity-60"
+          >
+            {loadingMore ? "Loading…" : "Load more"}
+          </button>
         </div>
       )}
     </div>

@@ -246,6 +246,20 @@ describe('CommentsService', () => {
     );
   });
 
+  it('rejects commenting when the pair is blocked — no comment row', async () => {
+    mockTargets.assertNotBlocked.mockRejectedValue(
+      new ForbiddenException('This action is unavailable for this user'),
+    );
+    await expect(
+      service.create('user-1', {
+        targetType: 'creator_post',
+        targetId: 'post-1',
+        body: 'Nice!',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.comment.create).not.toHaveBeenCalled();
+  });
+
   it('creates a reply, bumps replyCount, notifies parent author', async () => {
     prisma.comment.findUnique.mockResolvedValue({
       id: 'c-parent',

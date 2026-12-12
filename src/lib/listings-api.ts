@@ -67,6 +67,11 @@ interface CreateDraftPayload {
   description?: string;
   /** Defaults to VIDEO when omitted. */
   mediaMode?: "VIDEO" | "IMAGE";
+  /**
+   * Store the draft belongs to — the dashboard's selected store.
+   * Omitted → the backend falls back to the vendor's primary ACTIVE store.
+   */
+  storeId?: string;
 }
 
 interface ListingResponse {

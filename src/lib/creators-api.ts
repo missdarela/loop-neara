@@ -265,11 +265,19 @@ export interface CreatorFollower {
   isCreator: boolean;
 }
 
-export async function getCreatorFollowers(username: string): Promise<{
+export async function getCreatorFollowers(
+  username: string,
+  opts: { cursor?: string | null; limit?: number } = {},
+): Promise<{
   followers: CreatorFollower[];
+  nextCursor: string | null;
 }> {
+  const params = new URLSearchParams();
+  if (opts.cursor) params.set("cursor", opts.cursor);
+  if (opts.limit) params.set("limit", String(opts.limit));
+  const qs = params.toString();
   return apiRequestAuth(
-    `/creators/${encodeURIComponent(username)}/followers`,
+    `/creators/${encodeURIComponent(username)}/followers${qs ? `?${qs}` : ""}`,
   );
 }
 
@@ -318,10 +326,31 @@ export async function createCreatorPost(
   });
 }
 
-export async function getMyCreatorPosts(): Promise<{
+export interface CreatorPostCounts {
+  drafts: number;
+  published: number;
+  archived: number;
+}
+
+export interface MyCreatorPostsPage {
   posts: CreatorPost[];
-}> {
-  return apiRequestAuth("/creators/me/posts");
+  nextCursor: string | null;
+  counts: CreatorPostCounts;
+}
+
+export async function getMyCreatorPosts(
+  opts: {
+    cursor?: string | null;
+    limit?: number;
+    status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  } = {},
+): Promise<MyCreatorPostsPage> {
+  const params = new URLSearchParams();
+  if (opts.cursor) params.set("cursor", opts.cursor);
+  if (opts.limit) params.set("limit", String(opts.limit));
+  if (opts.status) params.set("status", opts.status);
+  const qs = params.toString();
+  return apiRequestAuth(`/creators/me/posts${qs ? `?${qs}` : ""}`);
 }
 
 export async function getMyCreatorPost(id: string): Promise<{

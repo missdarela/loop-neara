@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   ListingStatus,
   ListingType,
@@ -495,6 +499,256 @@ describe('ListingsService', () => {
       });
       expect(mockPrismaService.listing.update).toHaveBeenCalled();
       expect(result).toBeDefined();
+    });
+  });
+
+  describe('create — explicit storeId', () => {
+    beforeEach(() => {
+      mockPrismaService.category.findUnique.mockResolvedValue({
+        id: mockCategoryId,
+        type: 'PRODUCT',
+      });
+      mockPrismaService.listing.create.mockResolvedValue({ id: 'listing-1' });
+    });
+
+    const baseDto = {
+      title: 'Test Product',
+      type: ListingType.PRODUCT,
+      categoryId: mockCategoryId,
+    };
+
+    it('creates under the explicitly selected owned ACTIVE store', async () => {
+      mockPrismaService.store.findFirst.mockResolvedValue({
+        id: 'store-b',
+        status: 'ACTIVE',
+      });
+
+      await service.create(mockUserId, { ...baseDto, storeId: 'store-b' });
+
+      expect(mockPrismaService.store.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'store-b', vendorId: mockVendorId },
+        }),
+      );
+      expect(mockPrismaService.listing.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            store: { connect: { id: 'store-b' } },
+          }),
+        }),
+      );
+    });
+
+    it('404s for a store owned by another vendor', async () => {
+      mockPrismaService.store.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(mockUserId, { ...baseDto, storeId: 'foreign-store' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.listing.create).not.toHaveBeenCalled();
+    });
+
+    it('404s for a non-existent store', async () => {
+      mockPrismaService.store.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(mockUserId, { ...baseDto, storeId: 'missing-store' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('rejects an inactive (deactivated) store', async () => {
+      mockPrismaService.store.findFirst.mockResolvedValue({
+        id: 'store-b',
+        status: 'INACTIVE',
+      });
+
+      await expect(
+        service.create(mockUserId, { ...baseDto, storeId: 'store-b' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.listing.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a suspended store', async () => {
+      mockPrismaService.store.findFirst.mockResolvedValue({
+        id: 'store-b',
+        status: 'SUSPENDED',
+      });
+
+      await expect(
+        service.create(mockUserId, { ...baseDto, storeId: 'store-b' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('falls back to the primary ACTIVE store when storeId is omitted', async () => {
+      mockPrismaService.store.findFirst.mockResolvedValue({
+        id: mockStoreId,
+        status: 'ACTIVE',
+      });
+
+      await service.create(mockUserId, baseDto);
+
+      expect(mockPrismaService.store.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { vendorId: mockVendorId, status: 'ACTIVE' },
+        }),
+      );
+      expect(mockPrismaService.listing.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            store: { connect: { id: mockStoreId } },
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('update — published listing invariants', () => {
+    const publishedListing = {
+      id: 'listing-1',
+      title: 'T',
+      description: 'Valid description',
+      type: ListingType.PRODUCT,
+      condition: 'NEW',
+      servicePricingType: null,
+      status: ListingStatus.PUBLISHED,
+      categoryId: mockCategoryId,
+      locationId: 'loc-1',
+      mediaMode: 'VIDEO',
+      location: { latitude: 6.5, longitude: 3.37 },
+      store: {
+        status: 'ACTIVE',
+        contactEmailVerified: true,
+        contactPhoneVerified: false,
+      },
+    };
+
+    const publishedService = {
+      ...publishedListing,
+      type: ListingType.SERVICE,
+      condition: null,
+      servicePricingType: ServicePricingType.FIXED,
+    };
+
+    beforeEach(() => {
+      mockPrismaService.listing.findFirst.mockResolvedValue(publishedListing);
+      mockPrismaService.category.findUnique.mockResolvedValue({
+        id: mockCategoryId,
+        type: 'PRODUCT',
+      });
+      mockPrismaService.video.findMany.mockResolvedValue([
+        { durationSeconds: 60 },
+      ]);
+      mockPrismaService.image.count.mockResolvedValue(0);
+      mockPrismaService.$transaction.mockImplementation(
+        (promises: Promise<unknown>[]) => Promise.all(promises),
+      );
+      mockPrismaService.listing.update.mockResolvedValue(publishedListing);
+    });
+
+    it('rejects clearing the description on a published product', async () => {
+      await expect(
+        service.update(mockUserId, 'listing-1', { description: '' }),
+      ).rejects.toThrow('must have a description');
+      expect(mockPrismaService.listing.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a whitespace-only description', async () => {
+      await expect(
+        service.update(mockUserId, 'listing-1', { description: '   ' }),
+      ).rejects.toThrow('must have a description');
+    });
+
+    it('rejects nulling the required condition on a published product', async () => {
+      await expect(
+        service.update(mockUserId, 'listing-1', { condition: null }),
+      ).rejects.toThrow('must have a condition');
+    });
+
+    it('allows a valid condition change on a published product', async () => {
+      await service.update(mockUserId, 'listing-1', {
+        condition: 'USED_LIKE_NEW' as never,
+      });
+      expect(mockPrismaService.listing.update).toHaveBeenCalled();
+    });
+
+    it('rejects nulling servicePricingType on a published service', async () => {
+      mockPrismaService.listing.findFirst.mockResolvedValue(publishedService);
+      mockPrismaService.category.findUnique.mockResolvedValue({
+        id: mockCategoryId,
+        type: 'SERVICE',
+      });
+
+      await expect(
+        service.update(mockUserId, 'listing-1', { servicePricingType: null }),
+      ).rejects.toThrow('servicePricingType');
+    });
+
+    it('allows a valid servicePricingType change on a published service', async () => {
+      mockPrismaService.listing.findFirst.mockResolvedValue(publishedService);
+      mockPrismaService.category.findUnique.mockResolvedValue({
+        id: mockCategoryId,
+        type: 'SERVICE',
+      });
+
+      await service.update(mockUserId, 'listing-1', {
+        servicePricingType: ServicePricingType.STARTING_FROM,
+      });
+      expect(mockPrismaService.listing.update).toHaveBeenCalled();
+    });
+
+    it('rejects removing the location from a published listing', async () => {
+      await expect(
+        service.update(mockUserId, 'listing-1', { location: null }),
+      ).rejects.toThrow('location with coordinates');
+      expect(mockPrismaService.listing.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a location replacement without coordinates', async () => {
+      await expect(
+        service.update(mockUserId, 'listing-1', {
+          location: { city: 'Lagos' } as never,
+        }),
+      ).rejects.toThrow('location with coordinates');
+    });
+
+    it('allows a location replacement that carries valid coordinates', async () => {
+      await service.update(mockUserId, 'listing-1', {
+        location: { city: 'Abuja', latitude: 9.06, longitude: 7.49 } as never,
+      });
+      expect(mockPrismaService.listing.update).toHaveBeenCalled();
+    });
+
+    it('allows ordinary field edits while the merged state stays valid', async () => {
+      await service.update(mockUserId, 'listing-1', {
+        title: 'New title',
+        description: 'Updated but still valid',
+        price: 1500,
+      });
+      expect(mockPrismaService.listing.update).toHaveBeenCalled();
+    });
+
+    it('still permits unpublishing (status changes skip the gate)', async () => {
+      await service.update(mockUserId, 'listing-1', {
+        status: ListingStatus.ARCHIVED,
+      });
+      expect(mockPrismaService.listing.update).toHaveBeenCalled();
+    });
+
+    it('lets incomplete drafts save freely (no publish gate)', async () => {
+      mockPrismaService.listing.findFirst.mockResolvedValue({
+        ...publishedListing,
+        status: ListingStatus.DRAFT,
+      });
+      // location: null disconnects the row — orphan cleanup is best-effort.
+      mockPrismaService.location.delete.mockResolvedValue({});
+
+      // Clearing description + location is legal while the row is a draft —
+      // the invariants only bind once the listing is (or becomes) PUBLISHED.
+      await service.update(mockUserId, 'listing-1', {
+        description: '',
+        location: null,
+      });
+      expect(mockPrismaService.listing.update).toHaveBeenCalled();
     });
   });
 

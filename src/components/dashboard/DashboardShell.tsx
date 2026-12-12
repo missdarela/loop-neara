@@ -14,17 +14,20 @@ import {
   ChatCircle,
   GearSix,
   House,
+  Star,
   Storefront,
   Tag,
   UserCircle,
 } from "@phosphor-icons/react";
 import { FyndSymbol } from "../brand/FyndSymbol";
 import { useVendorDashboard } from "./VendorDashboardContext";
+import { VendorStatusBanner } from "./VendorStatusBanner";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: House, exact: true },
   { href: "/dashboard/stores", label: "Stores", icon: Storefront },
   { href: "/dashboard/listings", label: "Listings", icon: Tag },
+  { href: "/dashboard/reviews", label: "Reviews", icon: Star },
   { href: "/dashboard/messages", label: "Messages", icon: ChatCircle },
   { href: "/dashboard/profile", label: "Profile", icon: UserCircle },
   { href: "/dashboard/settings", label: "Settings", icon: GearSix },
@@ -37,7 +40,7 @@ function isActive(pathname: string, href: string, exact?: boolean): boolean {
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { stores, activeStoreId, setActiveStoreId } =
+  const { stores, activeStoreId, setActiveStoreId, vendor } =
     useVendorDashboard();
 
   return (
@@ -56,7 +59,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
           <div className="mx-auto flex items-center gap-2 sm:mx-0">
             <FyndSymbol size={22} />
-            <span className="text-sm font-bold text-foreground">
+            {/* Brand text drops below sm — the row (Shopping link +
+                switcher) otherwise overflows narrow viewports. */}
+            <span className="hidden text-sm font-bold text-foreground sm:inline">
               Vendor Dashboard
             </span>
           </div>
@@ -64,14 +69,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* Store switcher — only meaningful with 2+ stores, but shown
               always so the active store is never ambiguous. */}
           {stores.length > 0 && (
-            <label className="flex items-center gap-2">
+            <label className="flex min-w-0 items-center gap-2">
               <span className="hidden text-xs text-muted md:inline">
                 Store
               </span>
               <select
                 value={activeStoreId ?? ""}
                 onChange={(e) => setActiveStoreId(e.target.value)}
-                className="max-w-[10rem] truncate rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none"
+                className="min-w-0 max-w-[10rem] truncate rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none"
                 aria-label="Active store"
               >
                 {stores.map((s) => (
@@ -109,6 +114,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
       </header>
+
+      {/* Vendor-level account restriction — persisted across every
+          dashboard route; returns null while loading or when ACTIVE. */}
+      {vendor && <VendorStatusBanner status={vendor.status} />}
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 gap-6 px-4 py-6">
         {/* ── Sidebar (desktop) ──────────────────────────────── */}

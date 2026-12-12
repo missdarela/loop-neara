@@ -59,7 +59,7 @@ export function ListingWizardShell({
   const width = wide ? "max-w-5xl" : "max-w-lg";
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background text-foreground">
+    <div className="flex min-h-full flex-1 flex-col overflow-x-clip bg-background text-foreground">
       {/* Header: wordmark · progress · step counter */}
       <div
         className={`mx-auto flex w-full ${width} items-center justify-between gap-4 px-5 py-4`}

@@ -16,6 +16,7 @@ import {
   ChatCircle,
   FilmSlate,
   PencilSimple,
+  Star,
   Storefront,
   UserCircle,
 } from "@phosphor-icons/react";
@@ -174,6 +175,10 @@ export function AccountPanel() {
         <Link href="/account/saved" className={linkClass}>
           <BookmarkSimple size={18} aria-hidden="true" />
           Saved
+        </Link>
+        <Link href="/account/reviews" className={linkClass}>
+          <Star size={18} aria-hidden="true" />
+          Your reviews
         </Link>
         {isCreator ? (
           <Link href="/creator" className={linkClass}>

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getListingBySlug } from "@/lib/listings-api";
 import { getRelatedListings } from "@/lib/discovery-api";
 import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { ListingBackButton } from "@/components/listings/ListingBackButton";
 import { ContactActions } from "@/components/contact/ContactActions";
 import { EngagementBar } from "@/components/engagement/EngagementBar";
 import { FeedGridCard } from "@/components/feed/FeedGridCard";
@@ -71,6 +72,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-6">
+      <ListingBackButton />
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr]">
         {/* Media — all videos + images via the gallery */}
         <ListingMediaGallery videos={listing.videos} images={listing.images} />

@@ -17,6 +17,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ACTIVE_STORE_KEY } from "@/lib/active-store";
 import { ApiError } from "@/lib/api";
 import { getMyListings, type VendorListing } from "@/lib/listings-api";
 import { getStoredToken } from "@/lib/token-storage";
@@ -25,8 +26,6 @@ import {
   type StoreProfile,
   type VendorProfile,
 } from "@/lib/vendors";
-
-const ACTIVE_STORE_KEY = "fynd.dashboard.activeStoreId";
 
 interface DashboardContextValue {
   vendor: VendorProfile | null;

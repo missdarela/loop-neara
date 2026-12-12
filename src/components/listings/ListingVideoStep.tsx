@@ -31,6 +31,7 @@ import {
   VIDEO_ACCEPT,
   validateListingVideo,
 } from "@/lib/listing-video";
+import { getActiveStoreId, toStoreSelectionError } from "@/lib/active-store";
 import { createListingDraft } from "@/lib/listings-api";
 import { uploadListingVideo, deleteListingMedia } from "@/lib/listing-media";
 import { detectRecorderSupport } from "@/lib/media-recorder";
@@ -144,6 +145,11 @@ export function ListingVideoStep() {
             categoryId: draft.categoryId,
             description: draft.description || undefined,
             mediaMode: "VIDEO",
+            // Read at call time — a dashboard store switch before this
+            // draft is created must pick the new store, not a stale one.
+            storeId: getActiveStoreId() ?? undefined,
+          }).catch((err: unknown) => {
+            throw toStoreSelectionError(err) ?? err;
           });
           listingId = listing.id;
           setListingId(listingId);
