@@ -13,7 +13,7 @@ import {
 
 /**
  * GET /stores query params — public store discovery/search.
- * `q` matches store name + description. lat/lng/radiusKm must be
+ * `q` matches store name + description + category names. lat/lng/radiusKm must be
  * supplied together (enforced in the service) — they form the shopper's
  * geo intent, identical to the listing feed.
  */

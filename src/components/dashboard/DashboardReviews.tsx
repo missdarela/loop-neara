@@ -57,7 +57,7 @@ function ReplyEditor({
       await onSubmit(body.trim());
     } catch (e) {
       setError(
-        e instanceof ApiError ? e.message : "Could not save — try again.",
+        e instanceof ApiError ? e.message : "Could not save. Try again.",
       );
       setBusy(false);
     }
@@ -126,7 +126,7 @@ export function DashboardReviews() {
         setNextCursor(page.nextCursor);
       })
       .catch(() => {
-        if (!cancelled) setError("Could not load reviews — try again.");
+        if (!cancelled) setError("Could not load reviews. Try again.");
       });
     return () => {
       cancelled = true;
@@ -160,7 +160,7 @@ export function DashboardReviews() {
       reload();
     } catch (e) {
       setError(
-        e instanceof ApiError ? e.message : "Could not delete — try again.",
+        e instanceof ApiError ? e.message : "Could not delete. Try again.",
       );
     } finally {
       setDeletingReply(null);
@@ -179,7 +179,7 @@ export function DashboardReviews() {
     <div className="max-w-3xl">
       <h1 className="text-xl font-semibold text-foreground">Reviews</h1>
       <p className="mt-1 text-sm text-muted">
-        Customer reviews for {storeName ?? "your store"} — you can reply
+        Customer reviews for {storeName ?? "your store"}. You can reply
         publicly once per review.
       </p>
 
@@ -189,7 +189,7 @@ export function DashboardReviews() {
         <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-surface p-4">
           {summary.total === 0 ? (
             <p className="text-sm text-muted">
-              No reviews yet — reviews customers write on your public
+              No reviews yet. Reviews customers write on your public
               store page appear here.
             </p>
           ) : (

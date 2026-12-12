@@ -57,7 +57,7 @@ export class MailService {
    * verification record so no unusable token is left behind.
    */
   async sendVerificationEmail(input: VerificationEmailInput): Promise<void> {
-    const subject = `Verify your ${input.storeName} contact email — FYND`;
+    const subject = `Verify your ${input.storeName} contact email · FYND`;
     const html = verificationEmailHtml(input);
 
     if (!this.resend) {
@@ -114,10 +114,10 @@ function verificationEmailHtml(input: VerificationEmailInput): string {
         </p>
         <p style="margin:0 0 20px;font-size:12px;line-height:1.6;word-break:break-all;color:#6b7280;">${input.verifyUrl}</p>
         <p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">
-          If you didn't request this, you can safely ignore this email — the link expires and can't be used by anyone else.
+          If you didn't request this, you can safely ignore this email. The link expires and can't be used by anyone else.
         </p>
       </div>
-      <p style="margin:16px 0 0;font-size:12px;color:#9ca3af;text-align:center;">FYND — video-first local marketplace</p>
+      <p style="margin:16px 0 0;font-size:12px;color:#9ca3af;text-align:center;">FYND · video-first local marketplace</p>
     </div>
   </body>
 </html>`;

@@ -588,7 +588,7 @@ export class CommentsService {
     // Slot claims kept colliding — a transient failure, NOT a full pin
     // set; the client can retry and may well succeed.
     throw new ServiceUnavailableException(
-      'Could not claim a pin slot — please try again',
+      'Could not claim a pin slot. Please try again',
     );
   }
 

@@ -26,6 +26,7 @@ import {
   MapPin,
   Package,
   Storefront,
+  Tag,
   User,
   Warning,
   Wrench,
@@ -53,8 +54,11 @@ import {
   type CreatorSearchResult,
 } from "@/lib/creators-api";
 import {
+  categoryToSuggestion,
   creatorToSuggestion,
   listingToSuggestion,
+  matchCategories,
+  rankSuggestions,
   storeToSuggestion,
   type SearchSuggestion,
   type SuggestionKind,
@@ -83,12 +87,17 @@ const RADIUS_OPTIONS = [5, 10, 25, 50] as const;
 /** Autocomplete tuning — debounce + minimum term length. */
 const SUGGEST_DEBOUNCE_MS = 350;
 const SUGGEST_MIN_LEN = 2;
+/** Hard cap on rendered rows — categories + entities interleaved. */
+const SUGGEST_MAX = 12;
+/** Max category rows offered per query — entities keep the majority. */
+const SUGGEST_MAX_CATEGORIES = 5;
 
 const KIND_LABEL: Record<SuggestionKind, string> = {
   product: "Product",
   service: "Service",
   store: "Store",
   creator: "Creator",
+  category: "Category",
 };
 
 interface Geo {
@@ -256,11 +265,29 @@ export function SearchPage() {
           return;
         }
         setSuggestStatus("loading");
+        // Category matches are local (trees already fetched for the
+        // filter) — zero extra requests. Scoped the same way as the
+        // category dropdown: stores/creators get none.
+        const catForest =
+          typeFilter === "PRODUCT"
+            ? productCategories
+            : typeFilter === "SERVICE"
+              ? serviceCategories
+              : typeFilter === "all"
+                ? mergeCategoryTrees(productCategories, serviceCategories)
+                : [];
+        const catRows = matchCategories(term, catForest)
+          .slice(0, SUGGEST_MAX_CATEGORIES)
+          .map(categoryToSuggestion);
         loadSuggestions(term, typeFilter)
           .then((rows) => {
             if (seq !== suggestSeq.current) return;
-            setSuggestions(rows);
-            setSuggestStatus(rows.length > 0 ? "ok" : "empty");
+            const merged = rankSuggestions(term, [...catRows, ...rows]).slice(
+              0,
+              SUGGEST_MAX,
+            );
+            setSuggestions(merged);
+            setSuggestStatus(merged.length > 0 ? "ok" : "empty");
             setHighlight(-1);
           })
           .catch(() => {
@@ -272,7 +299,14 @@ export function SearchPage() {
       term.length < SUGGEST_MIN_LEN ? 0 : SUGGEST_DEBOUNCE_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [input, typeFilter, suggestOpen, loadSuggestions]);
+  }, [
+    input,
+    typeFilter,
+    suggestOpen,
+    loadSuggestions,
+    productCategories,
+    serviceCategories,
+  ]);
 
   const runSearch = useCallback(
     async (cursor?: string) => {
@@ -353,7 +387,7 @@ export function SearchPage() {
           message:
             error instanceof Error
               ? error.message
-              : "Search failed — check your connection and try again.",
+              : "Search failed. Check your connection and try again.",
         });
       } finally {
         if (id === requestId.current) setLoadingMore(false);
@@ -401,6 +435,22 @@ export function SearchPage() {
     router.replace(`/search?q=${encodeURIComponent(term)}`);
   }
 
+  /**
+   * Activates a suggestion. Entities navigate to their page; category
+   * suggestions apply the category filter in place — identical to
+   * picking the node in the category dropdown — so the search re-runs
+   * scoped to that subtree.
+   */
+  function selectSuggestion(s: SearchSuggestion) {
+    setSuggestOpen(false);
+    setHighlight(-1);
+    if (s.kind === "category" && s.categoryId) {
+      setCategoryId(s.categoryId);
+      return;
+    }
+    if (s.href) router.push(s.href);
+  }
+
   /** Combobox keys: arrows cycle suggestions + submit row; Enter acts. */
   function onInputKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
     if (!suggestOpen) return;
@@ -422,10 +472,7 @@ export function SearchPage() {
         return;
       }
       const s = suggestions[highlight];
-      if (s) {
-        setSuggestOpen(false);
-        router.push(s.href);
-      }
+      if (s) selectSuggestion(s);
     }
   }
 
@@ -454,7 +501,7 @@ export function SearchPage() {
       () => {
         setLocating(false);
         setGeoError(
-          "Couldn't get your location. Keyword search still works — or use Set location in the header menu.",
+          "Couldn't get your location. Keyword search still works, or use Set location in the header menu.",
         );
       },
       { timeout: 10000 },
@@ -526,7 +573,7 @@ export function SearchPage() {
             onKeyDown={onInputKeyDown}
             placeholder="Search products, services, stores or creators…"
             aria-label="Search listings"
-            className="h-12 w-full rounded-full border border-border bg-surface-muted pl-11 pr-11 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+            className="no-native-search-clear h-12 w-full rounded-full border border-border bg-surface-muted pl-11 pr-11 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
           />
           {input && (
             <button
@@ -559,7 +606,7 @@ export function SearchPage() {
                 <p className="px-4 py-2.5 text-xs text-muted">
                   {input.trim().length === 0
                     ? "Start typing to see suggestions."
-                    : "Keep typing — suggestions appear after 2 characters."}
+                    : "Keep typing. Suggestions appear after 2 characters."}
                 </p>
               )}
               {suggestStatus === "loading" && (
@@ -569,13 +616,13 @@ export function SearchPage() {
               )}
               {suggestStatus === "error" && (
                 <p className="px-4 py-2.5 text-xs text-muted" role="alert">
-                  Couldn&rsquo;t load suggestions — press Enter to search
+                  Couldn&rsquo;t load suggestions. Press Enter to search
                   anyway.
                 </p>
               )}
               {suggestStatus === "empty" && (
                 <p className="px-4 py-2.5 text-xs text-muted">
-                  No suggestions — press Enter to search anyway.
+                  No suggestions. Press Enter to search anyway.
                 </p>
               )}
 
@@ -587,10 +634,7 @@ export function SearchPage() {
                   role="option"
                   aria-selected={i === highlight}
                   onMouseEnter={() => setHighlight(i)}
-                  onClick={() => {
-                    setSuggestOpen(false);
-                    router.push(s.href);
-                  }}
+                  onClick={() => selectSuggestion(s)}
                   className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${
                     i === highlight ? "bg-surface-muted" : ""
                   }`}
@@ -600,6 +644,8 @@ export function SearchPage() {
                       <Storefront size={14} aria-hidden="true" />
                     ) : s.kind === "creator" ? (
                       <User size={14} aria-hidden="true" />
+                    ) : s.kind === "category" ? (
+                      <Tag size={14} aria-hidden="true" />
                     ) : s.kind === "service" ? (
                       <Wrench size={14} aria-hidden="true" />
                     ) : (

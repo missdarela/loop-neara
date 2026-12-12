@@ -138,7 +138,7 @@ export function LocationPickerDialog({
         if (mode === "states") {
           if (!address.state) {
             setGeoError(
-              "Couldn't identify your state — search for a place instead.",
+              "Couldn't identify your state. Search for a place instead.",
             );
             return;
           }
@@ -158,7 +158,7 @@ export function LocationPickerDialog({
       () => {
         setLocating(false);
         setGeoError(
-          "Couldn't get your location — check browser permissions or search for a place instead.",
+          "Couldn't get your location. Check browser permissions or search for a place instead.",
         );
       },
       { timeout: 10000 },
@@ -180,7 +180,7 @@ export function LocationPickerDialog({
     if (mode === "states") {
       if (!r.state) {
         setGeoError(
-          "That result doesn't map to a state — pick a city or state result.",
+          "That result doesn't map to a state. Pick a city or state result.",
         );
       } else {
         addState(r.state);
@@ -290,9 +290,9 @@ export function LocationPickerDialog({
         </div>
 
         <p className="mt-1 text-xs text-muted">
-          Search near a city, widen to a state (plus neighbouring
-          states you add), or cast a wider distance net. Saved on this
-          device — and to your account when signed in.
+          Search around a city, expand to a state and neighbouring
+          states, or explore a wider area. Your location is saved on this
+          device and synced to your account when you sign in.
         </p>
 
         {/* Area mode — a place + radius, or explicit states. */}
@@ -403,7 +403,7 @@ export function LocationPickerDialog({
                 </ul>
               )}
               <p className="text-xs text-muted">
-                Search a city or state above to add it — add neighbouring
+                Search a city or state above to add it. Add neighbouring
                 states the same way to widen the search. Only states you
                 pick are included; nothing is added automatically.
               </p>
@@ -429,7 +429,7 @@ export function LocationPickerDialog({
                       }}
                       className="self-start rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-border-strong hover:text-foreground"
                     >
-                      Zoom out — search all of {picked.state}
+                      Search all of {picked.state}
                     </button>
                   )}
                 </>
@@ -456,7 +456,8 @@ export function LocationPickerDialog({
                   ))}
                 </div>
                 <p className="mt-1.5 text-[11px] font-medium text-muted">
-                  City — up to about a city across.
+                  City distance, covering approximately the size of a
+                  city.
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {WIDER_RADIUS_OPTIONS.map((km) => (
@@ -475,11 +476,12 @@ export function LocationPickerDialog({
                   ))}
                 </div>
                 <p className="mt-1.5 text-[11px] font-medium text-muted">
-                  Wider distance — a broad area search around the place.
+                  Choose a wider distance to search a larger area around
+                  your selected place.
                 </p>
                 <p className="mt-1.5 text-[11px] text-muted">
                   Results come from within the chosen distance of the
-                  place you picked — not from exact city boundaries.
+                  place you picked, not from exact city boundaries.
                 </p>
               </fieldset>
             </>

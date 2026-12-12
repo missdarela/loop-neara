@@ -43,7 +43,7 @@ export function NotificationBell() {
     <Link
       href="/notifications"
       aria-label={
-        unread > 0 ? `Notifications — ${unread} unread` : "Notifications"
+        unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
       }
       className="relative flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-surface-muted text-foreground transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >

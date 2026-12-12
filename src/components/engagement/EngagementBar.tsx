@@ -65,7 +65,7 @@ export function EngagementBar({
       />
       <button
         type="button"
-        aria-label={`Comments — ${state.commentCount}`}
+        aria-label={`${state.commentCount} comments`}
         onClick={() => setCommentsOpen(true)}
         className={`flex flex-col items-center gap-1 transition-opacity hover:opacity-80 ${
           variant === "rail" ? "text-white" : "text-foreground"

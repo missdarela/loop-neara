@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { StoreEditor } from "@/components/dashboard/StoreEditor";
 
 export const metadata: Metadata = {
-  title: "New store — Vendor Dashboard",
+  title: "New store · Vendor Dashboard",
 };
 
 export default function NewStorePage() {

@@ -115,7 +115,7 @@ export function ProfileEditor() {
     }
     // Accounts with no handle yet (pre-gate sessions) must pick one here.
     if (!normalized && !profile?.username) {
-      setError("Pick a username — every account needs one.");
+      setError("Pick a username. Every account needs one.");
       return;
     }
 
@@ -203,7 +203,7 @@ export function ProfileEditor() {
     <div className="mx-auto w-full max-w-2xl">
       <h1 className="text-xl font-bold text-foreground">Profile</h1>
       <p className="mt-1 mb-5 text-sm text-muted">
-        Your account details — shared across shopping, creating and selling.
+        Your account details, shared across shopping, creating and selling.
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -307,8 +307,8 @@ export function ProfileEditor() {
             {legacyUsername &&
             usernameAvailability.status === "unchanged" ? (
               <p className="mt-1 text-xs text-muted">
-                Your username was carried over from before the new rules — it
-                stays valid. Choosing a new one needs 3–20 characters:
+                Your username was carried over from before the new rules
+                and stays valid. Choosing a new one needs 3–20 characters:
                 lowercase letters, numbers and underscores.
               </p>
             ) : (

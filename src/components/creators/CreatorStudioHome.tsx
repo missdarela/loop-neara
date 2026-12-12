@@ -290,7 +290,7 @@ function ActivationForm({ onActivated }: { onActivated: () => void }) {
         </h1>
         <p className="mt-1 text-sm text-muted">
           Share videos, photos and carousels with the FYND community. This is
-          separate from selling — you can do both on one account.
+          separate from selling, and you can do both on one account.
         </p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">
@@ -304,7 +304,7 @@ function ActivationForm({ onActivated }: { onActivated: () => void }) {
                   @{accountUsername}
                 </div>
                 <p className="mt-1 text-xs text-muted">
-                  Your account username is your creator handle —{" "}
+                  Your account username is your creator handle.{" "}
                   <Link href="/account/profile" className="text-accent hover:underline">
                     change it in Account profile
                   </Link>

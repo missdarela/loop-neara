@@ -3,7 +3,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AccountReviewsView } from "@/components/account/AccountReviewsView";
 
 export const metadata: Metadata = {
-  title: "Your reviews — FYND",
+  title: "Your reviews · FYND",
 };
 
 export default function AccountReviewsPage() {

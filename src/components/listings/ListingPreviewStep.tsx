@@ -456,7 +456,7 @@ export function ListingPreviewStep() {
           />
           <div>
             <p className="text-sm font-semibold text-danger">
-              Almost there — your listing still needs:{" "}
+              Almost there. Your listing still needs:{" "}
               {missing.map((m) => m.label).join(", ")}.
             </p>
             <p className="mt-1 text-xs text-muted">

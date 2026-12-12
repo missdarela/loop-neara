@@ -20,7 +20,7 @@ export function AnonBanner() {
     <div className="sticky bottom-0 z-30 flex items-center gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur-sm">
       <p className="min-w-0 flex-1 truncate text-sm">
         <span className="font-semibold text-foreground">Join FYND</span>
-        <span className="text-muted"> — like, save and sell locally.</span>
+        <span className="text-muted"> to like, save and sell locally.</span>
       </p>
       <div className="flex shrink-0 items-center gap-2">
         <Link

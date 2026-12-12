@@ -3,7 +3,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { NotificationsView } from "@/components/notifications/NotificationsView";
 
 export const metadata: Metadata = {
-  title: "Notifications — FYND",
+  title: "Notifications · FYND",
 };
 
 export default function NotificationsPage() {

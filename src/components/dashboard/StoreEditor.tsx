@@ -497,7 +497,7 @@ export function StoreEditor({ store }: Props) {
       <section className="rounded-xl border border-border bg-surface p-5">
         <h2 className="text-sm font-semibold text-foreground">Categories</h2>
         <p className="mt-0.5 text-xs text-muted">
-          Store categories organize your shop — they don&rsquo;t restrict what you
+          Store categories organize your shop. They don&rsquo;t restrict what you
           can list.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -823,7 +823,7 @@ export function StoreEditor({ store }: Props) {
             <>
               <p className="mt-1 text-xs text-muted">
                 Deactivating hides this store and its listings from the
-                marketplace. You can reactivate it later — nothing is deleted.
+                marketplace. You can reactivate it later. Nothing is deleted.
               </p>
               {confirmDeactivate ? (
                 <div className="mt-3 flex items-center gap-2">
@@ -857,7 +857,7 @@ export function StoreEditor({ store }: Props) {
           ) : store.status === "INACTIVE" ? (
             <>
               <p className="mt-1 text-xs text-muted">
-                This store is deactivated — it&rsquo;s hidden from shoppers.
+                This store is deactivated, so it&rsquo;s hidden from shoppers.
               </p>
               <button
                 type="button"

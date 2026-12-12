@@ -58,7 +58,7 @@ export function UsernameAvailabilityHint({
     case "error":
       return (
         <p className={`${baseClass} text-muted`} aria-live="polite">
-          Couldn&apos;t check availability — you can still continue.
+          Couldn&apos;t check availability. You can still continue.
         </p>
       );
   }

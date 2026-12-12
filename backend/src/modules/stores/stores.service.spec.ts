@@ -147,4 +147,44 @@ describe('StoresService', () => {
       );
     });
   });
+
+  describe('findAll — keyword matching', () => {
+    it('matches q against name, description and category names', async () => {
+      mockPrisma.store.findMany.mockResolvedValue([]);
+
+      await service.findAll({ q: 'clo', limit: 5 } as never);
+
+      const where = mockPrisma.store.findMany.mock.calls[0][0].where;
+      expect(where.AND).toEqual(
+        expect.arrayContaining([
+          {
+            OR: expect.arrayContaining([
+              { name: { contains: 'clo' } },
+              { description: { contains: 'clo' } },
+              {
+                category: {
+                  OR: expect.arrayContaining([
+                    { name: { contains: 'clo' } },
+                    { parent: { name: { contains: 'clo' } } },
+                    { parent: { parent: { name: { contains: 'clo' } } } },
+                  ]),
+                },
+              },
+              {
+                secondaryCategories: {
+                  some: {
+                    category: {
+                      OR: expect.arrayContaining([
+                        { name: { contains: 'clo' } },
+                      ]),
+                    },
+                  },
+                },
+              },
+            ]),
+          },
+        ]),
+      );
+    });
+  });
 });

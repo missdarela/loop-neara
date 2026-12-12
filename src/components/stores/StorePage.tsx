@@ -251,7 +251,7 @@ export function StorePage({
               No listings yet
             </p>
             <p className="max-w-xs text-xs text-muted">
-              This store hasn&rsquo;t published anything yet — check back soon.
+              This store hasn&rsquo;t published anything yet. Check back soon.
             </p>
           </div>
         ) : (

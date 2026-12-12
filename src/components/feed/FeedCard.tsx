@@ -114,7 +114,7 @@ export function FeedCard({
     <article
       ref={articleRef}
       className="relative flex h-full w-full snap-start items-center justify-center overflow-hidden bg-black"
-      aria-label={`${card.title} — ${card.store.name}`}
+      aria-label={`${card.title}, ${card.store.name}`}
     >
       {isImageCard ? (
         <>
@@ -124,7 +124,7 @@ export function FeedCard({
             <img
               key={img.url}
               src={img.url}
-              alt={img.altText ?? `${card.title} — photo ${i + 1}`}
+              alt={img.altText ?? `${card.title}, photo ${i + 1}`}
               aria-hidden={i !== imageIndex}
               className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
                 i === imageIndex ? "opacity-100" : "opacity-0"

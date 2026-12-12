@@ -88,14 +88,14 @@ export function UsernameSetup({ next }: { next?: string }) {
       className="flex w-full max-w-sm flex-col gap-5 rounded-lg border border-border bg-surface p-6"
     >
       <div className="flex justify-center">
-        <FyndLogo height={30} />
+        <FyndLogo height={38} />
       </div>
       <div>
         <h1 className="text-xl font-semibold text-foreground">
           Pick your username
         </h1>
         <p className="mt-1 text-sm text-muted">
-          One handle for everything on FYND — shopping, creating and selling.
+          One handle for everything on FYND: shopping, creating and selling.
         </p>
       </div>
 

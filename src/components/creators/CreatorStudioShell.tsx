@@ -52,7 +52,7 @@ export function CreatorStudioShell({
           </Link>
 
           <div className="mx-auto flex items-center gap-2 sm:mx-0">
-            <FyndSymbol size={22} />
+            <FyndSymbol size={26} />
             <span className="text-sm font-bold text-foreground">
               Creator Studio
             </span>

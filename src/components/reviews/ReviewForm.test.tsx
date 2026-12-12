@@ -34,11 +34,11 @@ describe("ReviewForm", () => {
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain('aria-label="Your rating"');
     for (const label of [
-      "1 star — Very poor",
-      "2 stars — Poor",
-      "3 stars — Average",
-      "4 stars — Good",
-      "5 stars — Excellent",
+      "1 star, Very poor",
+      "2 stars, Poor",
+      "3 stars, Average",
+      "4 stars, Good",
+      "5 stars, Excellent",
     ]) {
       expect(html).toContain(`aria-label="${label}"`);
     }

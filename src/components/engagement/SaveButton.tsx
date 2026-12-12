@@ -5,7 +5,7 @@
  * the auth prompt. Optimistic toggle with revert on failure.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BookmarkSimple } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
 import { useAuth } from "@/components/auth/AuthContext";
@@ -32,6 +32,9 @@ export function SaveButton({
   const { status } = useAuth();
   const reducedMotion = useReducedMotion();
   const [busy, setBusy] = useState(false);
+  // Synchronous guard — render-time `busy` can't stop a same-frame
+  // second tap from racing a duplicate request.
+  const busyRef = useRef(false);
   const [prompt, setPrompt] = useState(false);
   const [nonce, setNonce] = useState(0);
 
@@ -40,7 +43,8 @@ export function SaveButton({
       setPrompt(true);
       return;
     }
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     const next = !saved;
     onChange(next); // optimistic
@@ -54,6 +58,7 @@ export function SaveButton({
     } catch {
       onChange(!next); // revert
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };

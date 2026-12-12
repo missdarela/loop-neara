@@ -34,7 +34,7 @@ export function getActiveStoreId(): string | null {
 export function toStoreSelectionError(error: unknown): Error | null {
   if (error instanceof ApiError && error.status === 404) {
     return new Error(
-      "The selected store is no longer available — open the dashboard and choose a different store.",
+      "The selected store is no longer available. Open the dashboard and choose a different store.",
     );
   }
   return null;

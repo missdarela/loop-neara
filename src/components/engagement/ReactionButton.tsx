@@ -75,7 +75,16 @@ export function ReactionButton({
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Synchronous re-entry guard — `busy` is render-time state, so two
+  // same-frame taps could both pass the check and race their requests.
+  const busyRef = useRef(false);
   const [nonce, setNonce] = useState(0); // re-triggers the play animation
+  // Floating meaning label — one per applied reaction, keyed by sequence
+  // so rapid repeats restart cleanly instead of stacking.
+  const [meaning, setMeaning] = useState<{ id: number; text: string } | null>(
+    null,
+  );
+  const meaningSeq = useRef(0);
   // Picker horizontal alignment — clamped at open time so the menu never
   // overflows the viewport when the button sits near a screen edge.
   const [menuAlign, setMenuAlign] = useState<"left" | "center" | "right">(
@@ -103,7 +112,8 @@ export function ReactionButton({
   }, [open]);
 
   const apply = async (type: ReactionType) => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setOpen(false);
     try {
@@ -112,10 +122,16 @@ export function ReactionButton({
           ? await removeReaction(targetType, targetId)
           : await setReaction(targetType, targetId, type);
       onApplied(summary);
-      if (summary.viewer?.reaction) setNonce((n) => n + 1);
+      const applied = summary.viewer?.reaction;
+      if (applied) {
+        setNonce((n) => n + 1);
+        const label = REACTIONS.find((r) => r.type === applied)?.label;
+        if (label) setMeaning({ id: ++meaningSeq.current, text: label });
+      }
     } catch {
       /* transient failure — state reconciles from props */
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -170,6 +186,30 @@ export function ReactionButton({
             <Heart size={26} />
           )}
 
+          {/* Floating meaning label — text only, after a successful
+              add/change. Never on removal or failure; skipped entirely
+              under prefers-reduced-motion. */}
+          {meaning && !reducedMotion && (
+            <motion.span
+              key={meaning.id}
+              aria-hidden="true"
+              data-floating-meaning
+              initial={{ opacity: 0, y: 6, scale: 1 }}
+              animate={{ opacity: [0, 1, 1, 0], y: -36, scale: 0.82 }}
+              transition={{
+                duration: 0.9,
+                ease: "easeOut",
+                times: [0, 0.18, 0.7, 1],
+              }}
+              onAnimationComplete={() =>
+                setMeaning((m) => (m?.id === meaning.id ? null : m))
+              }
+              className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-semibold text-foreground shadow-md"
+            >
+              {meaning.text}
+            </motion.span>
+          )}
+
           {/* Floating particles on apply — skipped for reduced motion. */}
           <AnimatePresence>
             {active && !reducedMotion && nonce > 0 && (
@@ -221,7 +261,7 @@ export function ReactionButton({
                   type="button"
                   role="menuitem"
                   title={r.label}
-                  aria-label={`${r.label}${selected ? " — selected, tap to remove" : ""}`}
+                  aria-label={`${r.label}${selected ? ", selected. Tap to remove" : ""}`}
                   onClick={() => void apply(r.type)}
                   disabled={busy}
                   className={`rounded-full p-1.5 text-xl leading-none transition-transform hover:scale-125 focus-visible:scale-125 focus-visible:outline-2 focus-visible:outline-accent ${
@@ -237,7 +277,7 @@ export function ReactionButton({
               keep the visual hint minimal. */}
           <p className="mt-1 text-center text-[10px] font-medium text-muted">
             {reaction
-              ? `${REACTIONS.find((r) => r.type === reaction)?.label} — tap to remove`
+              ? `${REACTIONS.find((r) => r.type === reaction)?.label}. Tap to remove`
               : "Tap a reaction"}
           </p>
         </div>

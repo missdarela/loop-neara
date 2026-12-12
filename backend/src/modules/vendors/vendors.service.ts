@@ -126,7 +126,7 @@ export class VendorsService {
     });
     if (!vendor) {
       throw new NotFoundException(
-        'No vendor account — complete vendor onboarding first',
+        'No vendor account. Complete vendor onboarding first',
       );
     }
     return this.mapVendor(vendor);
@@ -822,7 +822,7 @@ export class VendorsService {
 
     const draft = await this.prisma.onboardingDraft.findUnique({ where: { userId } });
     if (!draft) {
-      throw new NotFoundException('No onboarding draft found — start onboarding first');
+      throw new NotFoundException('No onboarding draft found. Start onboarding first');
     }
     if (draft.status === OnboardingDraftStatus.ABANDONED) {
       throw new BadRequestException('This onboarding draft has been abandoned');
@@ -1011,7 +1011,7 @@ export class VendorsService {
           return this.getMyVendor(userId);
         }
         throw new ConflictException(
-          'Store URL was taken while completing onboarding — update the slug and retry',
+          'Store URL was taken while completing onboarding. Update the slug and retry',
         );
       }
       throw error;
@@ -1100,7 +1100,7 @@ export class VendorsService {
     });
     if (!vendor) {
       throw new NotFoundException(
-        'No vendor account — complete vendor onboarding first',
+        'No vendor account. Complete vendor onboarding first',
       );
     }
     return vendor.id;
@@ -1207,7 +1207,7 @@ export class VendorsService {
     });
     if (inHistory) {
       throw new ConflictException(
-        'Slug is reserved from a previous store URL — choose a different one',
+        'Slug is reserved from a previous store URL. Choose a different one',
       );
     }
   }

@@ -46,13 +46,13 @@ export function canAddMediaToPost(
   if (next === "VIDEO" && existing.length > 0) {
     return {
       ok: false,
-      error: "A video post can't contain photos — remove them first, or post photos only.",
+      error: "A video post can't contain photos. Remove them first, or post photos only.",
     };
   }
   if (next === "IMAGE" && existing.includes("VIDEO")) {
     return {
       ok: false,
-      error: "A video post can't contain photos — remove the video first, or post photos only.",
+      error: "A video post can't contain photos. Remove the video first, or post photos only.",
     };
   }
   return { ok: true };

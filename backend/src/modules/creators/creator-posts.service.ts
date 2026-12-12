@@ -256,12 +256,12 @@ export class CreatorPostsService {
     const type = mediaTypeFromMime(file.mimetype);
     if (!type) {
       throw new BadRequestException(
-        'Unsupported media type — upload a JPEG/PNG/WebP image or a video file',
+        'Unsupported media type. Upload a JPEG/PNG/WebP image or a video file',
       );
     }
     if (type === CreatorMediaType.IMAGE && file.size > MAX_IMAGE_BYTES) {
       throw new BadRequestException(
-        'Images must be 10 MB or smaller — choose a smaller file',
+        'Images must be 10 MB or smaller. Choose a smaller file',
       );
     }
 
@@ -281,12 +281,12 @@ export class CreatorPostsService {
       // A video post is standalone — images are not allowed alongside it.
       if (existing.some((m) => m.type === CreatorMediaType.IMAGE)) {
         throw new BadRequestException(
-          'A video post cannot contain images — remove the images first',
+          'A video post cannot contain images. Remove the images first',
         );
       }
     } else if (existing.some((m) => m.type === CreatorMediaType.VIDEO)) {
       throw new BadRequestException(
-        'A video post cannot contain images — remove the video first',
+        'A video post cannot contain images. Remove the video first',
       );
     } else if (
       existing.filter((m) => m.type === CreatorMediaType.IMAGE).length >=
@@ -476,7 +476,7 @@ export class CreatorPostsService {
     });
     if (!profile) {
       throw new NotFoundException(
-        'No creator profile — activate creator first',
+        'No creator profile. Activate creator first',
       );
     }
     return profile;
@@ -523,7 +523,7 @@ export class CreatorPostsService {
     }
     if (videos === 1 && images > 0) {
       throw new BadRequestException(
-        'A video post cannot contain images — publish a standalone video or an image post',
+        'A video post cannot contain images. Publish a standalone video or an image post',
       );
     }
   }

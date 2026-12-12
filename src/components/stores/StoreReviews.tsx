@@ -141,7 +141,7 @@ export function StoreReviews({
       reload();
     } catch (e) {
       setActionError(
-        e instanceof ApiError ? e.message : "Could not delete — try again.",
+        e instanceof ApiError ? e.message : "Could not delete. Try again.",
       );
     } finally {
       setDeleting(false);
@@ -306,7 +306,7 @@ export function StoreReviews({
         <div className="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-6">
           <Storefront size={20} className="shrink-0 text-muted" aria-hidden="true" />
           <p className="text-sm text-muted">
-            No reviews yet — be the first to share your experience.
+            No reviews yet. Be the first to share your experience.
           </p>
         </div>
       ) : (

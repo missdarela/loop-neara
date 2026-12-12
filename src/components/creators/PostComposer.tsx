@@ -309,7 +309,7 @@ export function PostComposer({ postId }: { postId?: string }) {
     ];
     if (kinds.includes("VIDEO") && kinds.includes("IMAGE")) {
       setError(
-        "A video post can't contain photos — remove the video or the photos to publish.",
+        "A video post can't contain photos. Remove the video or the photos to publish.",
       );
       setPublishing(false);
       return;
@@ -657,7 +657,7 @@ export function PostComposer({ postId }: { postId?: string }) {
             ) : (
               <p className="mt-1.5 text-[11px] text-muted">
                 Without a picked area this post only shows in Window Shop
-                and Following — Nearby needs a general place.
+                and Following. Nearby needs a general place.
               </p>
             )}
           </div>

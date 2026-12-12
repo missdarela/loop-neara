@@ -131,7 +131,7 @@ export function CreatorProfileEditor() {
     <div className="mx-auto max-w-lg">
       <h1 className="text-xl font-bold text-foreground">Creator profile</h1>
       <p className="mt-1 text-sm text-muted">
-        This is how you appear across FYND — feed cards, profiles and search.
+        This is how you appear across FYND: feed cards, profiles and search.
       </p>
 
       <form
@@ -146,7 +146,7 @@ export function CreatorProfileEditor() {
             @{profile.username}
           </div>
           <p className="mt-1 text-xs text-muted">
-            Your account username —{" "}
+            Your account username.{" "}
             <Link href="/account/profile" className="text-accent hover:underline">
               change it in Account profile
             </Link>
@@ -209,7 +209,7 @@ export function CreatorProfileEditor() {
             className="w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:border-accent focus:outline-none"
           />
           <p className="mt-1 text-xs text-muted">
-            A general area only — never your exact address.
+            A general area only, never your exact address.
           </p>
         </div>
 

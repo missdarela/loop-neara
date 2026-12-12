@@ -181,7 +181,7 @@ export function ListingImageStep() {
     const adds = replaceId ? valid : valid.slice(0, Math.max(0, capacity));
     if (!replaceId && valid.length > adds.length) {
       pickedErrors.push(
-        `Only ${MAX_IMAGES_PER_LISTING} images are allowed — ${valid.length - adds.length} skipped.`,
+        `Only ${MAX_IMAGES_PER_LISTING} images are allowed. ${valid.length - adds.length} skipped.`,
       );
     }
     setErrors(pickedErrors);
@@ -464,7 +464,7 @@ export function ListingImageStep() {
           <p className="mt-3 text-center text-xs text-muted" aria-live="polite">
             {uploadedCount} of {images.length} uploaded
             {uploadedCount < MIN_IMAGES_PER_LISTING &&
-              ` — ${MIN_IMAGES_PER_LISTING - uploadedCount} more needed`}
+              `, ${MIN_IMAGES_PER_LISTING - uploadedCount} more needed`}
           </p>
         )}
       </div>

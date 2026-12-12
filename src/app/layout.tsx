@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     default: "FYND",
     template: "%s | FYND",
   },
-  description: "FYND — discover, create, and share what is near.",
+  description: "Discover, create and share what is near with FYND.",
   icons: {
     icon: [
       {

@@ -497,7 +497,7 @@ export function SellPanel() {
         </h1>
         <p className="mt-1 text-sm text-muted">
           One account for everything{user?.firstName ? `, ${user.firstName}` : ""}
-          {" "}— selling uses your existing profile, and you keep full access to
+          {" "}. Selling uses your existing profile, and you keep full access to
           the feed.
         </p>
       </div>

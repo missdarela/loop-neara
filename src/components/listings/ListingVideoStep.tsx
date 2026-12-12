@@ -636,7 +636,7 @@ export function ListingVideoStep() {
               onPause={() => setTheaterPlaying(false)}
               onEnded={() => setTheaterPlaying(false)}
               className="h-full w-full cursor-pointer object-contain"
-              aria-label={`Fullscreen playback — ${video.file?.name ?? "listing video"}`}
+              aria-label={`Fullscreen playback of ${video.file?.name ?? "listing video"}`}
             />
             {!theaterPlaying && (
               <button

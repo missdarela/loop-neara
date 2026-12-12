@@ -55,14 +55,14 @@ function VerifyContactInner() {
         setMessage(
           e instanceof ApiError
             ? e.message
-            : "Couldn't verify that link. It may have expired — request a new one.",
+            : "Couldn't verify that link. It may have expired. Request a new one.",
         );
       });
   }, [storeId, token]);
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center rounded-lg border border-border bg-surface p-8 text-center">
-      <FyndLogo height={26} className="mb-4" />
+      <FyndLogo height={32} className="mb-4" />
       {status === "working" && (
         <>
           <div className="h-10 w-10 animate-spin rounded-full border-2 border-border-strong border-t-accent" />

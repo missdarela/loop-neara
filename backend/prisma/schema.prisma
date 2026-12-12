@@ -53,12 +53,6 @@ enum PrimaryIntent {
   SELLER
 }
 
-enum VideoPostStatus {
-  DRAFT
-  PUBLISHED
-  ARCHIVED
-}
-
 // Vendor listing media format — mutually exclusive. VIDEO listings have
 // 1–3 videos and 0 images; IMAGE listings have 2–10 images and 0 videos.
 // Nullable for backward compatibility — null is treated as VIDEO.
@@ -276,7 +270,6 @@ model Store {
   serviceCoverage     ServiceCoverage?
   verificationTokens  ContactVerificationToken[]
   listings    Listing[]
-  videoPosts  VideoPost[]
   conversations Conversation[]
   messages      Message[]
   reviews     StoreReview[]
@@ -339,7 +332,6 @@ model Listing {
   mediaMode   ListingMediaMode?
   videos      Video[]
   images      Image[]
-  videoPosts  VideoPost[]
   conversations Conversation[]
   messages      Message[]
   // Engagement counters — maintained transactionally with the
@@ -409,38 +401,6 @@ model Location {
 
   @@index([latitude, longitude])
   @@index([city])
-}
-
-/**
- * General-purpose business video post — separate from product/service
- * listings. Belongs to a Store; may optionally reference a Listing for
- * cross-promotion. A post is a single video with an optional caption.
- *
- * Lifecycle: DRAFT → (upload video) → PUBLISHED | ARCHIVED.
- * Only PUBLISHED posts from ACTIVE vendors appear in the public feed
- * (enforced at query time, not stored here).
- */
-model VideoPost {
-  id              String          @id @default(cuid())
-  storeId         String
-  store           Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  // Optional soft link to a product/service listing (cross-promotion)
-  listingId       String?
-  listing         Listing?        @relation(fields: [listingId], references: [id], onDelete: SetNull)
-  // Video asset — populated after the upload step
-  videoUrl        String?
-  videoPublicId   String?
-  thumbnailUrl    String?
-  durationSeconds Int?
-  // Instagram-style caption; 2 200 chars matches the platform standard
-  caption         String?         @db.VarChar(2200)
-  status          VideoPostStatus @default(DRAFT)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-
-  @@index([storeId])
-  @@index([status, createdAt])
-  @@index([listingId])
 }
 
 // ─── Phase 1 models ──────────────────────────────────────────────────────────

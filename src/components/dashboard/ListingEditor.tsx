@@ -580,7 +580,7 @@ export function ListingEditor({ listing }: Props) {
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="ll-radius" className={labelClass}>
-              Discovery radius (km) <span className="text-muted">— optional</span>
+              Discovery radius (km) <span className="text-muted">(optional)</span>
             </label>
             <input
               id="ll-radius"

@@ -24,7 +24,7 @@ export function SiteHeader() {
         aria-label="FYND home"
         className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <FyndLogo height={26} />
+        <FyndLogo height={34} />
       </Link>
       <nav className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2">
         {/* Order: search → appearance → more. */}

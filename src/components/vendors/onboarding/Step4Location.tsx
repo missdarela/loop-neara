@@ -26,7 +26,7 @@ const VISIBILITY_OPTIONS: {
   {
     value: "GENERAL",
     label: "City & neighbourhood",
-    hint: "Show only city and neighbourhood — no street or postcode.",
+    hint: "Show only city and neighbourhood, with no street or postcode.",
   },
   {
     value: "HIDDEN",

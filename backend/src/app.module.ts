@@ -12,7 +12,6 @@ import { VendorsModule } from './modules/vendors/vendors.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ListingsModule } from './modules/listings/listings.module';
 import { StoresModule } from './modules/stores/stores.module';
-import { VideoPostsModule } from './modules/video-posts/video-posts.module';
 import { MessagesModule } from './modules/messages/messages.module';
 import { CreatorsModule } from './modules/creators/creators.module';
 import { EngagementModule } from './modules/engagement/engagement.module';
@@ -37,7 +36,6 @@ import { UserThrottlerGuard } from './common/user-throttler.guard';
     CategoriesModule,
     ListingsModule,
     StoresModule,
-    VideoPostsModule,
     MessagesModule,
     CreatorsModule,
     EngagementModule,

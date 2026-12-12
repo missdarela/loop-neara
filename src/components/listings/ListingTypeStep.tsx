@@ -55,13 +55,13 @@ const MEDIA_OPTIONS: {
   {
     value: "VIDEO",
     title: "Video listing",
-    description: "Show it in action — 1–3 videos, 30 sec to 3 min each",
+    description: "Show it in action. 1–3 videos, 30 sec to 3 min each",
     Icon: VideoCamera,
   },
   {
     value: "IMAGE",
     title: "Image listing",
-    description: "Show it in photos — 2–10 images",
+    description: "Show it in photos. 2–10 images",
     Icon: Images,
   },
 ];
@@ -333,7 +333,7 @@ export function ListingTypeStep() {
               You&apos;ve already added{" "}
               {confirmMode === "IMAGE" ? "a video" : "images"} to this
               listing. Switching formats will remove{" "}
-              {confirmMode === "IMAGE" ? "it" : "them"} — a listing can only
+              {confirmMode === "IMAGE" ? "it" : "them"}. A listing can only
               use one format.
             </p>
             <div className="mt-5 flex gap-3">

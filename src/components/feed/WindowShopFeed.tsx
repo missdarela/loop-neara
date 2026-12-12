@@ -472,7 +472,7 @@ export function WindowShopFeed({
             type="button"
             onClick={() => setLocationOpen(true)}
             aria-label={
-              area ? `Search area — ${areaLabel(area)}` : "Set location"
+              area ? `Search area: ${areaLabel(area)}` : "Set location"
             }
             aria-haspopup="dialog"
             className={`ml-auto inline-flex max-w-52 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
@@ -636,8 +636,8 @@ export function WindowShopFeed({
       foryou: {
         title: "We're finding more interesting things for you.",
         body: categoryId
-          ? "Try a different category — nothing here matches that filter yet."
-          : "No published content yet — check back soon as sellers and creators start posting.",
+          ? "Try a different category. Nothing here matches that filter yet."
+          : "No published content yet. Check back soon as sellers and creators start posting.",
       },
       nearby: area
         ? {
@@ -655,8 +655,8 @@ export function WindowShopFeed({
       services: {
         title: "No services listed here yet.",
         body: categoryId
-          ? "Nothing in this category right now — try another category, or check back soon as providers join."
-          : "No providers have listed services yet — check back soon, or browse products and stores in the meantime.",
+          ? "Nothing in this category right now. Try another category, or check back soon as providers join."
+          : "No providers have listed services yet. Check back soon, or browse products and stores in the meantime.",
       },
       following: {
         title: "Your feed is waiting.",
@@ -777,7 +777,7 @@ export function WindowShopFeed({
         {!page.nextCursor && (
           <div className="flex h-24 items-center justify-center">
             <p className="text-xs text-muted">
-              You&rsquo;ve reached the end — for now.
+              You&rsquo;ve reached the end for now.
             </p>
           </div>
         )}

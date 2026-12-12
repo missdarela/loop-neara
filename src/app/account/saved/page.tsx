@@ -3,7 +3,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { SavedView } from "@/components/account/SavedView";
 
 export const metadata: Metadata = {
-  title: "Saved — FYND",
+  title: "Saved · FYND",
 };
 
 export default function SavedPage() {

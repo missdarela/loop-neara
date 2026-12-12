@@ -37,7 +37,7 @@ export function AccountReviewsView() {
       const m = await getMyStoreReviews();
       setMine(m.items);
     } catch {
-      setError("Could not load your reviews — try again.");
+      setError("Could not load your reviews. Try again.");
     }
   }, []);
 
@@ -56,7 +56,7 @@ export function AccountReviewsView() {
       setConfirmingDelete(null);
     } catch (e) {
       setError(
-        e instanceof ApiError ? e.message : "Could not delete — try again.",
+        e instanceof ApiError ? e.message : "Could not delete. Try again.",
       );
     } finally {
       setDeleting(null);
@@ -67,7 +67,7 @@ export function AccountReviewsView() {
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
       <h1 className="text-xl font-semibold text-foreground">Your reviews</h1>
       <p className="mt-1 text-sm text-muted">
-        Ratings and reviews you&rsquo;ve shared about stores — they help
+        Ratings and reviews you&rsquo;ve shared about stores. They help
         other shoppers and build each store&rsquo;s reputation.
       </p>
 

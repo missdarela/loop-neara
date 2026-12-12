@@ -195,7 +195,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
     setMenuOpen(false);
     try {
       await reportConversation(conversationId, "OTHER");
-      alert("Thanks — your report has been submitted.");
+      alert("Thanks. Your report has been submitted.");
     } catch (err) {
       alert(err instanceof Error ? err.message : "Couldn't submit report.");
     }
@@ -327,7 +327,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
           <div className="flex h-full flex-col items-center justify-center text-center">
             <ChatCircle size={36} className="mb-2 text-muted" />
             <p className="text-sm text-muted">
-              No messages yet — say hello.
+              No messages yet. Say hello.
             </p>
           </div>
         ) : (

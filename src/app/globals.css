@@ -82,6 +82,15 @@ body {
   }
 }
 
+/* Chromium draws a native clear (×) inside type=search inputs; suppress
+   it only where a custom clear button already provides that affordance. */
+@utility no-native-search-clear {
+  &::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
 /*
  * FYND brand artwork treatments. The only exported artwork today is the
  * dark-background set (public/brand/*-dark.png): dark surfaces show the

@@ -65,7 +65,7 @@ export class ReviewsService {
     });
     if (existing) {
       throw new ConflictException(
-        'You already reviewed this store — edit your existing review instead',
+        'You already reviewed this store. Edit your existing review instead',
       );
     }
 
@@ -105,7 +105,7 @@ export class ReviewsService {
         error.code === 'P2002'
       ) {
         throw new ConflictException(
-          'You already reviewed this store — edit your existing review instead',
+          'You already reviewed this store. Edit your existing review instead',
         );
       }
       throw error;
@@ -356,7 +356,7 @@ export class ReviewsService {
     }
     if (review.store.vendor.status !== VendorStatus.ACTIVE) {
       throw new ForbiddenException(
-        'Your vendor account is not active — you cannot reply to reviews',
+        'Your vendor account is not active. You cannot reply to reviews',
       );
     }
     if (review.store.status !== 'ACTIVE') {
@@ -401,7 +401,7 @@ export class ReviewsService {
     }
     if (reply.review.store.vendor.status !== VendorStatus.ACTIVE) {
       throw new ForbiddenException(
-        'Your vendor account is not active — you cannot manage replies',
+        'Your vendor account is not active. You cannot manage replies',
       );
     }
     const updated = await this.prisma.reviewReply.update({
@@ -422,7 +422,7 @@ export class ReviewsService {
     }
     if (reply.review.store.vendor.status !== VendorStatus.ACTIVE) {
       throw new ForbiddenException(
-        'Your vendor account is not active — you cannot manage replies',
+        'Your vendor account is not active. You cannot manage replies',
       );
     }
     try {

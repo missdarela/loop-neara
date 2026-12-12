@@ -932,4 +932,53 @@ describe('ListingsService', () => {
       expect(mockPrismaService.listing.findMany).not.toHaveBeenCalled();
     });
   });
+
+  describe('search — keyword matching', () => {
+    it('matches q case-insensitively against title, description, store and category name', async () => {
+      mockPrismaService.listing.findMany.mockResolvedValue([]);
+
+      await service.search({ q: 'clo', limit: 5 } as never);
+
+      const where = mockPrismaService.listing.findMany.mock.calls[0][0].where;
+      expect(where.AND).toEqual(
+        expect.arrayContaining([
+          {
+            OR: expect.arrayContaining([
+              { title: { contains: 'clo' } },
+              { description: { contains: 'clo' } },
+              { store: { name: { contains: 'clo' } } },
+              {
+                category: {
+                  OR: expect.arrayContaining([
+                    { name: { contains: 'clo' } },
+                    { parent: { name: { contains: 'clo' } } },
+                    { parent: { parent: { name: { contains: 'clo' } } } },
+                  ]),
+                },
+              },
+            ]),
+          },
+        ]),
+      );
+    });
+
+    it('adds no keyword clause when q is absent', async () => {
+      mockPrismaService.listing.findMany.mockResolvedValue([]);
+
+      await service.search({ limit: 5 } as never);
+
+      const where = mockPrismaService.listing.findMany.mock.calls[0][0].where;
+      const clauses = where.AND.flatMap(
+        (c: { OR?: unknown[] }) => c.OR ?? [],
+      );
+      expect(
+        clauses.some(
+          (c) =>
+            typeof c === 'object' &&
+            c !== null &&
+            'title' in (c as Record<string, unknown>),
+        ),
+      ).toBe(false);
+    });
+  });
 });

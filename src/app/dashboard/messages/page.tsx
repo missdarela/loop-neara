@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MessagesInbox } from "@/components/messages/MessagesInbox";
 
 export const metadata: Metadata = {
-  title: "Messages — Vendor Dashboard",
+  title: "Messages · Vendor Dashboard",
 };
 
 /**

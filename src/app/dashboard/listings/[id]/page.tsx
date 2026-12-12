@@ -40,7 +40,7 @@ export default function EditListingPage() {
     <div className="mx-auto max-w-2xl">
       <h1 className="text-xl font-bold text-foreground">{listing.title}</h1>
       <p className="mt-1 mb-5 text-sm text-muted">
-        Edit details, media and status. Saving updates this listing — it never
+        Edit details, media and status. Saving updates this listing. It never
         creates a duplicate.
       </p>
       <ListingEditor listing={listing} />

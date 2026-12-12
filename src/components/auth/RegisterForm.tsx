@@ -150,7 +150,7 @@ export function RegisterForm({ next }: { next?: string }) {
       className="flex w-full max-w-sm flex-col gap-5 rounded-lg border border-border bg-surface p-6"
     >
       <div className="flex justify-center">
-        <FyndLogo height={30} />
+        <FyndLogo height={38} />
       </div>
       <h1 className="text-xl font-semibold text-foreground">Create account</h1>
 

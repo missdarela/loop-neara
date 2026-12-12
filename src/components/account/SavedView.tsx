@@ -76,7 +76,7 @@ export function SavedView() {
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
       <h1 className="text-xl font-bold">Saved</h1>
       <p className="mt-1 text-sm text-muted">
-        Private to you — listings and creator posts you bookmarked.
+        Private to you. Listings and creator posts you bookmarked.
       </p>
 
       {loading ? (
@@ -107,7 +107,7 @@ export function SavedView() {
                   className="block w-full text-left disabled:cursor-default"
                   aria-label={
                     dead
-                      ? `${item.title} — no longer available`
+                      ? `${item.title}, no longer available`
                       : `Open ${item.title}`
                   }
                 >

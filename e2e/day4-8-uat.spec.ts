@@ -185,7 +185,7 @@ test.describe.serial("reviews + messaging UAT", () => {
     await expect(section).toBeVisible({ timeout: 15000 });
 
     await section.getByRole("button", { name: "Rate this store" }).click();
-    await page.getByRole("radio", { name: "5 stars — Excellent" }).click();
+    await page.getByRole("radio", { name: "5 stars, Excellent" }).click();
     await page.getByPlaceholder("Title (optional)").fill("UAT five stars");
     await page
       .getByPlaceholder("Tell other shoppers about your experience (optional)")

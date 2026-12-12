@@ -173,6 +173,23 @@ test("reactions — set, replace, remove on listings and creator posts", async (
   expect(r.body.total).toBe(base);
   expect(r.body.viewer.reaction).toBeNull();
 
+  // Re-add after removal must succeed without any state residue.
+  r = await api("PUT", "/engagement/reactions", {
+    token,
+    body: { targetType: "listing", targetId: listing.id, type: "LOVE" },
+  });
+  expect(r.status).toBe(200);
+  expect(r.body.total).toBe(base + 1);
+  expect(r.body.viewer.reaction).toBe("LOVE");
+
+  r = await api(
+    "DELETE",
+    `/engagement/reactions?targetType=listing&targetId=${listing.id}`,
+    { token },
+  );
+  expect(r.body.total).toBe(base);
+  expect(r.body.viewer.reaction).toBeNull();
+
   await withFixturePost(async (postId) => {
     const set = await api("PUT", "/engagement/reactions", {
       token,
@@ -521,7 +538,7 @@ test("listing detail — reaction picker, comment sheet, save", async ({
   ).toContainText("💖");
 
   // Comments — open sheet, post one, see it appear.
-  await page.getByRole("button", { name: /Comments —/ }).click();
+  await page.getByRole("button", { name: /[0-9]+ comments/ }).click();
   const sheet = page.getByRole("dialog", { name: "Comments" });
   await expect(sheet).toBeVisible();
   const box = sheet.getByRole("textbox", { name: "Write a comment" });
@@ -589,7 +606,7 @@ test("creator post permalink + notification navigation", async ({ page }, testIn
       page.getByRole("button", { name: "React" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Comments —/ }),
+      page.getByRole("button", { name: /[0-9]+ comments/ }),
     ).toBeVisible();
   });
 });

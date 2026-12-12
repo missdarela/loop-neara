@@ -113,8 +113,9 @@ export class StoresService {
 
   /**
    * GET /stores — public store discovery. Only stores whose vendor is
-   * ACTIVE are listed. `q` matches name/description; geo params scope to
-   * the shopper radius (no seller-side ceiling for stores).
+   * ACTIVE are listed. `q` matches name/description and the primary or
+   * secondary category names; geo params scope to the shopper radius
+   * (no seller-side ceiling for stores).
    */
   async findAll(query: StoreQueryDto): Promise<CursorPage<PublicStoreCard>> {
     const limit = query.limit ?? DEFAULT_STORE_LIMIT;
@@ -131,8 +132,26 @@ export class StoresService {
     ];
     const q = query.q?.trim();
     if (q) {
+      // Category match covers the node and its ancestors (trees are
+      // ≤3 levels) — "clo" finds stores filed under Clothing branches.
+      const categoryMatch: Prisma.CategoryWhereInput = {
+        OR: [
+          { name: { contains: q } },
+          { parent: { name: { contains: q } } },
+          { parent: { parent: { name: { contains: q } } } },
+        ],
+      };
       and.push({
-        OR: [{ name: { contains: q } }, { description: { contains: q } }],
+        OR: [
+          { name: { contains: q } },
+          { description: { contains: q } },
+          { category: categoryMatch },
+          {
+            secondaryCategories: {
+              some: { category: categoryMatch },
+            },
+          },
+        ],
       });
     }
     if (geo) {

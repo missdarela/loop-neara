@@ -122,7 +122,7 @@ export function Step3Appearance({ form, onChange, errors }: Props) {
           Store URL
         </h2>
         <p className="mt-1 text-sm text-muted">
-          This is your store&apos;s public address — customers will find you at
+          This is your store&apos;s public address. Customers will find you at
           this link.
         </p>
 
@@ -273,7 +273,7 @@ function AvailabilityStatus({
     return (
       <p className="mt-2 flex items-center gap-1.5 text-xs text-muted" role="status">
         <WarningCircle size={14} aria-hidden="true" />
-        Couldn&apos;t check availability — we&apos;ll verify it when you launch.
+        Couldn&apos;t check availability. We&apos;ll verify it when you launch.
       </p>
     );
   }
@@ -291,14 +291,14 @@ function AvailabilityStatus({
     return (
       <p className="mt-2 flex items-center gap-1.5 text-xs text-danger" role="alert">
         <XCircle size={14} weight="fill" aria-hidden="true" />
-        This URL isn&apos;t valid — use lowercase letters, numbers and hyphens.
+        This URL isn&apos;t valid. Use lowercase letters, numbers and hyphens.
       </p>
     );
   }
   return (
     <p className="mt-2 flex items-center gap-1.5 text-xs text-danger" role="alert">
       <XCircle size={14} weight="fill" aria-hidden="true" />
-      <span className="font-medium">{slug}</span> is already taken — try another.
+      <span className="font-medium">{slug}</span> is already taken. Try another.
     </p>
   );
 }

@@ -52,7 +52,7 @@ export function StarPicker({
           type="button"
           role="radio"
           aria-checked={value === n}
-          aria-label={`${n} star${n === 1 ? "" : "s"} — ${labels[n - 1]}`}
+          aria-label={`${n} star${n === 1 ? "" : "s"}, ${labels[n - 1]}`}
           onClick={() => onChange(n)}
           className="rounded p-1 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
@@ -103,7 +103,7 @@ export function ReviewForm({
       setError(
         e instanceof ApiError
           ? e.message
-          : "Could not save the review — try again.",
+          : "Could not save the review. Try again.",
       );
       setBusy(false);
     }

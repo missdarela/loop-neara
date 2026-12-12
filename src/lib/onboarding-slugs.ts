@@ -48,7 +48,7 @@ export function validateSlug(slug: string): SlugValidation {
     return {
       ok: false,
       message:
-        "Use lowercase letters, numbers and hyphens only — no spaces, leading/trailing or repeated hyphens.",
+        "Use lowercase letters, numbers and hyphens only. No spaces, leading/trailing or repeated hyphens.",
     };
   }
   return { ok: true };

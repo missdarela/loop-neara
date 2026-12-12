@@ -255,7 +255,7 @@ export default function DashboardSettingsPage() {
         </div>
         {(!phoneReady || !emailReady) && (
           <p className="mt-3 text-xs text-muted">
-            Phone/email appear after verification — manage contact details in{" "}
+            Phone/email appear after verification. Manage contact details in{" "}
             <Link href={`/dashboard/stores/${activeStore.id}`} className="font-semibold text-accent">
               the store editor
             </Link>

@@ -394,8 +394,8 @@ export class ListingsService {
   /**
    * GET /listings/search — public keyword search over the same discovery
    * surface as the feed. `q` is matched case-insensitively (MySQL default
-   * collation) against title, description and store name; all other feed
-   * filters compose normally.
+   * collation) against title, description, store name and category name;
+   * all other feed filters compose normally.
    */
   async search(query: SearchQueryDto): Promise<CursorPage<FeedCard>> {
     const q = query.q?.trim();
@@ -408,6 +408,18 @@ export class ListingsService {
                 { title: { contains: q } },
                 { description: { contains: q } },
                 { store: { name: { contains: q } } },
+                // Category trees are ≤3 levels — match the listing's
+                // own category AND its ancestors so "clo" finds
+                // listings filed under "Women's Clothing" › "Dresses".
+                {
+                  category: {
+                    OR: [
+                      { name: { contains: q } },
+                      { parent: { name: { contains: q } } },
+                      { parent: { parent: { name: { contains: q } } } },
+                    ],
+                  },
+                },
               ],
             },
           ]
@@ -791,7 +803,7 @@ export class ListingsService {
         // And a deactivated store cannot receive newly published listings.
         if (current.store.status !== 'ACTIVE') {
           throw new BadRequestException(
-            'This store is deactivated — reactivate it to publish listings',
+            'This store is deactivated. Reactivate it to publish listings',
           );
         }
         // Security: a store must prove ownership of at least one contact
@@ -967,7 +979,7 @@ export class ListingsService {
     // Media format is locked at creation — videos only on VIDEO listings.
     if (listing.mediaMode === ListingMediaMode.IMAGE) {
       throw new BadRequestException(
-        'This listing uses images — videos cannot be uploaded to an image listing',
+        'This listing uses images. Videos cannot be uploaded to an image listing',
       );
     }
 
@@ -1040,7 +1052,7 @@ export class ListingsService {
     // Media format is locked at creation — images only on IMAGE listings.
     if (listing.mediaMode !== ListingMediaMode.IMAGE) {
       throw new BadRequestException(
-        'This listing uses videos — images cannot be uploaded to a video listing',
+        'This listing uses videos. Images cannot be uploaded to a video listing',
       );
     }
 
@@ -1113,7 +1125,7 @@ export class ListingsService {
           MIN_IMAGES_PER_LISTING
       ) {
         throw new BadRequestException(
-          `Cannot remove an image — a published image listing needs at least ${MIN_IMAGES_PER_LISTING} images`,
+          `Cannot remove an image. A published image listing needs at least ${MIN_IMAGES_PER_LISTING} images`,
         );
       }
       await this.cloudinary.deleteMedia(image.publicId, 'image');
@@ -1332,7 +1344,7 @@ export class ListingsService {
     });
     if (!vendor) {
       throw new NotFoundException(
-        'No vendor account — complete vendor onboarding first',
+        'No vendor account. Complete vendor onboarding first',
       );
     }
     return vendor.id;
@@ -1374,7 +1386,7 @@ export class ListingsService {
     }
     if (store.status !== 'ACTIVE') {
       throw new BadRequestException(
-        'This store is not active — reactivate it before creating listings',
+        'This store is not active. Reactivate it before creating listings',
       );
     }
     return store;

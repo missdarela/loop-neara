@@ -58,7 +58,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <div className="mx-auto flex items-center gap-2 sm:mx-0">
-            <FyndSymbol size={22} />
+            <FyndSymbol size={26} />
             {/* Brand text drops below sm — the row (Shopping link +
                 switcher) otherwise overflows narrow viewports. */}
             <span className="hidden text-sm font-bold text-foreground sm:inline">
