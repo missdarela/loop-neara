@@ -22,7 +22,13 @@
  * when signed in (GET/PUT/DELETE /users/me/nearby-preference).
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import {
   ArrowClockwise,
   CaretDown,
@@ -274,11 +280,57 @@ export function WindowShopFeed({
   // One sentinel per layout — only the visible one can intersect.
   const sentinelMobileRef = useRef<HTMLDivElement>(null);
   const sentinelDesktopRef = useRef<HTMLDivElement>(null);
+  const tabStripRef = useRef<HTMLDivElement | null>(null);
+  const chipRowRef = useRef<HTMLDivElement | null>(null);
   const inflight = useRef(false);
   const pageRef = useRef<UnifiedFeedPage | null>(page);
   useEffect(() => {
     pageRef.current = page;
   }, [page]);
+
+  // The tab and category strips scroll horizontally on narrow screens.
+  // A soft right-edge fade signals hidden content until the strip
+  // reaches its end; it re-applies whenever the strip's contents or
+  // width change (tab switch, auth state, category load, area label).
+  useEffect(() => {
+    const update = (el: HTMLDivElement | null) => {
+      if (!el) return;
+      const overflowing = el.scrollWidth - el.clientWidth > 4;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+      const mask = overflowing && !atEnd
+        ? "linear-gradient(to right, black 78%, transparent 100%)"
+        : "";
+      el.style.maskImage = mask;
+      el.style.setProperty("-webkit-mask-image", mask);
+    };
+    const strips = [tabStripRef.current, chipRowRef.current];
+    const onScroll = (e: Event) =>
+      update(e.currentTarget as HTMLDivElement);
+    const onResize = () => strips.forEach(update);
+    for (const el of strips) {
+      if (!el) continue;
+      update(el);
+      el.addEventListener("scroll", onScroll, { passive: true });
+    }
+    window.addEventListener("resize", onResize);
+    return () => {
+      for (const el of strips) {
+        el?.removeEventListener("scroll", onScroll);
+      }
+      window.removeEventListener("resize", onResize);
+    };
+  }, [tab, categories, area, isAuthed]);
+
+  // Arrow keys scroll a focused strip horizontally — standard carousel
+  // keyboard behaviour for the pill rows.
+  const onStripKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    e.currentTarget.scrollBy({
+      left: (e.key === "ArrowRight" ? 1 : -1) * e.currentTarget.clientWidth * 0.8,
+      behavior: "smooth",
+    });
+  };
 
   // Batch-fetch the viewer's reaction/save state for the loaded items —
   // one request per page change, only when signed in. Results merge
@@ -443,7 +495,11 @@ export function WindowShopFeed({
 
   const tabBar = (
     <div className="relative z-10">
-      <div className="flex gap-2 overflow-x-auto px-4 py-3 no-scrollbar md:px-6">
+      <div
+        ref={tabStripRef}
+        onKeyDown={onStripKeyDown}
+        className="flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 py-2 no-scrollbar md:px-6"
+      >
         {tabs.map((t) => {
           const active = tab === t.id;
           return (
@@ -452,7 +508,7 @@ export function WindowShopFeed({
               type="button"
               onClick={() => selectTab(t.id)}
               aria-pressed={active}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+              className={`inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
                 active
                   ? "bg-accent text-accent-foreground"
                   : "bg-surface-muted text-muted hover:text-foreground"
@@ -475,7 +531,7 @@ export function WindowShopFeed({
               area ? `Search area: ${areaLabel(area)}` : "Set location"
             }
             aria-haspopup="dialog"
-            className={`ml-auto inline-flex max-w-52 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+            className={`ml-auto inline-flex max-w-52 shrink-0 snap-start items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
               area
                 ? "bg-accent text-accent-foreground"
                 : "bg-surface-muted text-muted hover:text-foreground"
@@ -485,17 +541,25 @@ export function WindowShopFeed({
             <span className="truncate">{areaLabel(area)}</span>
           </button>
         )}
+        {/* Trailing spacer — guarantees the last pill keeps breathing
+            room even if the container's end padding is not counted in
+            the scrollable overflow. */}
+        <div className="w-2 shrink-0" aria-hidden />
       </div>
 
       {/* Category shortcuts + sort — the database category tree drives
           the chips; "All" resets to the unfiltered stream. */}
       {showFilters && (
-        <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2 no-scrollbar md:px-6">
+        <div
+          ref={chipRowRef}
+          onKeyDown={onStripKeyDown}
+          className="flex snap-x snap-proximity items-center gap-2 overflow-x-auto px-4 pb-2 no-scrollbar md:px-6"
+        >
           <button
             type="button"
             onClick={() => setCategoryId(null)}
             aria-pressed={categoryId === null}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`shrink-0 snap-start rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               categoryId === null
                 ? "bg-foreground text-background"
                 : "bg-surface-muted text-muted hover:text-foreground"
@@ -511,7 +575,7 @@ export function WindowShopFeed({
                 setCategoryId((prev) => (prev === c.id ? null : c.id))
               }
               aria-pressed={categoryId === c.id}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+              className={`shrink-0 snap-start rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                 categoryId === c.id
                   ? "bg-foreground text-background"
                   : "bg-surface-muted text-muted hover:text-foreground"
@@ -521,7 +585,7 @@ export function WindowShopFeed({
             </button>
           ))}
 
-          <div className="relative ml-auto shrink-0">
+          <div className="relative ml-auto shrink-0 snap-start">
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortMode)}
@@ -545,6 +609,7 @@ export function WindowShopFeed({
               aria-hidden
             />
           </div>
+          <div className="w-2 shrink-0" aria-hidden />
         </div>
       )}
     </div>
@@ -708,8 +773,17 @@ export function WindowShopFeed({
     <div className="flex-1">
       {tabBar}
 
-      {/* Mobile — vertical snap feed */}
-      <div className="h-[calc(100dvh-9.5rem)] snap-y snap-mandatory overflow-y-scroll no-scrollbar md:hidden">
+      {/* Mobile — vertical snap feed. Height subtracts the measured
+          chrome (66px header + ~48px tab row + ~33px category row) and,
+          for anonymous shoppers, the ~55px join banner so the last card
+          is never covered. */}
+      <div
+        className={`${
+          isAnon
+            ? "h-[calc(100dvh-12.75rem)]"
+            : "h-[calc(100dvh-9.25rem)]"
+        } snap-y snap-mandatory overflow-y-scroll no-scrollbar md:hidden`}
+      >
         {page.items.map((item) => (
           <div key={itemKey(item)} className="h-full w-full">
             {item.kind === "listing" ? (

@@ -21,6 +21,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowLeft,
   Crosshair,
   MagnifyingGlass,
   MapPin,
@@ -34,10 +35,10 @@ import {
 } from "@phosphor-icons/react";
 import {
   fetchCategories,
-  flattenCategories,
   mergeCategoryTrees,
   type Category,
 } from "@/lib/categories";
+import { CategoryPicker } from "./CategoryPicker";
 import {
   searchListings,
   type FeedCard,
@@ -106,6 +107,36 @@ interface Geo {
   radiusKm: number;
 }
 
+/**
+ * True when the entry before this one in joint session history is
+ * same-origin — i.e. router.back() stays inside FYND. Uses the
+ * Navigation API where available (Chrome/Edge, Safari 18.2+); falls
+ * back to history.length elsewhere, which can rarely step out to an
+ * external referrer but never fires on a fresh tab.
+ */
+function canGoBackInApp(): boolean {
+  const nav = (
+    window as unknown as {
+      navigation?: {
+        currentEntry?: { key: string } | null;
+        entries?: () => { key: string; url: string }[];
+      };
+    }
+  ).navigation;
+  if (nav?.currentEntry && typeof nav.entries === "function") {
+    const entries = nav.entries();
+    const i = entries.findIndex((e) => e.key === nav.currentEntry?.key);
+    const prev = i > 0 ? entries[i - 1] : undefined;
+    if (!prev) return false;
+    try {
+      return new URL(prev.url).origin === window.location.origin;
+    } catch {
+      return false;
+    }
+  }
+  return window.history.length > 1;
+}
+
 type CreatorListPage = {
   items: CreatorSearchResult[];
   nextCursor: string | null;
@@ -126,13 +157,39 @@ export function SearchPage() {
   const q = params.get("q")?.trim() ?? "";
 
   const [input, setInput] = useState(q);
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  const [categoryId, setCategoryId] = useState("");
+  // Filters live in the URL alongside ?q= — shareable, and they survive
+  // result → listing/store → back navigation (client state would remount
+  // empty since cacheComponents state preservation is off).
+  const typeParam = params.get("type");
+  const typeFilter: TypeFilter = TYPE_OPTIONS.some((o) => o.value === typeParam)
+    ? (typeParam as TypeFilter)
+    : "all";
+  const categoryId = params.get("category") ?? "";
+  const latParam = params.get("lat");
+  const lngParam = params.get("lng");
+  const radiusParam = params.get("radiusKm");
+  const geo = useMemo<Geo | null>(() => {
+    const lat = Number(latParam);
+    const lng = Number(lngParam);
+    if (
+      latParam === null ||
+      lngParam === null ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng)
+    ) {
+      return null;
+    }
+    const radiusKm = Number(radiusParam);
+    return {
+      lat,
+      lng,
+      radiusKm: Number.isFinite(radiusKm) ? radiusKm : 25,
+    };
+  }, [latParam, lngParam, radiusParam]);
   // Product and service trees are pruned server-side — kept apart so
   // the merged "all" view can union BOTH branches correctly.
   const [productCategories, setProductCategories] = useState<Category[]>([]);
   const [serviceCategories, setServiceCategories] = useState<Category[]>([]);
-  const [geo, setGeo] = useState<Geo | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [state, setState] = useState<SearchState>({ status: "idle" });
@@ -417,6 +474,32 @@ export function SearchPage() {
     return () => window.clearTimeout(timer);
   }, [q, typeFilter, categoryId, geo, runSearch]);
 
+  /**
+   * Merges param updates into the current /search URL and replaces the
+   * entry — filter tweaks never pile up history entries, and scroll is
+   * preserved so refining a search doesn't jump the page.
+   */
+  function navigateParams(updates: Record<string, string | null>) {
+    const next = new URLSearchParams(params.toString());
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === null || value === "") next.delete(key);
+      else next.set(key, value);
+    }
+    const qs = next.toString();
+    router.replace(qs ? `/search?${qs}` : "/search", { scroll: false });
+  }
+
+  /**
+   * Back arrow — returns to the surface the user came from (Window Shop,
+   * a store, …) via history so scroll and prior state restore. Falls
+   * back to Window Shop when this entry has no usable in-app history
+   * (direct open / fresh tab).
+   */
+  function goBack() {
+    if (canGoBackInApp()) router.back();
+    else router.push("/");
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
     setSuggestOpen(false);
@@ -426,13 +509,13 @@ export function SearchPage() {
       void runSearch();
       return;
     }
-    router.replace(next ? `/search?q=${encodeURIComponent(next)}` : "/search");
+    navigateParams({ q: next || null });
   }
 
   /** Commits a term straight to the URL — the suggestion footer row. */
   function commitSearch(term: string) {
     setSuggestOpen(false);
-    router.replace(`/search?q=${encodeURIComponent(term)}`);
+    navigateParams({ q: term });
   }
 
   /**
@@ -445,7 +528,7 @@ export function SearchPage() {
     setSuggestOpen(false);
     setHighlight(-1);
     if (s.kind === "category" && s.categoryId) {
-      setCategoryId(s.categoryId);
+      navigateParams({ category: s.categoryId });
       return;
     }
     if (s.href) router.push(s.href);
@@ -478,7 +561,7 @@ export function SearchPage() {
 
   function clearQuery() {
     setInput("");
-    router.replace("/search");
+    navigateParams({ q: null });
     inputRef.current?.focus();
   }
 
@@ -491,11 +574,11 @@ export function SearchPage() {
     setGeoError(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setGeo((prev) => ({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          radiusKm: prev?.radiusKm ?? 25,
-        }));
+        navigateParams({
+          lat: String(pos.coords.latitude),
+          lng: String(pos.coords.longitude),
+          radiusKm: String(geo?.radiusKm ?? 25),
+        });
         setLocating(false);
       },
       () => {
@@ -508,17 +591,18 @@ export function SearchPage() {
     );
   }
 
-  // Flattened, indented option list — every tree node works because
-  // the backend expands a branch id to its whole descendant set.
-  const visibleCategories = useMemo(() => {
-    const tree =
+  // Category tree for the picker — scoped to the listing type filter.
+  // Every node stays selectable: the backend expands a branch id to its
+  // whole descendant set.
+  const categoryTree = useMemo(
+    () =>
       typeFilter === "PRODUCT"
         ? productCategories
         : typeFilter === "SERVICE"
           ? serviceCategories
-          : mergeCategoryTrees(productCategories, serviceCategories);
-    return flattenCategories(tree);
-  }, [typeFilter, productCategories, serviceCategories]);
+          : mergeCategoryTrees(productCategories, serviceCategories),
+    [typeFilter, productCategories, serviceCategories],
+  );
 
   const results =
     state.status === "ok" ||
@@ -532,7 +616,18 @@ export function SearchPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
-      <h1 className="text-xl font-semibold text-foreground">Search</h1>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label="Back"
+          title="Back"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent bg-surface-muted text-foreground transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <ArrowLeft size={18} weight="bold" aria-hidden="true" />
+        </button>
+        <h1 className="text-xl font-semibold text-foreground">Search</h1>
+      </div>
 
       {/* Query bar — submit on Enter or the button. */}
       <form onSubmit={submit} className="flex gap-2">
@@ -711,10 +806,13 @@ export function SearchPage() {
           <button
             key={o.value}
             type="button"
-            onClick={() => {
-              setTypeFilter(o.value);
-              setCategoryId(""); // category belongs to a listing type — reset
-            }}
+            onClick={() =>
+              // category belongs to a listing type — reset
+              navigateParams({
+                type: o.value === "all" ? null : o.value,
+                category: null,
+              })
+            }
             aria-pressed={typeFilter === o.value}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               typeFilter === o.value
@@ -727,20 +825,12 @@ export function SearchPage() {
         ))}
 
         {/* Category filter applies to listings — hidden for stores and creators. */}
-        {typeFilter !== "stores" && typeFilter !== "creators" && visibleCategories.length > 0 && (
-          <select
+        {typeFilter !== "stores" && typeFilter !== "creators" && categoryTree.length > 0 && (
+          <CategoryPicker
+            categories={categoryTree}
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            aria-label="Filter by category"
-            className="h-8 rounded-full border border-border bg-surface-muted px-3 text-xs font-semibold text-foreground transition-colors hover:border-border-strong focus:border-accent focus:outline-none"
-          >
-            <option value="">All categories</option>
-            {visibleCategories.map((c) => (
-              <option key={c.id} value={c.id} title={c.description ?? undefined}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+            onSelect={(id) => navigateParams({ category: id || null })}
+          />
         )}
 
         {geo ? (
@@ -750,7 +840,7 @@ export function SearchPage() {
             <select
               value={geo.radiusKm}
               onChange={(e) =>
-                setGeo({ ...geo, radiusKm: Number(e.target.value) })
+                navigateParams({ radiusKm: e.target.value })
               }
               aria-label="Search radius"
               className="bg-transparent text-xs font-semibold focus:outline-none"
@@ -763,7 +853,9 @@ export function SearchPage() {
             </select>
             <button
               type="button"
-              onClick={() => setGeo(null)}
+              onClick={() =>
+                navigateParams({ lat: null, lng: null, radiusKm: null })
+              }
               aria-label="Clear location filter"
               className="text-muted transition-colors hover:text-foreground"
             >
@@ -843,8 +935,7 @@ export function SearchPage() {
             <button
               type="button"
               onClick={() => {
-                setTypeFilter("PRODUCT");
-                setCategoryId("");
+                navigateParams({ type: "PRODUCT", category: null });
               }}
               className="mt-1 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
             >

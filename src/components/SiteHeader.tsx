@@ -18,7 +18,7 @@ export function SiteHeader() {
   const { status } = useAuth();
 
   return (
-    <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+    <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-3 sm:px-6 sm:py-4">
       <Link
         href="/"
         aria-label="FYND home"
@@ -26,7 +26,7 @@ export function SiteHeader() {
       >
         <FyndLogo height={34} />
       </Link>
-      <nav className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2">
+      <nav className="flex shrink-0 items-center gap-1 text-sm sm:gap-2">
         {/* Order: search → appearance → more. */}
         <Link
           href="/search"
