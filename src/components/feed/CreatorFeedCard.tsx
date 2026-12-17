@@ -5,29 +5,64 @@
  * (video or swipeable carousel), creator identity, caption, topics,
  * general location, follow action and a link to the public profile.
  * No price, no store, no listing affordances.
+ *
+ * Playback goes through the shared VideoPlayer/MediaCarousel: single
+ * videos and the active carousel slide register with the feed
+ * PlaybackCoordinator, so exactly one feed video plays at a time and
+ * scroll-away pauses. Tap toggles play/pause; mute + progress match
+ * the listing FeedCard.
  */
 
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { MapPin } from "@phosphor-icons/react";
+import { MapPin, Play, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
 import type { CreatorFeedPost } from "@/lib/creators-api";
 import type { ReactionType } from "@/lib/engagement-api";
 import { EngagementBar } from "@/components/engagement/EngagementBar";
+import {
+  VideoPlayer,
+  type VideoPlayerHandle,
+} from "@/components/media/VideoPlayer";
 import { MediaCarousel } from "./MediaCarousel";
 import { FollowButton } from "./FollowButton";
 
 export function CreatorFeedCard({
   post,
   viewer,
+  muted: mutedProp,
+  onMutedChange,
 }: {
   post: CreatorFeedPost;
   /** Batched viewer engagement state from /engagement/state. */
   viewer?: { reaction: ReactionType | null; saved: boolean } | null;
+  /** Controlled mute (theatre). Forwarded to both the single-video
+      path and MediaCarousel so multi-slide posts share the feed-level
+      mute state; absent → each player keeps its own internal mute. */
+  muted?: boolean;
+  onMutedChange?: (muted: boolean) => void;
 }) {
   const creatorName = post.creator.displayName || `@${post.creator.username}`;
   const singleVideo =
     post.media.length === 1 && post.media[0].type === "VIDEO"
       ? post.media[0]
       : null;
+
+  const playerRef = useRef<VideoPlayerHandle>(null);
+  const [internalMuted, setInternalMuted] = useState(true);
+  const muted = mutedProp ?? internalMuted;
+  const handleMutedChange = (m: boolean) => {
+    setInternalMuted(m);
+    onMutedChange?.(m);
+  };
+  const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  const togglePlay = () => {
+    const player = playerRef.current;
+    if (!player) return;
+    if (player.isPaused()) player.play();
+    else player.pause();
+  };
 
   return (
     <article
@@ -37,18 +72,65 @@ export function CreatorFeedCard({
       {/* Media — full-bleed video or carousel */}
       <div className="relative min-h-0 flex-1">
         {singleVideo ? (
-          <video
-            src={singleVideo.url}
-            poster={singleVideo.thumbnailUrl ?? undefined}
-            className="h-full w-full object-cover"
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            autoPlay
-          />
+          <>
+            <VideoPlayer
+              ref={playerRef}
+              src={singleVideo.url}
+              poster={singleVideo.thumbnailUrl ?? undefined}
+              playbackId={`feed-creator-${post.id}`}
+              coordinated
+              className="h-full w-full object-cover"
+              onClick={togglePlay}
+              onPlayingChange={(playing) => setPaused(!playing)}
+              onMutedChange={handleMutedChange}
+              onTimeUpdate={(e) => {
+                const v = e.currentTarget;
+                if (v.duration) setProgress(v.currentTime / v.duration);
+              }}
+            />
+
+            {/* Paused indicator — centred play button. */}
+            {paused && (
+              <button
+                type="button"
+                aria-label="Play video"
+                onClick={togglePlay}
+                className="absolute inset-0 z-10 flex items-center justify-center"
+              >
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-transform hover:scale-105">
+                  <Play size={28} weight="fill" className="ml-0.5" />
+                </span>
+              </button>
+            )}
+
+            {/* Mute toggle — single-video posts only (the carousel
+                renders its own). */}
+            <button
+              type="button"
+              onClick={() => playerRef.current?.toggleMute()}
+              aria-label={muted ? "Unmute video" : "Mute video"}
+              className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-colors hover:bg-black/70"
+            >
+              {muted ? <SpeakerSlash size={20} /> : <SpeakerHigh size={20} />}
+            </button>
+
+            {/* Progress bar — bottom edge of the media area. */}
+            <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-progress-inactive">
+              <div
+                className="h-full bg-accent transition-[width] duration-150"
+                style={{ width: `${Math.min(progress, 1) * 100}%` }}
+              />
+            </div>
+          </>
         ) : (
-          <MediaCarousel media={post.media} className="h-full" />
+          <MediaCarousel
+            media={post.media}
+            className="h-full"
+            coordinated
+            coordinatorId={`feed-creator-${post.id}`}
+            muted={mutedProp}
+            onMutedChange={onMutedChange}
+          />
         )}
       </div>
 

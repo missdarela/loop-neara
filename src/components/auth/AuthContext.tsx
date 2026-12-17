@@ -43,7 +43,11 @@ interface AuthContextValue {
   sessionError: string | null;
   register: (input: RegisterInput) => Promise<void>;
   login: (input: LoginInput) => Promise<void>;
-  loginWithGoogle: (idToken: string, primaryIntent?: PrimaryIntent) => Promise<GoogleAuthResponse>;
+  loginWithGoogle: (
+    idToken: string,
+    primaryIntent?: PrimaryIntent,
+    ageConfirmed?: boolean,
+  ) => Promise<GoogleAuthResponse>;
   logout: () => void;
   /** Re-run the session check (e.g. after a transient network error). */
   refreshSession: () => void;
@@ -137,8 +141,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginWithGoogle = useCallback(
-    async (idToken: string, primaryIntent?: PrimaryIntent) => {
-      const result = await authApi.googleAuth({ idToken, primaryIntent });
+    async (
+      idToken: string,
+      primaryIntent?: PrimaryIntent,
+      ageConfirmed?: boolean,
+    ) => {
+      const result = await authApi.googleAuth({
+        idToken,
+        primaryIntent,
+        ageConfirmed,
+      });
       if ("requiresIntent" in result) {
         return result;
       }

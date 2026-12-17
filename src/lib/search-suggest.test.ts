@@ -23,7 +23,7 @@ const listingCard = (over: Partial<FeedCard> = {}): FeedCard => ({
   negotiable: false,
   condition: "NEW",
   servicePricingType: null,
-  store: { name: "Gadget Hub", slug: "gadget-hub", logoUrl: null },
+  store: { id: "store-1", name: "Gadget Hub", slug: "gadget-hub", logoUrl: null, canMessage: true },
   category: { name: "Phones", slug: "phones" },
   location: null,
   video: { url: "https://v/x.mp4", thumbnailUrl: null, durationSeconds: 30 },

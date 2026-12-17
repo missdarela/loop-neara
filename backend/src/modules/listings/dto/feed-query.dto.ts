@@ -12,7 +12,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { ListingType } from '@prisma/client';
+import { ListingCondition, ListingMode, ListingType } from '@prisma/client';
 
 /**
  * GET /listings/feed query params. All optional — an empty query returns
@@ -38,6 +38,24 @@ export class FeedQueryDto {
   @IsOptional()
   @IsEnum(ListingType)
   type?: ListingType;
+
+  /**
+   * PRODUCT transaction mode — SALE or RENT. Only meaningful for
+   * PRODUCT listings (SERVICE rows always carry the SALE default);
+   * combine with type=PRODUCT for precise filtering.
+   */
+  @IsOptional()
+  @IsEnum(ListingMode)
+  listingMode?: ListingMode;
+
+  /**
+   * Product condition filter — NEW or PRE_OWNED for the thrift
+   * collection. Only meaningful for PRODUCT listings (SERVICE rows
+   * carry a null condition and are excluded when this is set).
+   */
+  @IsOptional()
+  @IsEnum(ListingCondition)
+  condition?: ListingCondition;
 
   @IsOptional()
   @Type(() => Number)

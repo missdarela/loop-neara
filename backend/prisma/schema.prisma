@@ -12,8 +12,19 @@ enum ListingType {
   SERVICE
 }
 
+// PRODUCT listings only — how the product is transacted.
+// SERVICE listings never carry a listingMode.
+enum ListingMode {
+  SALE
+  RENT
+}
+
 enum ListingCondition {
   NEW
+  // Thrift/pre-owned fashion. Legacy values (USED, LIKE_NEW,
+  // FAIRLY_USED, REFURBISHED) remain for backward compatibility —
+  // the migration backfills them to PRE_OWNED.
+  PRE_OWNED
   USED
   LIKE_NEW
   FAIRLY_USED
@@ -23,6 +34,41 @@ enum ListingCondition {
 enum ServicePricingType {
   FIXED
   STARTING_FROM
+}
+
+// PRODUCT listings only — how the item is produced/offered.
+// Fashion offer types: off-the-rack, made-to-measure, fabric by
+// the unit, or a fully custom design. SERVICE listings never carry one.
+enum ListingOfferType {
+  READY_TO_WEAR
+  MADE_TO_FIT
+  FABRIC
+  CUSTOM_DESIGN
+}
+
+// Vendor-maintained stock state — manual per listing, no quantity
+// tracking or automatic deduction.
+enum ListingAvailability {
+  AVAILABLE
+  ON_ORDER
+  LIMITED_AVAILABILITY
+  OUT_OF_STOCK
+}
+
+// PRODUCT pricing mode — FIXED_PRICE means the listed amount is the
+// price; STARTING_PRICE means it is the minimum starting cost.
+// SERVICE listings keep using ServicePricingType instead.
+enum ListingPricingType {
+  FIXED_PRICE
+  STARTING_PRICE
+}
+
+// Optional garment grade — only meaningful when condition is
+// PRE_OWNED. Never required for NEW products.
+enum GarmentCondition {
+  LIKE_NEW
+  GOOD
+  FAIR
 }
 
 enum ListingStatus {
@@ -53,8 +99,9 @@ enum PrimaryIntent {
   SELLER
 }
 
-// Vendor listing media format — mutually exclusive. VIDEO listings have
-// 1–3 videos and 0 images; IMAGE listings have 2–10 images and 0 videos.
+// Vendor listing media format — the PRIMARY format. VIDEO listings need
+// ≥1 video; IMAGE listings need ≥2 images. The other kind may coexist as
+// supplementary media (≤3 videos / ≤10 images either way).
 // Nullable for backward compatibility — null is treated as VIDEO.
 enum ListingMediaMode {
   VIDEO
@@ -70,15 +117,15 @@ enum BusinessType {
 
 // How much of the operational location is exposed on the public storefront.
 enum LocationVisibility {
-  EXACT    // full address visible
-  GENERAL  // city + neighbourhood only (default)
-  HIDDEN   // no location shown publicly
+  EXACT // full address visible
+  GENERAL // city + neighbourhood only (default)
+  HIDDEN // no location shown publicly
 }
 
 // Lifecycle of a Store record.
 enum StoreStatus {
-  ACTIVE    // publicly discoverable
-  INACTIVE  // deactivated by vendor (preserves history)
+  ACTIVE // publicly discoverable
+  INACTIVE // deactivated by vendor (preserves history)
   SUSPENDED // restricted by platform
 }
 
@@ -106,6 +153,9 @@ enum ReportReason {
   SPAM
   HARASSMENT
   INAPPROPRIATE
+  // IP/copyright complaints — triaged HIGH and routed for manual
+  // legal review; there is no automated takedown.
+  COPYRIGHT
   OTHER
 }
 
@@ -134,27 +184,27 @@ enum ReportStatus {
 // buying this" (BUYING) expresses purchase intent only; it never
 // creates an order or cart state.
 enum ReactionType {
-  LOVE     // 💖
-  BUYING   // 🛒 Totally buying this
-  FIRE     // 🔥
-  SLAY     // 💅
-  PERFECT  // 💯
+  LOVE // 💖
+  BUYING // 🛒 Totally buying this
+  FIRE // 🔥
+  SLAY // 💅
+  PERFECT // 💯
 }
 
 // In-app notification kinds. Click-through targets are resolved from
 // the related entity columns, not stored URLs.
 enum NotificationType {
-  REACTION        // someone reacted to your post or listing
-  COMMENT         // someone commented on your post or listing
-  COMMENT_REPLY   // someone replied to your comment
-  COMMENT_LIKE    // someone liked your comment
-  CREATOR_FOLLOW  // someone followed your creator profile
+  REACTION // someone reacted to your post or listing
+  COMMENT // someone commented on your post or listing
+  COMMENT_REPLY // someone replied to your comment
+  COMMENT_LIKE // someone liked your comment
+  CREATOR_FOLLOW // someone followed your creator profile
   REVIEW_RECEIVED // a customer reviewed one of your stores
 }
 
 enum StoreReviewStatus {
   PUBLISHED
-  HIDDEN   // hidden by moderation — excluded from rating aggregates
+  HIDDEN // hidden by moderation — excluded from rating aggregates
   REMOVED
 }
 
@@ -165,116 +215,198 @@ enum ReviewReportReason {
   PERSONAL_INFO
   IRRELEVANT
   CONFLICT_OF_INTEREST
+  COPYRIGHT
   OTHER
 }
 
+// Content targets reported through the generic POST /reports endpoint.
+// Comments, reviews/replies and conversations keep their dedicated
+// report tables — this enum covers the surfaces that had none.
+enum ReportTargetType {
+  LISTING
+  STORE
+  CREATOR_POST
+  USER
+}
+
+// Anything a moderator can act on — broader than ReportTargetType
+// because the moderation queue also surfaces comment/review/conversation
+// reports.
+enum ModerationTargetType {
+  LISTING
+  STORE
+  CREATOR_POST
+  USER
+  COMMENT
+  REVIEW
+  REVIEW_REPLY
+  CONVERSATION
+}
+
+// Every moderation decision writes one of these — the audit trail.
+enum ModerationActionType {
+  REPORT_RESOLVED
+  REPORT_DISMISSED
+  REPORT_ESCALATED
+  CONTENT_ARCHIVED // listing or creator post moved to ARCHIVED
+  CONTENT_RESTORED // appeal reversal — back to previousState
+  REVIEW_HIDDEN
+  REVIEW_RESTORED // HIDDEN → PUBLISHED
+  REVIEW_REMOVED
+  COMMENT_REMOVED
+  COMMENT_RESTORED
+  STORE_SUSPENDED
+  STORE_RESTORED // SUSPENDED → ACTIVE
+  VENDOR_SUSPENDED
+  VENDOR_RESTORED // SUSPENDED → ACTIVE
+  USER_SUSPENDED
+  USER_UNSUSPENDED
+}
+
+enum AppealStatus {
+  PENDING
+  GRANTED
+  DENIED
+}
+
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id                    String                    @id @default(cuid())
+  email                 String                    @unique
   // Optional — chosen later during profile/vendor setup
-  creatorProfile  CreatorProfile?
-  creatorFollows  CreatorFollow[]         @relation("CreatorFollower")
-  username     String?  @unique
-  firstName    String
-  lastName     String
+  creatorProfile        CreatorProfile?
+  creatorFollows        CreatorFollow[]           @relation("CreatorFollower")
+  username              String?                   @unique
+  firstName             String
+  lastName              String
   // SHOPPER | SELLER — picked at signup; flipped to SELLER when the
   // account gains a Vendor record. Safe default keeps old rows valid.
-  primaryIntent PrimaryIntent @default(SHOPPER)
+  primaryIntent         PrimaryIntent             @default(SHOPPER)
   // Nullable to allow OAuth/social-login accounts later
-  passwordHash String?
-  displayName  String?
-  avatarUrl    String?
+  passwordHash          String?
+  displayName           String?
+  avatarUrl             String?
   // Cloudinary public_id for the avatar — needed to replace/delete assets
-  avatarPublicId String?
-  bio          String?  @db.VarChar(500)
-  vendor          Vendor?
-  onboardingDraft OnboardingDraft?
+  avatarPublicId        String?
+  bio                   String?                   @db.VarChar(500)
+  vendor                Vendor?
+  onboardingDraft       OnboardingDraft?
   // Shopper's saved Nearby search area (label, mode, coords/states,
   // source) — persisted so the preference survives sessions/devices.
-  nearbyPreference  Json?
+  nearbyPreference      Json?
+  // 18+ self-declaration — server-stamped at registration (or via
+  // POST /users/me/age-confirmation for pre-existing accounts).
+  // No DOB or ID document is collected for this. Null = not yet
+  // confirmed; such accounts are blocked from restricted features.
+  ageConfirmedAt        DateTime?
+  // Versioned wording identifier of the declaration the user accepted
+  // (e.g. "18-plus-v1") — lets us prove WHICH wording was confirmed.
+  ageDeclarationVersion String?
+  // Account email verification — stamped when the user clicks the
+  // single-use link sent by Resend (or when Google attests a verified
+  // email). Null = unverified; required before store/listing/creator
+  // publishing. Never client-supplied.
+  emailVerifiedAt        DateTime?
+  emailVerificationTokens EmailVerificationToken[]
+  // Set when the account is anonymised via DELETE /users/me. The row is
+  // kept for referential integrity; all personal fields are scrubbed and
+  // JwtStrategy rejects any token whose user has deletedAt set, so
+  // outstanding JWTs die immediately.
+  deletedAt             DateTime?
+  // Moderation suspension — set only by admin moderation actions.
+  // JwtStrategy rejects suspended accounts on every request, so the
+  // suspension takes effect without waiting for token expiry.
+  suspendedAt           DateTime?
+  suspensionReason      String?                  @db.VarChar(500)
   // Messaging participation (1:1 conversations)
-  conversations   ConversationParticipant[]
-  sentMessages    Message[]                 @relation("MessageSender")
-  blocksMade      UserBlock[]               @relation("Blocker")
-  blocksReceived  UserBlock[]               @relation("Blocked")
-  reportsMade     MessageReport[]           @relation("Reporter")
-  reportsReceived MessageReport[]           @relation("ReportedUser")
+  conversations         ConversationParticipant[]
+  sentMessages          Message[]                 @relation("MessageSender")
+  blocksMade            UserBlock[]               @relation("Blocker")
+  blocksReceived        UserBlock[]               @relation("Blocked")
+  reportsMade           MessageReport[]           @relation("Reporter")
+  reportsReceived       MessageReport[]           @relation("ReportedUser")
   // Engagement
-  reactions              Reaction[]         @relation("ReactionAuthor")
-  comments               Comment[]          @relation("CommentAuthor")
-  commentLikes           CommentLike[]
-  commentReports         CommentReport[]    @relation("CommentReporter")
-  savedItems             SavedItem[]
-  notificationsReceived  Notification[]     @relation("NotificationRecipient")
-  notificationsMade      Notification[]     @relation("NotificationActor")
+  reactions             Reaction[]                @relation("ReactionAuthor")
+  comments              Comment[]                 @relation("CommentAuthor")
+  commentLikes          CommentLike[]
+  commentReports        CommentReport[]           @relation("CommentReporter")
+  savedItems            SavedItem[]
+  shopperInterests      ShopperInterest[]
+  notificationsReceived Notification[]            @relation("NotificationRecipient")
+  notificationsMade     Notification[]            @relation("NotificationActor")
   // Store reviews — as the reviewing customer
-  storeReviews           StoreReview[]       @relation("ReviewAuthor")
-  reviewReports          ReviewReport[]      @relation("ReviewReporter")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  storeReviews          StoreReview[]             @relation("ReviewAuthor")
+  reviewReports         ReviewReport[]            @relation("ReviewReporter")
+  // Trust & safety — reports filed through POST /reports, moderation
+  // actions performed, and appeals for/against those actions.
+  contentReports        ContentReport[]           @relation("ContentReporter")
+  moderationActions     ModerationAction[]        @relation("ModerationActor")
+  appeals               ModerationAppeal[]        @relation("Appeals")
+  appealDecisions       ModerationAppeal[]        @relation("AppealDecisions")
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
 }
 
 model Vendor {
-  id        String       @id @default(cuid())
-  userId    String       @unique
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Extensible for future verification/suspension workflows; onboarding defaults to ACTIVE
-  status    VendorStatus @default(ACTIVE)
-  stores    Store[]
-  reviewReplies      ReviewReply[]
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  status        VendorStatus  @default(ACTIVE)
+  stores        Store[]
+  reviewReplies ReviewReply[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 }
 
 model Store {
-  id          String      @id @default(cuid())
-  vendorId    String
-  vendor      Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  name        String
-  slug        String      @unique
-  description String?     @db.Text
+  id                     String                     @id @default(cuid())
+  vendorId               String
+  vendor                 Vendor                     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name                   String
+  slug                   String                     @unique
+  description            String?                    @db.Text
   // Primary category — existing relation kept as-is
-  categoryId  String?
-  category    Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  locationId  String?
-  location    Location?   @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  categoryId             String?
+  category               Category?                  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  locationId             String?
+  location               Location?                  @relation(fields: [locationId], references: [id], onDelete: SetNull)
   // Cloudinary-hosted logo; logoPublicId enables replace/delete of the asset
-  logoUrl         String?
-  logoPublicId    String?
+  logoUrl                String?
+  logoPublicId           String?
   // Cloudinary-hosted cover image
-  coverUrl        String?
-  coverPublicId   String?
-  contactEmail    String?
-  contactPhone    String?
+  coverUrl               String?
+  coverPublicId          String?
+  contactEmail           String?
+  contactPhone           String?
   // Whether each contact method has been verified
-  contactEmailVerified Boolean          @default(false)
-  contactPhoneVerified Boolean          @default(false)
+  contactEmailVerified   Boolean                    @default(false)
+  contactPhoneVerified   Boolean                    @default(false)
   // Public contact visibility — a verified method is NEVER automatically
   // public; the vendor opts each channel in explicitly. Messaging is
   // FYND-internal (exposes no contact details) so it defaults to on.
-  contactPhoneVisible    Boolean        @default(false)
-  contactWhatsappVisible Boolean        @default(false)
-  contactEmailVisible    Boolean        @default(false)
-  messagingEnabled       Boolean        @default(true)
+  contactPhoneVisible    Boolean                    @default(false)
+  contactWhatsappVisible Boolean                    @default(false)
+  contactEmailVisible    Boolean                    @default(false)
+  messagingEnabled       Boolean                    @default(true)
   // Fulfilment options
-  deliveryAvailable Boolean            @default(false)
-  pickupAvailable   Boolean            @default(false)
+  deliveryAvailable      Boolean                    @default(false)
+  pickupAvailable        Boolean                    @default(false)
   // Store lifecycle (ACTIVE = publicly discoverable)
-  status          StoreStatus          @default(ACTIVE)
+  status                 StoreStatus                @default(ACTIVE)
   // Controls how much of the operational address is shown publicly
-  locationVisibility LocationVisibility @default(GENERAL)
+  locationVisibility     LocationVisibility         @default(GENERAL)
   // Relations to new Phase 1 models
-  businessTypes       StoreBusinessType[]
-  secondaryCategories StoreSecondaryCategory[]
-  slugHistory         StoreSlugHistory[]
-  serviceCoverage     ServiceCoverage?
-  verificationTokens  ContactVerificationToken[]
-  listings    Listing[]
-  conversations Conversation[]
-  messages      Message[]
-  reviews     StoreReview[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  businessTypes          StoreBusinessType[]
+  secondaryCategories    StoreSecondaryCategory[]
+  slugHistory            StoreSlugHistory[]
+  serviceCoverage        ServiceCoverage?
+  verificationTokens     ContactVerificationToken[]
+  listings               Listing[]
+  conversations          Conversation[]
+  messages               Message[]
+  reviews                StoreReview[]
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   @@index([vendorId])
   @@index([categoryId])
@@ -283,67 +415,112 @@ model Store {
 }
 
 model Category {
-  id          String       @id @default(cuid())
-  name        String
-  slug        String       @unique
-  description String?      @db.VarChar(500)
+  id                       String                   @id @default(cuid())
+  name                     String
+  slug                     String                   @unique
+  description              String?                  @db.VarChar(500)
   // PRODUCT vs SERVICE split; default keeps migration safe on existing rows
-  type        CategoryType @default(PRODUCT)
-  parentId    String?
-  parent      Category?    @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  children    Category[]   @relation("CategoryHierarchy")
-  stores                  Store[]
+  type                     CategoryType             @default(PRODUCT)
+  // PRODUCT leaves only — whether listings in this category may be
+  // offered for rent (listingMode=RENT). Ignored for SERVICE nodes.
+  allowsRent               Boolean                  @default(false)
+  // Deprecated categories stay resolvable for historical listings but
+  // are excluded from pickers, suggestions, browsing and new listings.
+  deprecated               Boolean                  @default(false)
+  parentId                 String?
+  parent                   Category?                @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children                 Category[]               @relation("CategoryHierarchy")
+  stores                   Store[]
   storeSecondaryCategories StoreSecondaryCategory[]
-  listings    Listing[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  listings                 Listing[]
+  shopperInterests         ShopperInterest[]
+  createdAt                DateTime                 @default(now())
+  updatedAt                DateTime                 @updatedAt
 
   @@index([parentId])
   @@index([type])
+  @@index([deprecated])
+}
+
+/**
+ * Shopper's saved category interests — main (root) categories only.
+ * Optional, skippable, never restricts marketplace access; used to
+ * personalize recommendations. Replace-set semantics via PUT.
+ */
+model ShopperInterest {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, categoryId])
+  @@index([categoryId])
 }
 
 model Listing {
-  id          String            @id @default(cuid())
-  storeId     String
-  store       Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  categoryId  String
-  category    Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  locationId  String?
-  location    Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  type        ListingType
+  id                 String              @id @default(cuid())
+  storeId            String
+  store              Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  categoryId         String
+  category           Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  locationId         String?
+  location           Location?           @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  type               ListingType
   // Null for services; required in app logic for products
-  condition   ListingCondition?
-  status      ListingStatus     @default(DRAFT)
-  title       String
-  slug        String            @unique
-  description String?           @db.Text
+  condition          ListingCondition?
+  status             ListingStatus       @default(DRAFT)
+  title              String
+  slug               String              @unique
+  description        String?             @db.Text
   // Null for POA / negotiable listings
-  price       Decimal?          @db.Decimal(12, 2)
-  currency    String            @default("NGN") @db.Char(3)
+  price              Decimal?            @db.Decimal(12, 2)
+  currency           String              @default("NGN") @db.Char(3)
   // Whether the price is open to negotiation
-  negotiable  Boolean           @default(false)
+  negotiable         Boolean             @default(false)
   // SERVICE only — how the vendor charges (FIXED or STARTING_FROM)
   servicePricingType ServicePricingType?
+  // PRODUCT only — SALE (default, backward compatible) or RENT.
+  // Validated against the category's allowsRent capability.
+  listingMode        ListingMode         @default(SALE)
+  // PRODUCT only — fashion offer type (RTW / made-to-fit / fabric /
+  // custom design). Required to publish a PRODUCT listing.
+  offerType          ListingOfferType?
+  // Manual availability — vendors set it per listing; nothing
+  // decrements it automatically.
+  availability       ListingAvailability @default(AVAILABLE)
+  // PRODUCT only — FIXED_PRICE or STARTING_PRICE. SERVICE listings
+  // keep using servicePricingType for the same distinction.
+  pricingType        ListingPricingType?
+  // PRODUCT only — garment grade, valid only with condition=PRE_OWNED.
+  garmentCondition   GarmentCondition?
+  // Structured fashion attributes (audience, sizes, colours, materials,
+  // fabric unit pricing, made-to-fit arrangement, service turnaround).
+  // Shape is validated/sanitised in ListingsService — see
+  // sanitizeAttributes. Null means "no attributes supplied".
+  attributes         Json?
   // Discovery radius in km — how far from the listing location it should appear in search
   // null means "Anywhere" (no radius limit)
   discoveryRadiusKm  Int?
-  // VIDEO (1–3 videos, 0 images) or IMAGE (2–10 images, 0 videos).
+  // Primary media format — VIDEO (≥1 video) or IMAGE (≥2 images).
+  // The other kind may coexist as supplementary media.
   // null = legacy/video — backfilled on migration.
-  mediaMode   ListingMediaMode?
-  videos      Video[]
-  images      Image[]
-  conversations Conversation[]
-  messages      Message[]
+  mediaMode          ListingMediaMode?
+  videos             Video[]
+  images             Image[]
+  conversations      Conversation[]
+  messages           Message[]
   // Engagement counters — maintained transactionally with the
   // reaction/comment writes; used for feed cards and detail pages.
-  reactionCount Int               @default(0)
-  commentCount  Int               @default(0)
-  reactions     Reaction[]
-  comments      Comment[]
-  savedBy       SavedItem[]
-  notifications Notification[]
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  reactionCount      Int                 @default(0)
+  commentCount       Int                 @default(0)
+  reactions          Reaction[]
+  comments           Comment[]
+  savedBy            SavedItem[]
+  notifications      Notification[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@index([storeId])
   @@index([categoryId])
@@ -384,20 +561,20 @@ model Image {
 }
 
 model Location {
-  id            String    @id @default(cuid())
+  id            String        @id @default(cuid())
   addressLine   String?
   city          String?
   neighbourhood String?
   state         String?
   country       String?
   postalCode    String?
-  latitude      Decimal?  @db.Decimal(10, 7)
-  longitude     Decimal?  @db.Decimal(10, 7)
+  latitude      Decimal?      @db.Decimal(10, 7)
+  longitude     Decimal?      @db.Decimal(10, 7)
   stores        Store[]
   listings      Listing[]
   creatorPosts  CreatorPost[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@index([latitude, longitude])
   @@index([city])
@@ -460,7 +637,7 @@ model ServiceCoverage {
   storeId    String   @unique
   store      Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   radiusKm   Decimal? @db.Decimal(8, 2)
-  namedAreas Json?    // string[] of city / region names
+  namedAreas Json? // string[] of city / region names
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }
@@ -471,21 +648,21 @@ model ServiceCoverage {
  * Completion converts the draft into a Vendor + Store atomically.
  */
 model OnboardingDraft {
-  id      String                @id @default(cuid())
-  userId  String                @unique
-  user    User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  status  OnboardingDraftStatus @default(IN_PROGRESS)
-  currentStep Int               @default(1)
+  id          String                @id @default(cuid())
+  userId      String                @unique
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      OnboardingDraftStatus @default(IN_PROGRESS)
+  currentStep Int                   @default(1)
 
   // ── Store identity ──
-  storeName   String?  @db.VarChar(100)
-  slug        String?  @db.VarChar(70)   // proposed; uniqueness checked on completion
-  description String?  @db.Text
+  storeName   String? @db.VarChar(100)
+  slug        String? @db.VarChar(70) // proposed; uniqueness checked on completion
+  description String? @db.Text
 
   // ── Business configuration (JSON arrays) ──
-  businessTypes        Json?  // BusinessType[]
+  businessTypes        Json? // BusinessType[]
   primaryCategoryId    String?
-  secondaryCategoryIds Json?  // string[]
+  secondaryCategoryIds Json? // string[]
 
   // ── Appearance ──
   logoUrl       String?
@@ -494,8 +671,8 @@ model OnboardingDraft {
   coverPublicId String?
 
   // ── Location ──
-  locationData       Json?               // { addressLine, city, state, country, postalCode, latitude, longitude }
-  locationVisibility LocationVisibility  @default(GENERAL)
+  locationData       Json? // { addressLine, city, state, country, postalCode, latitude, longitude }
+  locationVisibility LocationVisibility @default(GENERAL)
 
   // ── Contact ──
   contactEmail         String?
@@ -509,13 +686,13 @@ model OnboardingDraft {
 
   // ── Service coverage ──
   coverageRadiusKm   Decimal? @db.Decimal(8, 2)
-  coverageNamedAreas Json?    // string[]
+  coverageNamedAreas Json? // string[]
 
   // ── Completion ──
   termsAcceptedAt DateTime?
   completedAt     DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 }
 
 /**
@@ -538,6 +715,25 @@ model ContactVerificationToken {
   @@index([token])
 }
 
+/**
+ * Single-use, expiring token for ACCOUNT email verification (distinct
+ * from ContactVerificationToken, which verifies a store's contact
+ * details). Only the SHA-256 hash is persisted — the raw token exists
+ * solely in the emailed link. Verified tokens are kept briefly for
+ * audit; requesting a new one invalidates all pending tokens.
+ */
+model EmailVerificationToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
 // ─── Messaging (Batch 1) ─────────────────────────────────────────────────────
 
 /**
@@ -549,15 +745,15 @@ model ContactVerificationToken {
  * opened from (SetNull if that store/listing is later removed).
  */
 model Conversation {
-  id             String   @id @default(cuid())
-  participantKey String   @unique
+  id             String    @id @default(cuid())
+  participantKey String    @unique
   storeId        String?
-  store          Store?   @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  store          Store?    @relation(fields: [storeId], references: [id], onDelete: SetNull)
   listingId      String?
-  listing        Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  listing        Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
   lastMessageAt  DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   participants ConversationParticipant[]
   messages     Message[]
@@ -566,7 +762,9 @@ model Conversation {
   @@index([lastMessageAt])
 }
 
-/** Membership + per-user read position for a conversation. */
+/**
+ * Membership + per-user read position for a conversation.
+ */
 model ConversationParticipant {
   id             String       @id @default(cuid())
   conversationId String
@@ -586,20 +784,20 @@ model ConversationParticipant {
  * conversation's initial context.
  */
 model Message {
-  id             String      @id @default(cuid())
+  id             String       @id @default(cuid())
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   senderId       String
-  sender         User        @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
-  content        String      @db.VarChar(2000)
-  messageType    MessageType @default(TEXT)
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  content        String       @db.VarChar(2000)
+  messageType    MessageType  @default(TEXT)
   storeId        String?
-  store          Store?      @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  store          Store?       @relation(fields: [storeId], references: [id], onDelete: SetNull)
   listingId      String?
-  listing        Listing?    @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  listing        Listing?     @relation(fields: [listingId], references: [id], onDelete: SetNull)
   editedAt       DateTime?
   deletedAt      DateTime?
-  createdAt      DateTime    @default(now())
+  createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
   @@index([senderId])
@@ -610,17 +808,17 @@ model Message {
  * the reported participant are identifiable; moderation happens later.
  */
 model MessageReport {
-  id              String       @id @default(cuid())
-  conversationId  String
-  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  reporterId      String
-  reporter        User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  reportedUserId  String
-  reportedUser    User         @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
-  reason          ReportReason
-  description     String?      @db.VarChar(1000)
-  status          ReportStatus @default(OPEN)
-  createdAt       DateTime     @default(now())
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reporterId     String
+  reporter       User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUserId String
+  reportedUser   User         @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reason         ReportReason
+  description    String?      @db.VarChar(1000)
+  status         ReportStatus @default(OPEN)
+  createdAt      DateTime     @default(now())
 
   @@index([conversationId])
   @@index([reporterId])
@@ -655,17 +853,17 @@ model UserBlock {
  * The avatar is the user's account avatar — one avatar system, no dupes.
  */
 model CreatorProfile {
-  id            String   @id @default(cuid())
-  userId        String   @unique
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  displayName   String   @db.VarChar(80)
-  bio           String?  @db.VarChar(500)
-  locationLabel String?  @db.VarChar(120)
-  topics        Json?    // string[] — content interests
+  id            String          @id @default(cuid())
+  userId        String          @unique
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName   String          @db.VarChar(80)
+  bio           String?         @db.VarChar(500)
+  locationLabel String?         @db.VarChar(120)
+  topics        Json? // string[] — content interests
   posts         CreatorPost[]
   followers     CreatorFollow[] @relation("FollowedCreator")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 }
 
 /**
@@ -675,30 +873,30 @@ model CreatorProfile {
  * Lifecycle: DRAFT → PUBLISHED | ARCHIVED (same pattern as listings).
  */
 model CreatorPost {
-  id          String             @id @default(cuid())
-  creatorId   String
-  creator     CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  caption     String?            @db.VarChar(2200)
-  locationLabel String?          @db.VarChar(120)
+  id            String             @id @default(cuid())
+  creatorId     String
+  creator       CreatorProfile     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  caption       String?            @db.VarChar(2200)
+  locationLabel String?            @db.VarChar(120)
   // Optional structured area for Nearby matching — a general place
   // (city/area) chosen by the creator, never a private street address.
   // Coordinates are used server-side for radius/state matching only
   // and are never emitted in public feed responses.
-  locationId  String?
-  location    Location?          @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  topics      Json?              // string[] — per-post content topics
-  status      CreatorPostStatus  @default(DRAFT)
-  media       CreatorPostMedia[]
+  locationId    String?
+  location      Location?          @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  topics        Json? // string[] — per-post content topics
+  status        CreatorPostStatus  @default(DRAFT)
+  media         CreatorPostMedia[]
   // Engagement counters — maintained transactionally with the
   // reaction/comment writes.
-  reactionCount Int              @default(0)
-  commentCount  Int              @default(0)
+  reactionCount Int                @default(0)
+  commentCount  Int                @default(0)
   reactions     Reaction[]
   comments      Comment[]
   savedBy       SavedItem[]
   notifications Notification[]
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 
   @@index([creatorId])
   @@index([status, createdAt])
@@ -732,12 +930,12 @@ model CreatorPostMedia {
  * Self-follow is blocked in the service (follower.userId ≠ creator.userId).
  */
 model CreatorFollow {
-  id         String          @id @default(cuid())
+  id         String         @id @default(cuid())
   followerId String
-  follower   User            @relation("CreatorFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  follower   User           @relation("CreatorFollower", fields: [followerId], references: [id], onDelete: Cascade)
   creatorId  String
-  creator    CreatorProfile  @relation("FollowedCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  createdAt  DateTime        @default(now())
+  creator    CreatorProfile @relation("FollowedCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
 
   @@unique([followerId, creatorId])
   @@index([creatorId])
@@ -774,32 +972,30 @@ model Reaction {
  * A text comment on a CreatorPost or Listing (same XOR target pattern
  * as Reaction). One reply level only — a reply's parent is always a
  * top-level comment (enforced in service), matching Instagram.
- *
  * pinnedSlot: 1..3 when pinned by the content owner, null otherwise.
  * The composite uniques make "max three pinned" race-safe — a fourth
  * concurrent pin exhausts the slot set and 409s.
- *
  * deletedAt: soft delete. A deleted comment with replies keeps a
  * placeholder so the thread never breaks.
  */
 model Comment {
-  id            String       @id @default(cuid())
+  id            String          @id @default(cuid())
   authorId      String
-  author        User         @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  author        User            @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   creatorPostId String?
-  creatorPost   CreatorPost? @relation(fields: [creatorPostId], references: [id], onDelete: Cascade)
+  creatorPost   CreatorPost?    @relation(fields: [creatorPostId], references: [id], onDelete: Cascade)
   listingId     String?
-  listing       Listing?     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing       Listing?        @relation(fields: [listingId], references: [id], onDelete: Cascade)
   parentId      String?
-  parent        Comment?     @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies       Comment[]    @relation("CommentReplies")
-  body          String       @db.VarChar(2000)
-  likeCount     Int          @default(0)
-  replyCount    Int          @default(0)
+  parent        Comment?        @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]       @relation("CommentReplies")
+  body          String          @db.VarChar(2000)
+  likeCount     Int             @default(0)
+  replyCount    Int             @default(0)
   pinnedSlot    Int?
   editedAt      DateTime?
   deletedAt     DateTime?
-  createdAt     DateTime     @default(now())
+  createdAt     DateTime        @default(now())
   likes         CommentLike[]
   reports       CommentReport[]
   notifications Notification[]
@@ -812,7 +1008,9 @@ model Comment {
   @@index([authorId])
 }
 
-/** One like per user per comment — separate from content reactions. */
+/**
+ * One like per user per comment — separate from content reactions.
+ */
 model CommentLike {
   id        String   @id @default(cuid())
   commentId String
@@ -825,7 +1023,9 @@ model CommentLike {
   @@index([userId])
 }
 
-/** A user report against a comment — one open report per reporter. */
+/**
+ * A user report against a comment — one open report per reporter.
+ */
 model CommentReport {
   id          String       @id @default(cuid())
   commentId   String
@@ -882,8 +1082,8 @@ model Notification {
   commentId     String?
   comment       Comment?         @relation(fields: [commentId], references: [id], onDelete: SetNull)
   // Review click-through — new reviews land on the store's public page.
-  storeReviewId       String?
-  storeReview         StoreReview?       @relation(fields: [storeReviewId], references: [id], onDelete: SetNull)
+  storeReviewId String?
+  storeReview   StoreReview?     @relation(fields: [storeReviewId], references: [id], onDelete: SetNull)
   dedupeKey     String           @unique
   readAt        DateTime?
   createdAt     DateTime         @default(now())
@@ -900,21 +1100,21 @@ model Notification {
 // public aggregate and list).
 
 model StoreReview {
-  id            String            @id @default(cuid())
+  id            String                @id @default(cuid())
   storeId       String
-  store         Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store         Store                 @relation(fields: [storeId], references: [id], onDelete: Cascade)
   customerId    String
-  customer      User              @relation("ReviewAuthor", fields: [customerId], references: [id], onDelete: Cascade)
-  rating        Int               // 1–5 — DTO + service + a CHECK constraint in the migration
-  title         String?           @db.VarChar(120)
-  body          String?           @db.Text
-  status        StoreReviewStatus @default(PUBLISHED)
+  customer      User                  @relation("ReviewAuthor", fields: [customerId], references: [id], onDelete: Cascade)
+  rating        Int // 1–5 — DTO + service + a CHECK constraint in the migration
+  title         String?               @db.VarChar(120)
+  body          String?               @db.Text
+  status        StoreReviewStatus     @default(PUBLISHED)
   reply         ReviewReply?
   revisions     StoreReviewRevision[]
   reports       ReviewReport[]
   notifications Notification[]
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
 
   @@unique([storeId, customerId])
   @@index([storeId, status, createdAt])
@@ -935,16 +1135,16 @@ model StoreReviewRevision {
 }
 
 model ReviewReply {
-  id        String     @id @default(cuid())
+  id        String         @id @default(cuid())
   // One reply per review — unique is the server-side guarantee.
-  reviewId  String     @unique
-  review    StoreReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reviewId  String         @unique
+  review    StoreReview    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   vendorId  String
-  vendor    Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  body      String     @db.VarChar(2000)
+  vendor    Vendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  body      String         @db.VarChar(2000)
   reports   ReviewReport[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   @@index([vendorId])
 }
@@ -971,4 +1171,86 @@ model ReviewReport {
   @@index([reviewId])
   @@index([replyId])
   @@index([status, createdAt])
+}
+
+// ─── Trust & safety (Phase 4) ─────────────────────────────────────────
+
+/**
+ * A user report against a marketplace surface that has no dedicated
+ * report table: listings, stores, creator posts and user profiles.
+ * targetId is a plain id (no polymorphic FK) — the service validates the
+ * target exists and is publicly visible before accepting the report.
+ * One report per reporter per target, forever — the unique index is the
+ * final duplicate authority (same semantics as ReviewReport).
+ */
+model ContentReport {
+  id         String           @id @default(cuid())
+  reporterId String
+  reporter   User             @relation("ContentReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType ReportTargetType
+  targetId   String           @db.VarChar(64)
+  reason     ReportReason
+  details    String?          @db.VarChar(1000)
+  status     ReportStatus     @default(OPEN)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([reporterId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@index([status, createdAt])
+}
+
+/**
+ * Append-only moderation audit trail. Every admin decision — report
+ * resolution, dismissal, escalation, or an enforcement action — writes
+ * one row. moderatorId is SetNull so the trail survives account
+ * deletion; sourceReportType/sourceReportId link back to whichever of
+ * the four report tables motivated the action (no FK — polymorphic).
+ */
+model ModerationAction {
+  id               String               @id @default(cuid())
+  moderatorId      String?
+  moderator        User?                @relation("ModerationActor", fields: [moderatorId], references: [id], onDelete: SetNull)
+  actionType       ModerationActionType
+  targetType       ModerationTargetType
+  targetId         String               @db.VarChar(64)
+  sourceReportType String?              @db.VarChar(20) // COMMENT | REVIEW | MESSAGE | CONTENT
+  sourceReportId   String?              @db.VarChar(64)
+  // Prior state captured before enforcement (e.g. "PUBLISHED", "ACTIVE")
+  // so a granted appeal can restore exactly what was there.
+  previousState    String?              @db.VarChar(500)
+  reason           String?              @db.VarChar(500)
+  notes            String?              @db.VarChar(2000)
+  createdAt        DateTime             @default(now())
+
+  appeals ModerationAppeal[]
+
+  @@index([targetType, targetId])
+  @@index([moderatorId])
+  @@index([createdAt])
+}
+
+/**
+ * A user's appeal against a moderation action (suspension, content
+ * removal, etc.). Deciding GRANTED triggers reversal of the linked
+ * action where one is reversible; PENDING appeals block nothing —
+ * enforcement stands until decided.
+ */
+model ModerationAppeal {
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation("Appeals", fields: [userId], references: [id], onDelete: Cascade)
+  actionId     String?
+  action       ModerationAction? @relation(fields: [actionId], references: [id], onDelete: SetNull)
+  reason       String            @db.VarChar(2000)
+  status       AppealStatus      @default(PENDING)
+  decisionNote String?           @db.VarChar(1000)
+  decidedById  String?
+  decidedBy    User?             @relation("AppealDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt    DateTime?
+  createdAt    DateTime          @default(now())
+
+  @@index([userId])
+  @@index([status])
+  @@index([actionId])
 }

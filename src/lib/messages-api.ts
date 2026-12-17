@@ -140,7 +140,7 @@ export async function markConversationRead(
 
 export async function reportConversation(
   id: string,
-  reason: "SPAM" | "HARASSMENT" | "INAPPROPRIATE" | "OTHER",
+  reason: "SPAM" | "HARASSMENT" | "INAPPROPRIATE" | "COPYRIGHT" | "OTHER",
   description?: string,
 ): Promise<{ report: { id: string; reason: string; status: string; createdAt: string } }> {
   return apiRequest(`/messages/conversations/${id}/report`, {

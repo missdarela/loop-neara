@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FilmSlate, Image as ImageIcon } from "@phosphor-icons/react";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
 
 export interface GalleryVideo {
   id: string;
@@ -44,14 +45,14 @@ export function ListingMediaGallery({
     <div className="mx-auto w-full max-w-[280px] md:mx-0 md:max-w-none">
       <div className="overflow-hidden rounded-3xl bg-black">
         {active.kind === "video" ? (
-          <video
+          <VideoPlayer
             key={active.video.id}
             src={active.video.url}
             poster={active.video.thumbnailUrl ?? undefined}
             controls
-            playsInline
-            preload="metadata"
-            className="aspect-[9/16] max-h-[72dvh] w-full object-contain"
+            eagerPreload
+            containerClassName="aspect-[9/16] max-h-[72dvh]"
+            className="h-full w-full object-contain"
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL

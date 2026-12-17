@@ -174,6 +174,13 @@ export function LoginForm({ next }: { next?: string }) {
           Sign up
         </Link>
       </p>
+
+      <p className="text-sm text-muted">
+        Suspended or moderated?{" "}
+        <Link href="/appeal" className="text-accent hover:text-accent-hover">
+          File an appeal
+        </Link>
+      </p>
     </form>
   );
 }

@@ -1,0 +1,612 @@
+slug	name	type	existing_id	current_parent	proposed_parent	proposed_type	proposed_name	action	target_or_reason
+3d-interior-visualisation	3D Interior Visualisation	SERVICE	cmw43bpef00j1q1jszeg0g2bv	interior-design-decoration	interior-design-decoration	SERVICE	3D Interior Visualisation	KEEP	unchanged
+ac-repairs	Air Conditioning Repairs	SERVICE	cmw43bsep00npq1jsrn8b8dz8	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Air Conditioning Repairs	KEEP	unchanged
+academic-tutoring	Academic Tutoring	SERVICE	cmuvztbwv002xq15gp8fd32wr	education-tutoring	education-tutoring	SERVICE	Academic Tutoring	KEEP	unchanged
+accident-damage-repairs	Accident Damage Repairs	SERVICE	cmw43bt6a00oxq1js3xilyfqo	auto-body-paintwork	auto-body-paintwork	SERVICE	Accident Damage Repairs	KEEP	unchanged
+accident-vehicle-recovery	Accident Vehicle Recovery	SERVICE	cmw43bvvn00t5q1js6dgitthe	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Accident Vehicle Recovery	KEEP	unchanged
+accounting	Accounting	SERVICE	cmuvztc0c003fq15g78evax5f	professional-services	professional-services	SERVICE	Accounting	KEEP	unchanged
+acne-treatments	Acne Treatments	SERVICE	cmvucbeiv005zq1mcuxwtqwu0	beauty-skin-treatments	beauty-skin-treatments	SERVICE	Acne Treatments	KEEP	unchanged
+acrylic-nails	Acrylic Nails	SERVICE	cmvucbff5007pq1mcglkvighn	nails	nails	SERVICE	Acrylic Nails	KEEP	unchanged
+adhesives-sealants	Adhesives & Sealants	PRODUCT	cmw43bqb900kdq1js86t4j1z4	home-improvement-renovation	home-improvement-renovation	PRODUCT	Adhesives & Sealants	KEEP	unchanged
+air-conditioners	Air Conditioners	PRODUCT	cmvucbgkx00a7q1mcgpxr2tmz	home-appliances	home-appliances	PRODUCT	Air Conditioners	KEEP	unchanged
+alarm-installation	Alarm Installation	SERVICE	cmw43btwh00pxq1jstpnccj4l	auto-electrical-electronics	auto-electrical-electronics	SERVICE	Alarm Installation	KEEP	unchanged
+aluminium-fabrication	Aluminium Fabrication	SERVICE	cmw43bojr00htq1jsuiwoqdv1	building-construction-materials	building-construction-materials	SERVICE	Aluminium Fabrication	KEEP	unchanged
+appliance-installation	Appliance Installation	SERVICE	cmvucbgqs00anq1mc3n4t6eoe	home-appliances	home-appliances	SERVICE	Appliance Installation	KEEP	unchanged
+appliance-maintenance	Appliance Maintenance	SERVICE	cmvucbgs600arq1mcp0pbptxt	home-appliances	home-appliances	SERVICE	Appliance Maintenance	KEEP	unchanged
+appliance-repair	Appliance Repair	SERVICE	cmuvztc6k004bq15gkzm8t32t	home-appliances	home-appliances	SERVICE	Appliance Repair	KEEP	unchanged
+art-installation	Art Installation	SERVICE	cmw43bm7k00efq1jsqbvb53j5	home-decor-accessories	home-decor-accessories	SERVICE	Art Installation	KEEP	unchanged
+artificial-plants	Artificial Plants	PRODUCT	cmw43bm1400e1q1jsaa4sg3hv	home-decor-accessories	home-decor-accessories	PRODUCT	Artificial Plants	KEEP	unchanged
+audio-headphones	Audio & Headphones	PRODUCT	cmuvztbe7000hq15gll5a2x4r	electronics	electronics	PRODUCT	Audio & Headphones	MERGE	dup of headphones
+audio-speakers	Audio & Speakers	BOTH	cmvucbg7e0099q1mcljlkiavs	electronics-gadgets	electronics-gadgets	BOTH	Audio & Speakers	KEEP	unchanged
+auto-body-paintwork	Auto Body & Paintwork	SERVICE	cmw43bsx700olq1jsyho4w97z	automotive	automotive	SERVICE	Auto Body & Paintwork	KEEP	unchanged
+auto-electrical-electronics	Auto Electrical & Electronics	BOTH	cmw43btej00p7q1jso91vb5zb	automotive	automotive	BOTH	Auto Electrical & Electronics	KEEP	unchanged
+auto-electrical-repairs	Auto Electrical Repairs	SERVICE	cmw43btno00pnq1js5n96ywrd	auto-electrical-electronics	auto-electrical-electronics	SERVICE	Auto Electrical Repairs	KEEP	unchanged
+automatic-driving-lessons	Automatic Driving Lessons	SERVICE	cmw43bvel00sdq1js8k5fi5ae	driving-schools-lessons	driving-schools-lessons	SERVICE	Automatic Driving Lessons	KEEP	unchanged
+automotive	Vehicles & Automotive	BOTH	cmw43br8u00lpq1js7vss1oxh			BOTH	Vehicles & Automotive	RENAME	rename
+automotive-services	Automotive Services	SERVICE	cmuvztc10003jq15gic3bsu76			SERVICE	Automotive Services	DEPRECATE	legacy duplicate/empty branch
+bags-accessories	Bags & Accessories	PRODUCT	cmuvztbcj0009q15gdvc2265n	fashion	fashion	PRODUCT	Bags & Accessories	KEEP	unchanged
+barbershop	Barbershop	SERVICE	cmuvztbw8002tq15gcrbriygq	beauty-services	hair	SERVICE	Barbershop	REPARENT	reparent
+basic-car-wash	Basic Car Wash	SERVICE	cmw43bsni00o1q1jsa2pw9qtf	car-wash-detailing	car-wash-detailing	SERVICE	Basic Car Wash	KEEP	unchanged
+bath-accessories	Bath Accessories	PRODUCT	cmw43bn4j00fpq1jstfw2grgu	bedding-bath	bedding-bath	PRODUCT	Bath Accessories	KEEP	unchanged
+bath-body-products	Bath & Body Products	PRODUCT	cmvucbfpb0085q1mcrivyhfzz	fragrance-personal-care	fragrance-personal-care	PRODUCT	Bath & Body Products	KEEP	unchanged
+bath-mats	Bath Mats	PRODUCT	cmw43bn3d00fnq1js4dnv66rg	bedding-bath	bedding-bath	PRODUCT	Bath Mats	KEEP	unchanged
+bathroom-accessory-installation	Bathroom Accessory Installation	SERVICE	cmw43bn7600fvq1jsgbyjh4w3	bedding-bath	bedding-bath	SERVICE	Bathroom Accessory Installation	KEEP	unchanged
+bathroom-fitting	Bathroom Fitting	SERVICE	cmw43bp2f00inq1js40remtdk	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	SERVICE	Bathroom Fitting	KEEP	unchanged
+bathroom-fittings-accessories	Bathroom Fittings & Accessories	PRODUCT	cmw43box900ifq1js8ptxo10y	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Bathroom Fittings & Accessories	KEEP	unchanged
+bathtubs	Bathtubs	PRODUCT	cmw43boso00i7q1jse0gjf2v9	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Bathtubs	KEEP	unchanged
+battery-installation	Battery Installation	SERVICE	cmw43btq900prq1jsg0atskhs	auto-electrical-electronics	auto-electrical-electronics	SERVICE	Battery Installation	KEEP	unchanged
+battery-jump-start	Battery Jump-Start	SERVICE	cmw43bvqw00sxq1jswikhjrik	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Battery Jump-Start	KEEP	unchanged
+battery-replacement	Battery Replacement	SERVICE	cmw43buxf00rjq1jsbr2w1m4c	tyres-wheels-batteries	tyres-wheels-batteries	SERVICE	Battery Replacement	KEEP	unchanged
+battery-testing	Battery Testing	SERVICE	cmw43buwd00rhq1js5ljohtgk	tyres-wheels-batteries	tyres-wheels-batteries	SERVICE	Battery Testing	KEEP	unchanged
+beans-legumes	Beans & Legumes	PRODUCT	cmw43bkz900c1q1jsr707x4j9	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Beans & Legumes	KEEP	unchanged
+beauty	Beauty	PRODUCT	cmuvztbhe000vq15g77jeo16o			PRODUCT	Beauty	DEPRECATE	legacy duplicate/empty branch
+beauty-personal-care	Beauty & Personal Care	BOTH	cmvucbdqk004jq1mccbkqv981			BOTH	Beauty & Personal Care	KEEP	unchanged
+beauty-services	Beauty Services	SERVICE	cmuvztbuq002lq15g5ezcvtn5			SERVICE	Beauty Services	DEPRECATE	legacy duplicate/empty branch
+beauty-skin-treatments	Beauty & Skin Treatments	BOTH	cmvucbecc005fq1mc1egc9oa2	beauty-personal-care	beauty-personal-care	BOTH	Beauty & Skin Treatments	KEEP	unchanged
+bedding-bath	Bedding & Bath	BOTH	cmuvztbgz000tq15g2a5ripqq	furniture-home-decor-accessories	home-living	BOTH	Bedding & Bath	REPARENT	reparent
+bedding-cleaning	Bedding Cleaning	SERVICE	cmw43bn6b00ftq1js708dkxaz	bedding-bath	bedding-bath	SERVICE	Bedding Cleaning	KEEP	unchanged
+beds-bed-frames	Beds & Bed Frames	PRODUCT	cmw43bldz00ctq1js0tqqhswr	furniture	furniture	PRODUCT	Beds & Bed Frames	KEEP	unchanged
+bedsheets	Bedsheets	PRODUCT	cmw43bmqi00fbq1jss2dy93s7	bedding-bath	bedding-bath	PRODUCT	Bedsheets	KEEP	unchanged
+beef	Beef	PRODUCT	cmw43bkng00bdq1jsr1th9qdo	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Beef	KEEP	unchanged
+beginner-driving-lessons	Beginner Driving Lessons	SERVICE	cmw43bvau00s5q1jsrlr5fhl7	driving-schools-lessons	driving-schools-lessons	SERVICE	Beginner Driving Lessons	KEEP	unchanged
+beverages	Beverages	PRODUCT	cmuvztblk001bq15gjxmrnjww	food-groceries	food-beverages	PRODUCT	Beverages	REPARENT	reparent
+blankets	Blankets	PRODUCT	cmw43bn0w00fjq1jscw6d1i4t	bedding-bath	bedding-bath	PRODUCT	Blankets	KEEP	unchanged
+blenders	Blenders	PRODUCT	cmvucbgmn00abq1mcho1zfb2i	home-appliances	home-appliances	PRODUCT	Blenders	KEEP	unchanged
+block-making	Block Making	SERVICE	cmw43bohe00hpq1jsmqa7e819	building-construction-materials	building-construction-materials	SERVICE	Block Making	KEEP	unchanged
+blocks-bricks	Blocks & Bricks	PRODUCT	cmw43bnph00gtq1jso2rfzfa9	building-construction-materials	building-construction-materials	PRODUCT	Blocks & Bricks	KEEP	unchanged
+body-creams-oils	Body Creams & Oils	PRODUCT	cmvucbef8005nq1mcp2q4zxp2	beauty-skin-treatments	beauty-skin-treatments	PRODUCT	Body Creams & Oils	KEEP	unchanged
+body-massage	Body Massage	SERVICE	cmvucbemp006bq1mcz8sqnjiw	massage-body-therapy	massage-body-therapy	SERVICE	Body Massage	KEEP	unchanged
+body-restoration	Body Restoration	SERVICE	cmw43bt9600ozq1jswzksgps6	auto-body-paintwork	auto-body-paintwork	SERVICE	Body Restoration	KEEP	unchanged
+body-sculpting-treatments	Body Sculpting Treatments	SERVICE	cmvucbeqe006nq1mca0hnwdt6	massage-body-therapy	massage-body-therapy	SERVICE	Body Sculpting Treatments	KEEP	unchanged
+body-sprays	Body Sprays	PRODUCT	cmvucbfmv0081q1mcrl9k9aiy	fragrance-personal-care	fragrance-personal-care	PRODUCT	Body Sprays	KEEP	unchanged
+body-therapy-accessories	Body Therapy Accessories	PRODUCT	cmvucbem30069q1mcpm6rp4vp	massage-body-therapy	massage-body-therapy	PRODUCT	Body Therapy Accessories	KEEP	unchanged
+braiding-hair	Braiding Hair	PRODUCT	cmvucbdwh004tq1mcaa1wp95i	hair	wigs-hair-extensions	PRODUCT	Braiding Hair	REPARENT	reparent
+brake-components	Brake Components	PRODUCT	cmw43brse00mlq1jsn1cdtcjb	spare-parts-accessories	spare-parts-accessories	PRODUCT	Brake Components	KEEP	unchanged
+brake-repairs	Brake Repairs	SERVICE	cmw43bsas00nhq1jsbk7yf9fr	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Brake Repairs	KEEP	unchanged
+breakdown-recovery	Breakdown Recovery	SERVICE	cmw43bvou00stq1jsrl6audpb	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Breakdown Recovery	KEEP	unchanged
+bridal-makeup	Bridal Makeup	SERVICE	cmvucbevd006zq1mciehnifka	makeup	makeup	SERVICE	Bridal Makeup	KEEP	unchanged
+building-construction-materials	Building & Construction Materials	BOTH	cmw43bnmk00gpq1js7bbain30	furniture-home-decor-accessories	property-real-estate	BOTH	Building & Construction Materials	REPARENT	reparent
+building-hardware-fittings	Building Hardware & Fittings	PRODUCT	cmw43bo3b00hhq1jspul38b3n	building-construction-materials	building-construction-materials	PRODUCT	Building Hardware & Fittings	KEEP	unchanged
+building-material-supply	Building Material Supply	SERVICE	cmw43bo5f00hjq1jste7gg5ts	building-construction-materials	building-construction-materials	SERVICE	Building Material Supply	KEEP	unchanged
+building-tools	Building Tools	PRODUCT	cmw43bqfi00khq1jswvdylyxu	home-improvement-renovation	home-improvement-renovation	PRODUCT	Building Tools	KEEP	unchanged
+bulbs	Bulbs	PRODUCT	cmw43bne900gbq1jsi61vkh39	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	Bulbs	KEEP	unchanged
+bumper-repairs	Bumper Repairs	SERVICE	cmw43bt4o00ovq1jswu7whzp4	auto-body-paintwork	auto-body-paintwork	SERVICE	Bumper Repairs	KEEP	unchanged
+bus-van-rental	Bus & Van Rental	SERVICE	cmw43bubb00qdq1jslpxpr0l9	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Bus & Van Rental	KEEP	unchanged
+business-consulting	Business Consulting	SERVICE	cmuvztc0o003hq15gado2cp2g	professional-services	professional-services	SERVICE	Business Consulting	KEEP	unchanged
+camera-lenses	Camera Lenses	PRODUCT	cmvucbgcz009nq1mc51frum5w	cameras-photography	cameras-photography	PRODUCT	Camera Lenses	KEEP	unchanged
+cameras	Cameras	PRODUCT	cmvucbgbv009lq1mctmuxbdnr	cameras-photography	cameras-photography	PRODUCT	Cameras	KEEP	unchanged
+cameras-photography	Cameras & Photography Equipment	BOTH	cmvucbgb6009jq1mcbaltxh5k	electronics-gadgets	electronics-gadgets	BOTH	Cameras & Photography Equipment	KEEP	unchanged
+canned-packaged-foods	Canned & Packaged Foods	PRODUCT	cmw43bl2w00c9q1jskats8oy5	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Canned & Packaged Foods	KEEP	unchanged
+car-alarm-systems	Car Alarms & Security Systems	PRODUCT	cmw43btil00pfq1jsqm19bwqn	auto-electrical-electronics	auto-electrical-electronics	PRODUCT	Car Alarms & Security Systems	KEEP	unchanged
+car-audio-installation	Car Audio Installation	SERVICE	cmw43btrx00ptq1js932oxlas	auto-electrical-electronics	auto-electrical-electronics	SERVICE	Car Audio Installation	KEEP	unchanged
+car-audio-systems	Car Audio Systems	PRODUCT	cmw43btgq00pbq1jsw5mm1rg3	auto-electrical-electronics	auto-electrical-electronics	PRODUCT	Car Audio Systems	KEEP	unchanged
+car-batteries	Car Batteries	PRODUCT	cmw43bulz00qzq1js9f5b7h83	tyres-wheels-batteries	tyres-wheels-batteries	PRODUCT	Car Batteries	KEEP	unchanged
+car-electronics-gadgets	Car Electronics & Gadgets	PRODUCT	cmw43bs0b00mxq1jsxt0km738	spare-parts-accessories	spare-parts-accessories	PRODUCT	Car Electronics & Gadgets	KEEP	unchanged
+car-exterior-accessories	Car Exterior Accessories	PRODUCT	cmw43bryu00mvq1jsjblo6x3e	spare-parts-accessories	spare-parts-accessories	PRODUCT	Car Exterior Accessories	KEEP	unchanged
+car-interior-accessories	Car Interior Accessories	PRODUCT	cmw43brxk00mtq1jstnsb1o03	spare-parts-accessories	spare-parts-accessories	PRODUCT	Car Interior Accessories	KEEP	unchanged
+car-polishing	Car Polishing	SERVICE	cmw43bssn00obq1jstotdk50n	car-wash-detailing	car-wash-detailing	SERVICE	Car Polishing	KEEP	unchanged
+car-repair	Car Repair	SERVICE	cmuvztc1k003lq15gyvbcm8ps	automotive-services	automotive-services	SERVICE	Car Repair	MERGE	dup of vehicle-repairs-maintenance
+car-security-accessories	Car Security Accessories	PRODUCT	cmw43bs1c00mzq1jsttk7nidb	spare-parts-accessories	spare-parts-accessories	PRODUCT	Car Security Accessories	KEEP	unchanged
+car-wash-detailing	Car Wash & Detailing	SERVICE	cmuvztc20003nq15ghbis8mv7	automotive	automotive	SERVICE	Car Wash & Detailing	KEEP	unchanged
+car-waxing	Car Waxing	SERVICE	cmw43bsti00odq1js9ia04ckm	car-wash-detailing	car-wash-detailing	SERVICE	Car Waxing	KEEP	unchanged
+carpentry	Carpentry	SERVICE	cmuvztbu1002hq15g2tlu30z8	home-improvement-renovation	home-improvement-renovation	SERVICE	Carpentry	KEEP	unchanged
+carpet-cleaning	Carpet Cleaning	SERVICE	cmw43br3100lfq1jsiwze06ko	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Carpet Cleaning	KEEP	unchanged
+cars	Cars	PRODUCT	cmuvztbme001fq15gkt3k8g35	vehicles	vehicles	PRODUCT	Cars	MERGE	dup of cars-vehicles
+cars-vehicles	Cars & Vehicles	BOTH	cmw43br9r00lrq1jskbi8ap9c	automotive	automotive	BOTH	Cars & Vehicles	KEEP	unchanged
+ceiling-installation	Ceiling Installation	SERVICE	cmw43bqmy00kpq1js5hro7v09	home-improvement-renovation	home-improvement-renovation	SERVICE	Ceiling Installation	KEEP	unchanged
+ceiling-lights	Ceiling Lights	PRODUCT	cmw43bn9n00g1q1jsq06nlmkn	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	Ceiling Lights	KEEP	unchanged
+ceiling-materials	Ceiling Materials	PRODUCT	cmw43bnut00h3q1js974w50s3	building-construction-materials	building-construction-materials	PRODUCT	Ceiling Materials	KEEP	unchanged
+cement-concrete-products	Cement & Concrete Products	PRODUCT	cmw43bnns00grq1js4qdge9nq	building-construction-materials	building-construction-materials	PRODUCT	Cement & Concrete Products	KEEP	unchanged
+ceramic-tiles	Ceramic Tiles	PRODUCT	cmw43bpog00jdq1js4bgxoo70	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	PRODUCT	Ceramic Tiles	KEEP	unchanged
+cereals-breakfast-foods	Cereals & Breakfast Foods	PRODUCT	cmw43bl4r00cdq1jsuaeuafzb	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Cereals & Breakfast Foods	KEEP	unchanged
+chairs	Chairs	PRODUCT	cmw43blhq00cxq1jslk47jpdw	furniture	furniture	PRODUCT	Chairs	KEEP	unchanged
+chandeliers	Chandeliers	PRODUCT	cmw43bn8v00fzq1jsepbbu3yn	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	Chandeliers	KEEP	unchanged
+chargers	Chargers	PRODUCT	cmvucbg0j008zq1mckkxfu8tr	electronics-accessories	electronics-accessories	PRODUCT	Chargers	KEEP	unchanged
+chargers-cables	Chargers & Cables	PRODUCT	cmuvztboe001pq15gec842kgz	phones-accessories	phones-accessories	PRODUCT	Chargers & Cables	MERGE	dup of chargers
+chauffeur-driven-car-hire	Chauffeur-Driven Car Hire	SERVICE	cmw43bu8h00q7q1js3opm654f	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Chauffeur-Driven Car Hire	KEEP	unchanged
+chemical-peels	Chemical Peels	SERVICE	cmvucbehr005vq1mcra8h7clz	beauty-skin-treatments	beauty-skin-treatments	SERVICE	Chemical Peels	KEEP	unchanged
+chicken	Chicken	PRODUCT	cmw43bkq700bjq1jstsyxn1q5	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Chicken	KEEP	unchanged
+childrens-furniture	Children's Furniture	PRODUCT	cmw43bloy00d9q1jsdlf6bq14	furniture	furniture	PRODUCT	Children's Furniture	KEEP	unchanged
+cleaning-home-maintenance	Cleaning & Home Maintenance	SERVICE	cmw43bqwg00l3q1jstwjjru97	furniture-home-decor-accessories	home-services	SERVICE	Cleaning & Home Maintenance	REPARENT	reparent
+cleaning-services	Cleaning Services	SERVICE	cmuvztc4n0041q15gkhu17tsi			SERVICE	Cleaning Services	DEPRECATE	legacy duplicate/empty branch
+cleansers	Cleansers	PRODUCT	cmvucbedj005jq1mcoenigs03	beauty-skin-treatments	beauty-skin-treatments	PRODUCT	Cleansers	KEEP	unchanged
+coffee-tables	Coffee Tables	PRODUCT	cmw43blkd00d1q1jsh35dcybo	furniture	furniture	PRODUCT	Coffee Tables	KEEP	unchanged
+commercial-driving-training	Commercial Driving Training	SERVICE	cmw43bvhi00sjq1jsnsmgmjo1	driving-schools-lessons	driving-schools-lessons	SERVICE	Commercial Driving Training	KEEP	unchanged
+commercial-interior-design	Commercial Interior Design	SERVICE	cmw43bpbk00ixq1jsrul015li	interior-design-decoration	interior-design-decoration	SERVICE	Commercial Interior Design	KEEP	unchanged
+commercial-vehicles	Commercial Vehicles	PRODUCT	cmw43brib00m7q1jsym2axh84	cars-vehicles	cars-vehicles	PRODUCT	Commercial Vehicles	KEEP	unchanged
+components-parts	Components & Parts	PRODUCT	cmuvztbpz001xq15gzdp8fvow	computers-technology	computers-technology	PRODUCT	Components & Parts	MERGE	dup of computer-components
+computer-accessories	Computer Accessories	PRODUCT	cmuvztbpk001vq15gncqv89xe	electronics-accessories	electronics-accessories	PRODUCT	Computer Accessories	KEEP	unchanged
+computer-components	Computer Components	PRODUCT	cmvucbfyr008tq1mctq3dp3dc	computers-laptops	computers-laptops	PRODUCT	Computer Components	KEEP	unchanged
+computers-laptops	Computers & Laptops	BOTH	cmvucbfw9008lq1mcyu5kunoi	electronics-gadgets	electronics-gadgets	BOTH	Computers & Laptops	KEEP	unchanged
+computers-technology	Computers & Technology	PRODUCT	cmuvztbp5001tq15gema6oouy			PRODUCT	Computers & Technology	DEPRECATE	legacy duplicate/empty branch
+condiments-seasonings	Condiments & Seasonings	PRODUCT	cmw43bl7k00chq1js6ktx9q7v	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Condiments & Seasonings	KEEP	unchanged
+consoles	Gaming Consoles	PRODUCT	cmvucbgge009vq1mcufu3a417	gaming-consoles	gaming-consoles	PRODUCT	Gaming Consoles	KEEP	unchanged
+controllers	Controllers	PRODUCT	cmvucbgh4009xq1mczh3ybq8v	gaming-consoles	gaming-consoles	PRODUCT	Controllers	KEEP	unchanged
+cooking-oils-fats	Cooking Oils & Fats	PRODUCT	cmw43bl2100c7q1js0cw3s3q4	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Cooking Oils & Fats	KEEP	unchanged
+cookware-pots	Cookware & Pots	PRODUCT	cmw43bmai00elq1jsx0f8yhcv	kitchen-dining	kitchen-dining	PRODUCT	Cookware & Pots	KEEP	unchanged
+curtain-installation	Curtain Installation	SERVICE	cmw43bm6o00edq1jsz3x7siu9	home-decor-accessories	home-decor-accessories	SERVICE	Curtain Installation	KEEP	unchanged
+curtains-blinds	Curtains & Blinds	PRODUCT	cmw43blys00dvq1jssbtjl5eu	home-decor-accessories	home-decor-accessories	PRODUCT	Curtains & Blinds	KEEP	unchanged
+cushions-throws	Cushions & Throws	PRODUCT	cmw43bm2m00e5q1jsfxu24com	home-decor-accessories	home-decor-accessories	PRODUCT	Cushions & Throws	KEEP	unchanged
+custom-doors-windows-fabrication	Custom Doors & Windows Fabrication	SERVICE	cmw43boiu00hrq1jsngfo442h	building-construction-materials	building-construction-materials	SERVICE	Custom Doors & Windows Fabrication	KEEP	unchanged
+custom-furniture-making	Custom Furniture Making	SERVICE	cmw43blqs00ddq1jshom1v021	furniture	furniture	SERVICE	Custom Furniture Making	KEEP	unchanged
+custom-kitchen-design	Custom Kitchen Design	SERVICE	cmw43bmmi00f7q1jsvknfay8c	kitchen-dining	kitchen-dining	SERVICE	Custom Kitchen Design	KEEP	unchanged
+custom-made-furniture	Custom-Made Furniture	PRODUCT	cmw43blpw00dbq1jsezoa1jn0	furniture	furniture	PRODUCT	Custom-Made Furniture	KEEP	unchanged
+cutlery-utensils	Cutlery & Utensils	PRODUCT	cmw43bmca00epq1jsu4ho968d	kitchen-dining	kitchen-dining	PRODUCT	Cutlery & Utensils	KEEP	unchanged
+dash-cameras	Dash Cameras	PRODUCT	cmw43btjw00phq1js2lpuz330	auto-electrical-electronics	auto-electrical-electronics	PRODUCT	Dash Cameras	KEEP	unchanged
+decorative-accessories	Decorative Accessories	PRODUCT	cmw43bm3d00e7q1jsd9yar8cy	home-decor-accessories	home-decor-accessories	PRODUCT	Decorative Accessories	KEEP	unchanged
+decorative-vases	Decorative Vases	PRODUCT	cmw43bm0800dzq1js6xw6ihd6	home-decor-accessories	home-decor-accessories	PRODUCT	Decorative Vases	KEEP	unchanged
+deep-cleaning	Deep Cleaning	SERVICE	cmw43bqyg00l7q1js40cog4ji	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Deep Cleaning	KEEP	unchanged
+deep-cleansing	Deep Cleansing	SERVICE	cmvucbeh2005tq1mcfm3kda08	beauty-skin-treatments	beauty-skin-treatments	SERVICE	Deep Cleansing	KEEP	unchanged
+deep-tissue-massage	Deep Tissue Massage	SERVICE	cmvucbenu006fq1mc4xurgegh	massage-body-therapy	massage-body-therapy	SERVICE	Deep Tissue Massage	KEEP	unchanged
+defensive-driving-lessons	Defensive Driving Lessons	SERVICE	cmw43bvgo00shq1js2p1wnflr	driving-schools-lessons	driving-schools-lessons	SERVICE	Defensive Driving Lessons	KEEP	unchanged
+dent-removal	Dent Removal	SERVICE	cmw43bt0c00opq1jsjrk6137w	auto-body-paintwork	auto-body-paintwork	SERVICE	Dent Removal	KEEP	unchanged
+deodorants	Deodorants	PRODUCT	cmvucbfo40083q1mc5viy85tu	fragrance-personal-care	fragrance-personal-care	PRODUCT	Deodorants	KEEP	unchanged
+desktop-computers	Desktop Computers	PRODUCT	cmvucbfxk008pq1mc07icjqic	computers-laptops	computers-laptops	PRODUCT	Desktop Computers	KEEP	unchanged
+device-repair	Device Repair	SERVICE	cmuvztbz70039q15g40ehzlig	technology-services	technology-services	SERVICE	Device Repair	KEEP	unchanged
+dining-sets	Dining Sets	PRODUCT	cmw43bmfz00exq1jso9z1ik4z	kitchen-dining	kitchen-dining	PRODUCT	Dining Sets	KEEP	unchanged
+dining-tables-sets	Dining Tables & Sets	PRODUCT	cmw43blj500czq1jsv0av15g0	furniture	furniture	PRODUCT	Dining Tables & Sets	KEEP	unchanged
+dj-entertainment	DJ & Entertainment	SERVICE	cmuvztc4a003zq15glidbsbe0	events-photography	events-photography	SERVICE	DJ & Entertainment	KEEP	unchanged
+doors-door-hardware	Doors & Door Hardware	PRODUCT	cmw43bq7j00k7q1jsqy9ckdqx	home-improvement-renovation	home-improvement-renovation	PRODUCT	Doors & Door Hardware	KEEP	unchanged
+doors-windows	Doors & Windows	PRODUCT	cmw43bnte00h1q1jsx42xlhgu	building-construction-materials	building-construction-materials	PRODUCT	Doors & Windows	KEEP	unchanged
+dreadlocks	Dreadlocks	SERVICE	cmvucbeah0059q1mclskeamlq	hair	hair	SERVICE	Dreadlocks	KEEP	unchanged
+dried-fish	Dried Fish	PRODUCT	cmw43bkug00brq1js2glugcdu	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Dried Fish	KEEP	unchanged
+dried-fruits	Dried Fruits	PRODUCT	cmw43bkj200b5q1jsfyk5it6h	fruits-vegetables	fruits-vegetables	PRODUCT	Dried Fruits	KEEP	unchanged
+driving-schools-lessons	Driving Schools & Lessons	SERVICE	cmw43bv9p00s3q1jsy5taf8w3	automotive	automotive	SERVICE	Driving Schools & Lessons	KEEP	unchanged
+driving-test-preparation	Driving Test Preparation	SERVICE	cmw43bvfh00sfq1js1j5t1quo	driving-schools-lessons	driving-schools-lessons	SERVICE	Driving Test Preparation	KEEP	unchanged
+duvets-comforters	Duvets & Comforters	PRODUCT	cmw43bmup00fdq1jspv00yypk	bedding-bath	bedding-bath	PRODUCT	Duvets & Comforters	KEEP	unchanged
+earbuds	Earbuds	PRODUCT	cmvucbg91009dq1mcozjp4d40	audio-speakers	audio-speakers	PRODUCT	Earbuds	KEEP	unchanged
+education-tutoring	Education & Learning	SERVICE	cmuvztbwj002vq15g5fvaqbzg			BOTH	Education & Learning	RENAME+RETYPE	rename, retype
+eggs	Eggs	PRODUCT	cmw43bkwo00bvq1jsl8v17vpd	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Eggs	KEEP	unchanged
+electric-cookers	Electric Cookers	PRODUCT	cmvucbgn900adq1mcm4aemuhu	home-appliances	home-appliances	PRODUCT	Electric Cookers	KEEP	unchanged
+electric-vehicles	Electric Vehicles	PRODUCT	cmw43brj900m9q1jsq2vz0hcl	cars-vehicles	cars-vehicles	PRODUCT	Electric Vehicles	KEEP	unchanged
+electrical	Electrical	SERVICE	cmuvztbtm002fq15gp1ck9tws	home-services	home-services	SERVICE	Electrical	KEEP	unchanged
+electrical-fixture-installation	Electrical Fixture Installation	SERVICE	cmw43bnhu00gjq1js2rb7wvbr	lighting-electrical-fixtures	lighting-electrical-fixtures	SERVICE	Electrical Fixture Installation	KEEP	unchanged
+electrical-materials	Electrical Materials	PRODUCT	cmw43bnyx00h9q1jseompmbfc	building-construction-materials	building-construction-materials	PRODUCT	Electrical Materials	KEEP	unchanged
+electrical-switches-sockets	Electrical Switches & Sockets	PRODUCT	cmw43bnf200gdq1js6vk2smed	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	Electrical Switches & Sockets	KEEP	unchanged
+electronic-diagnostics	Electronic Diagnostics	SERVICE	cmw43bu5g00q1q1jsndhgqxrr	auto-electrical-electronics	auto-electrical-electronics	SERVICE	Electronic Diagnostics	KEEP	unchanged
+electronics	Electronics	PRODUCT	cmuvztbcx000bq15gsm89jq2u			PRODUCT	Electronics	DEPRECATE	legacy duplicate/empty branch
+electronics-accessories	Accessories	BOTH	cmvucbfza008vq1mcyeagz8hv	electronics-gadgets	electronics-gadgets	BOTH	Accessories	KEEP	unchanged
+electronics-gadgets	Electronics & Gadgets	BOTH	cmvucbfs4008bq1mcqgev96qs			BOTH	Electronics & Gadgets	KEEP	unchanged
+electronics-repair	Electronics Repair	SERVICE	cmuvztc6x004dq15gsn5ohenx	repairs-maintenance	repairs-maintenance	SERVICE	Electronics Repair	MERGE	dup of device-repair
+emergency-roadside-assistance	Emergency Roadside Assistance	SERVICE	cmw43bvpp00svq1jsudx2u9m5	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Emergency Roadside Assistance	KEEP	unchanged
+engine-bay-cleaning	Engine Bay Cleaning	SERVICE	cmw43bsrk00o9q1jsudjgtgpg	car-wash-detailing	car-wash-detailing	SERVICE	Engine Bay Cleaning	KEEP	unchanged
+engine-parts	Engine Parts	PRODUCT	cmw43brpt00mjq1jsuokd8ygn	spare-parts-accessories	spare-parts-accessories	PRODUCT	Engine Parts	KEEP	unchanged
+engine-repairs	Engine Repairs	SERVICE	cmw43bs9300ndq1jsikfuyzz5	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Engine Repairs	KEEP	unchanged
+event-planning	Event Planning	SERVICE	cmuvztc3w003xq15gc2uni6x2	events-photography	events-photography	SERVICE	Event Planning	KEEP	unchanged
+event-wedding-car-hire	Event & Wedding Car Hire	SERVICE	cmw43bufy00qnq1js652vclup	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Event & Wedding Car Hire	KEEP	unchanged
+events-photography	Events, Entertainment & Photography	SERVICE	cmuvztc2r003rq15g2x3fzso8			BOTH	Events, Entertainment & Photography	RENAME+RETYPE	rename, retype
+everyday-makeup	Everyday Makeup	SERVICE	cmvucbf2i0073q1mczf4z479i	makeup	makeup	SERVICE	Everyday Makeup	KEEP	unchanged
+extension-boxes	Extension Boxes	PRODUCT	cmw43bnfo00gfq1js27sct5al	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	Extension Boxes	KEEP	unchanged
+exterior-detailing	Exterior Detailing	SERVICE	cmw43bsqn00o7q1js7cjsduxf	car-wash-detailing	car-wash-detailing	SERVICE	Exterior Detailing	KEEP	unchanged
+eyeshadow-palettes	Eyeshadow Palettes	PRODUCT	cmvucbeta006vq1mckq7x4lzf	makeup	makeup	PRODUCT	Eyeshadow Palettes	KEEP	unchanged
+facials	Facials	SERVICE	cmvucbegi005rq1mcv4nm38pm	beauty-skin-treatments	beauty-skin-treatments	SERVICE	Facials	KEEP	unchanged
+fans	Fans	PRODUCT	cmvucbgom00ahq1mcqeb5qmfw	home-appliances	home-appliances	PRODUCT	Fans	KEEP	unchanged
+fashion	Fashion & Clothing	PRODUCT	cmuvztb9w0001q15go0n1ehh1			PRODUCT	Fashion & Clothing	RENAME	rename
+feature-phones	Feature Phones	PRODUCT	cmvucbfva008jq1mcvs51gr7i	phones-tablets	phones-tablets	PRODUCT	Feature Phones	KEEP	unchanged
+filters-fluids	Filters & Fluids	PRODUCT	cmw43brw700mrq1js0oezyshf	spare-parts-accessories	spare-parts-accessories	PRODUCT	Filters & Fluids	KEEP	unchanged
+flat-tyre-assistance	Flat Tyre Assistance	SERVICE	cmw43bvs000szq1jszsadgf4s	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Flat Tyre Assistance	KEEP	unchanged
+floor-accessories	Floor Accessories	PRODUCT	cmw43bpyb00jrq1js0jt46zab	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	PRODUCT	Floor Accessories	KEEP	unchanged
+floor-installation	Floor Installation	SERVICE	cmw43bq0l00jvq1jsdihhe2el	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	SERVICE	Floor Installation	KEEP	unchanged
+floor-polishing	Floor Polishing	SERVICE	cmw43bq2900jxq1js4kdhjpve	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	SERVICE	Floor Polishing	KEEP	unchanged
+floor-repairs	Floor Repairs	SERVICE	cmw43bq5d00k3q1jsb3w9n6hn	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	SERVICE	Floor Repairs	KEEP	unchanged
+flooring-tiles-wall-finishes	Flooring, Tiles & Wall Finishes	BOTH	cmw43bpmt00jbq1jsqbff7j5l	furniture-home-decor-accessories	home-living	BOTH	Flooring, Tiles & Wall Finishes	REPARENT	reparent
+flour-baking-ingredients	Flour & Baking Ingredients	PRODUCT	cmw43bl1200c5q1js2h6e9dxr	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Flour & Baking Ingredients	KEEP	unchanged
+food-beverages	Food & Beverages	BOTH	cmw43bka700atq1jsjny8vwz9			BOTH	Food & Beverages	KEEP	unchanged
+food-containers	Food Containers	PRODUCT	cmw43bme400etq1js20ua45h9	kitchen-dining	kitchen-dining	PRODUCT	Food Containers	KEEP	unchanged
+food-groceries	Food & Groceries	PRODUCT	cmuvztbjy0015q15gkga1ai1w			PRODUCT	Food & Groceries	DEPRECATE	legacy duplicate/empty branch
+foodstuff-combos	Foodstuff Combos	PRODUCT	cmw43bl9c00cjq1jsf21ie5kf	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Foodstuff Combos	KEEP	unchanged
+foodstuff-restock-packages	Foodstuff Restock Packages	PRODUCT	cmw43blap00clq1jspp82muer	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Foodstuff Restock Packages	KEEP	unchanged
+foundations	Foundations	PRODUCT	cmvucberq006rq1mc5qkd5zck	makeup	makeup	PRODUCT	Foundations	KEEP	unchanged
+fragrance	Fragrance	PRODUCT	cmuvztbjj0013q15ge7i9z0iu	beauty	beauty	PRODUCT	Fragrance	MERGE	dup of perfumes
+fragrance-consultation	Fragrance Consultation	SERVICE	cmvucbfqa0087q1mcets11g6d	fragrance-personal-care	fragrance-personal-care	SERVICE	Fragrance Consultation	KEEP	unchanged
+fragrance-personal-care	Fragrance & Personal Care	BOTH	cmvucbfju007xq1mcgozsep96	beauty-personal-care	beauty-personal-care	BOTH	Fragrance & Personal Care	KEEP	unchanged
+fresh-fish	Fresh Fish	PRODUCT	cmw43bks800bnq1jsopy67pu0	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Fresh Fish	KEEP	unchanged
+fresh-fruits	Fresh Fruits	PRODUCT	cmw43bkcn00axq1jshbqxebtm	fruits-vegetables	fruits-vegetables	PRODUCT	Fresh Fruits	KEEP	unchanged
+fresh-produce	Fresh Produce	PRODUCT	cmuvztbkf0017q15gnv7po0mp	food-groceries	food-groceries	PRODUCT	Fresh Produce	MERGE	dup of fruits-vegetables
+fresh-vegetables	Fresh Vegetables	PRODUCT	cmw43bker00azq1jsoxcxwht3	fruits-vegetables	fruits-vegetables	PRODUCT	Fresh Vegetables	KEEP	unchanged
+frozen-fruits-vegetables	Frozen Fruits & Vegetables	PRODUCT	cmw43bkkl00b7q1js7l3ua3n0	fruits-vegetables	fruits-vegetables	PRODUCT	Frozen Fruits & Vegetables	KEEP	unchanged
+fruit-baskets	Fruit Baskets	PRODUCT	cmw43bklp00b9q1js74oh5990	fruits-vegetables	fruits-vegetables	PRODUCT	Fruit Baskets	KEEP	unchanged
+fruits-vegetables	Fruits & Vegetables	PRODUCT	cmw43bkba00avq1jsslozw5rk	food-beverages	food-beverages	PRODUCT	Fruits & Vegetables	KEEP	unchanged
+fuel-delivery	Fuel Delivery	SERVICE	cmw43bvt900t1q1jsi0gdtk42	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Fuel Delivery	KEEP	unchanged
+full-car-wash	Full Car Wash	SERVICE	cmw43bsos00o3q1jsyw8jya7j	car-wash-detailing	car-wash-detailing	SERVICE	Full Car Wash	KEEP	unchanged
+full-vehicle-repainting	Full Vehicle Repainting	SERVICE	cmw43bt2q00otq1jseqlvegd0	auto-body-paintwork	auto-body-paintwork	SERVICE	Full Vehicle Repainting	KEEP	unchanged
+fumigation-pest-control	Fumigation & Pest Control	SERVICE	cmw43br5f00ljq1js896x3s9r	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Fumigation & Pest Control	KEEP	unchanged
+furniture	Furniture	BOTH	cmuvztbfi000nq15g6v5ad9d8	furniture-home-decor-accessories	home-living	BOTH	Furniture	REPARENT	reparent
+furniture-assembly	Furniture Assembly	SERVICE	cmw43blrw00dfq1jsff6greho	furniture	furniture	SERVICE	Furniture Assembly	KEEP	unchanged
+furniture-decor-consultation	Furniture & D�cor Consultation	SERVICE	cmw43bpkt00j9q1js8xlz8fou	interior-design-decoration	interior-design-decoration	SERVICE	Furniture & D�cor Consultation	KEEP	unchanged
+furniture-home-decor-accessories	Furniture, Home D�cor & Accessories	BOTH	cmw43blbk00cnq1jsc1lu2796			BOTH	Furniture, Home D�cor & Accessories	DEPRECATE	legacy duplicate/empty branch
+furniture-installation	Furniture Installation	SERVICE	cmw43blsr00dhq1js6dijy6yn	furniture	furniture	SERVICE	Furniture Installation	KEEP	unchanged
+furniture-repair	Furniture Repair	SERVICE	cmw43blti00djq1jsqti6hny6	furniture	furniture	SERVICE	Furniture Repair	KEEP	unchanged
+furniture-restoration	Furniture Restoration	SERVICE	cmw43blue00dlq1jsxrp94jck	furniture	furniture	SERVICE	Furniture Restoration	KEEP	unchanged
+furniture-upholstery	Furniture Upholstery	SERVICE	cmw43blvd00dnq1js95j8rg4r	furniture	furniture	SERVICE	Furniture Upholstery	KEEP	unchanged
+gaming-accessories	Gaming Accessories	PRODUCT	cmvucbghq009zq1mcm39zb1yg	gaming-consoles	gaming-consoles	PRODUCT	Gaming Accessories	KEEP	unchanged
+gaming-consoles	Gaming & Consoles	BOTH	cmvucbgfj009tq1mcfdy70vvp	electronics-gadgets	electronics-gadgets	BOTH	Gaming & Consoles	KEEP	unchanged
+garri-cassava-products	Garri & Cassava Products	PRODUCT	cmw43bl0600c3q1jsriiayy2q	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Garri & Cassava Products	KEEP	unchanged
+gel-nails	Gel Nails	SERVICE	cmvucbfgf007rq1mc8hnnysyw	nails	nails	SERVICE	Gel Nails	KEEP	unchanged
+general-auto-mechanic	General Auto Mechanic Services	SERVICE	cmw43bs8600nbq1jscds8w5ei	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	General Auto Mechanic Services	KEEP	unchanged
+general-handyman-services	General Handyman Services	SERVICE	cmw43bqut00l1q1jshwy92lvc	home-improvement-renovation	home-improvement-renovation	SERVICE	General Handyman Services	KEEP	unchanged
+general-maintenance	General Maintenance	SERVICE	cmuvztc7a004fq15gg09bs6u4	repairs-maintenance	repairs-maintenance	SERVICE	General Maintenance	MERGE	dup of general-handyman-services
+general-repairs	General Repairs	SERVICE	cmw43br7j00lnq1jsdnsi5gtr	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	General Repairs	KEEP	unchanged
+glass-aluminium-materials	Glass & Aluminium Materials	PRODUCT	cmw43bo2a00hfq1jspgey7if3	building-construction-materials	building-construction-materials	PRODUCT	Glass & Aluminium Materials	KEEP	unchanged
+glass-installation	Glass Installation	SERVICE	cmw43bolo00hvq1jssyva7wr6	building-construction-materials	building-construction-materials	SERVICE	Glass Installation	KEEP	unchanged
+goat-meat	Goat Meat	PRODUCT	cmw43bkoh00bfq1jsp5e70x4s	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Goat Meat	KEEP	unchanged
+gps-navigation-devices	GPS Navigation Devices	PRODUCT	cmw43btmm00plq1jsx4vijuev	auto-electrical-electronics	auto-electrical-electronics	PRODUCT	GPS Navigation Devices	KEEP	unchanged
+groceries-foodstuffs	Groceries & Foodstuffs	PRODUCT	cmw43bkxm00bxq1jshsqbw3g7	food-beverages	food-beverages	PRODUCT	Groceries & Foodstuffs	KEEP	unchanged
+gym-equipment	Gym Equipment	PRODUCT	cmuvztbr80023q15gq3jez99f	sports-fitness	sports-fitness	PRODUCT	Gym Equipment	KEEP	unchanged
+hair	Hair	BOTH	cmvucbdrn004lq1mcybtsiziy	beauty-personal-care	beauty-personal-care	BOTH	Hair	KEEP	unchanged
+hair-accessories	Hair Accessories	PRODUCT	cmvucbe0e004xq1mccpngp2yi	hair	hair	PRODUCT	Hair Accessories	KEEP	unchanged
+hair-braiding	Hair Braiding	SERVICE	cmvucbe710051q1mck4no3fpe	hair	hair	SERVICE	Hair Braiding	KEEP	unchanged
+hair-care	Hair Care	PRODUCT	cmuvztbj00011q15grb1xiicb	beauty	beauty	PRODUCT	Hair Care	MERGE	dup of hair-care-products
+hair-care-products	Hair Care Products	PRODUCT	cmvucbdyc004vq1mceq5eg9l8	hair	hair	PRODUCT	Hair Care Products	KEEP	unchanged
+hair-installation	Hair Installation	SERVICE	cmvucbe4y004zq1mck8gn7dkf	hair	hair	SERVICE	Hair Installation	KEEP	unchanged
+hair-salon	Hair Salon	SERVICE	cmuvztbv3002nq15g5d0t3bs7	beauty-services	beauty-services	SERVICE	Hair Salon	MERGE	dup of hair-styling
+hair-styling	Hair Styling	SERVICE	cmvucbe7x0053q1mcm5qfl8az	hair	hair	SERVICE	Hair Styling	KEEP	unchanged
+hair-treatment	Hair Treatment	SERVICE	cmvucbebn005dq1mcqamt0zp7	hair	hair	SERVICE	Hair Treatment	KEEP	unchanged
+haircuts	Haircuts	SERVICE	cmvucbeb3005bq1mcmhi33wbd	hair	hair	SERVICE	Haircuts	KEEP	unchanged
+headlights-tail-lights	Headlights & Tail Lights	PRODUCT	cmw43btfo00p9q1jsc2wk9fml	auto-electrical-electronics	auto-electrical-electronics	PRODUCT	Headlights & Tail Lights	KEEP	unchanged
+headphones	Headphones	PRODUCT	cmvucbg8a009bq1mc6rl26kx1	audio-speakers	audio-speakers	PRODUCT	Headphones	KEEP	unchanged
+herbs-spices	Herbs & Spices	PRODUCT	cmw43bkh300b3q1jsybr3dxc8	fruits-vegetables	fruits-vegetables	PRODUCT	Herbs & Spices	KEEP	unchanged
+home-appliances	Home Appliances	BOTH	cmvucbgim00a1q1mc2b7ch1av	electronics-gadgets	electronics-gadgets	BOTH	Home Appliances	KEEP	unchanged
+home-cleaning	Home Cleaning	SERVICE	cmuvztc500043q15g1q7b5xnc	cleaning-services	cleaning-services	SERVICE	Home Cleaning	MERGE	dup of residential-cleaning
+home-decor	Home D�cor	PRODUCT	cmuvztbgi000rq15gi3f8rkpk	home-living	home-living	PRODUCT	Home D�cor	MERGE	dup of home-decor-accessories
+home-decor-accessories	Home D�cor & Accessories	BOTH	cmw43blw500dpq1jsbp7jpwt6	furniture-home-decor-accessories	home-living	BOTH	Home D�cor & Accessories	REPARENT	reparent
+home-decoration	Home Decoration	SERVICE	cmw43bpfq00j3q1js5nebps0f	interior-design-decoration	interior-design-decoration	SERVICE	Home Decoration	KEEP	unchanged
+home-improvement-renovation	Home Improvement & Renovation	BOTH	cmw43bq6j00k5q1jsgtkbek8t	furniture-home-decor-accessories	home-living	BOTH	Home Improvement & Renovation	REPARENT	reparent
+home-improvement-supplies	Home Improvement Supplies	PRODUCT	cmw43bqi400kjq1jstn2lldbt	home-improvement-renovation	home-improvement-renovation	PRODUCT	Home Improvement Supplies	KEEP	unchanged
+home-living	Home & Living	PRODUCT	cmuvztbez000lq15gsvgf14k0			BOTH	Home & Living	RETYPE	retype
+home-maintenance	Home Maintenance	SERVICE	cmw43br6p00llq1js6mtxbrou	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Home Maintenance	KEEP	unchanged
+home-renovation	Home Renovation	SERVICE	cmw43bqk800klq1js7e16vl5s	home-improvement-renovation	home-improvement-renovation	SERVICE	Home Renovation	KEEP	unchanged
+home-services	Home Services	SERVICE	cmuvztbsn002bq15gcdeir9js			SERVICE	Home Services	KEEP	unchanged
+home-staging	Home Staging	SERVICE	cmw43bm8i00ehq1jsld4htl3n	home-decor-accessories	home-decor-accessories	SERVICE	Home Staging	KEEP	unchanged
+home-styling	Home Styling	SERVICE	cmw43bm4e00e9q1js0vv4w8ue	home-decor-accessories	home-decor-accessories	SERVICE	Home Styling	KEEP	unchanged
+hot-stone-massage	Hot Stone Massage	SERVICE	cmvucbeoe006hq1mcy1z1f8gf	massage-body-therapy	massage-body-therapy	SERVICE	Hot Stone Massage	KEEP	unchanged
+house-painting	House Painting	SERVICE	cmw43bqle00knq1jsbllbcvjt	home-improvement-renovation	home-improvement-renovation	SERVICE	House Painting	KEEP	unchanged
+human-hair-extensions	Human Hair Extensions	PRODUCT	cmvucbdtj004pq1mcv861wfsp	hair	wigs-hair-extensions	PRODUCT	Human Hair Extensions	REPARENT	reparent
+indoor-outdoor-lighting-setup	Indoor & Outdoor Lighting Setup	SERVICE	cmw43bnlk00gnq1jsvu5hvrsl	lighting-electrical-fixtures	lighting-electrical-fixtures	SERVICE	Indoor & Outdoor Lighting Setup	KEEP	unchanged
+interior-design-decoration	Interior Design & Decoration	SERVICE	cmw43bp8c00itq1jsw5jcf9km	furniture-home-decor-accessories	home-services	SERVICE	Interior Design & Decoration	REPARENT	reparent
+interior-detailing	Interior Detailing	SERVICE	cmw43bspr00o5q1jsc160g2hz	car-wash-detailing	car-wash-detailing	SERVICE	Interior Detailing	KEEP	unchanged
+interior-renovation	Interior Renovation	SERVICE	cmw43bpig00j7q1jsyjt8pzp4	interior-design-decoration	interior-design-decoration	SERVICE	Interior Renovation	KEEP	unchanged
+irons	Irons	PRODUCT	cmvucbgq300alq1mcex54ghta	home-appliances	home-appliances	PRODUCT	Irons	KEEP	unchanged
+it-support	IT Support	SERVICE	cmuvztbys0037q15gwegm7a6l	technology-services	technology-services	SERVICE	IT Support	KEEP	unchanged
+keyboards	Keyboards	PRODUCT	cmvucbg3v0093q1mcfokgjw1p	electronics-accessories	electronics-accessories	PRODUCT	Keyboards	KEEP	unchanged
+kitchen-accessories	Kitchen Accessories	PRODUCT	cmw43bmhb00ezq1js8asbh1px	kitchen-dining	kitchen-dining	PRODUCT	Kitchen Accessories	KEEP	unchanged
+kitchen-cabinet-installation	Kitchen Cabinet Installation	SERVICE	cmw43bmk400f3q1js6wyoppp1	kitchen-dining	kitchen-dining	SERVICE	Kitchen Cabinet Installation	KEEP	unchanged
+kitchen-dining	Kitchen & Dining	BOTH	cmuvztbfz000pq15ga9g44wdz	furniture-home-decor-accessories	home-living	BOTH	Kitchen & Dining	REPARENT	reparent
+kitchen-fitting-setup	Kitchen Fitting & Setup	SERVICE	cmw43bmlg00f5q1js89tag28f	kitchen-dining	kitchen-dining	SERVICE	Kitchen Fitting & Setup	KEEP	unchanged
+kitchen-organisation	Kitchen Organisation	SERVICE	cmw43bmia00f1q1jstekc2d89	kitchen-dining	kitchen-dining	SERVICE	Kitchen Organisation	KEEP	unchanged
+kitchen-organisers	Kitchen Organisers	PRODUCT	cmw43bmf100evq1jsdyc6il4f	kitchen-dining	kitchen-dining	PRODUCT	Kitchen Organisers	KEEP	unchanged
+kitchen-storage	Kitchen Storage	PRODUCT	cmw43bmdd00erq1js87zuydfr	kitchen-dining	kitchen-dining	PRODUCT	Kitchen Storage	KEEP	unchanged
+language-lessons	Language Lessons	SERVICE	cmuvztbx9002zq15gmrtkdv7k	education-tutoring	education-tutoring	SERVICE	Language Lessons	KEEP	unchanged
+laptops	Laptops	PRODUCT	cmuvztbds000fq15gjgxsfjyn	computers-laptops	computers-laptops	PRODUCT	Laptops	KEEP	unchanged
+laundry-dry-cleaning	Laundry & Dry Cleaning	SERVICE	cmuvztc5r0047q15gno579n28	cleaning-services	cleaning-home-maintenance	SERVICE	Laundry & Dry Cleaning	REPARENT	reparent
+leafy-vegetables	Leafy Vegetables	PRODUCT	cmw43bkfp00b1q1jsxznbzj81	fruits-vegetables	fruits-vegetables	PRODUCT	Leafy Vegetables	KEEP	unchanged
+led-lighting	LED Lighting	PRODUCT	cmw43bndc00g9q1jsb1dak7rb	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	LED Lighting	KEEP	unchanged
+legal-services	Legal Services	SERVICE	cmuvztbzy003dq15gckrf4iyx	professional-services	professional-services	SERVICE	Legal Services	KEEP	unchanged
+lighting-electrical-fixtures	Lighting & Electrical Fixtures	BOTH	cmw43bn8400fxq1js8cr4zsij	furniture-home-decor-accessories	home-living	BOTH	Lighting & Electrical Fixtures	REPARENT	reparent
+lighting-equipment	Lighting Equipment	PRODUCT	cmvucbgeo009rq1mciea3xz5g	cameras-photography	cameras-photography	PRODUCT	Lighting Equipment	KEEP	unchanged
+lighting-installation	Lighting Installation	SERVICE	cmw43bngi00ghq1js6yfhec73	lighting-electrical-fixtures	lighting-electrical-fixtures	SERVICE	Lighting Installation	KEEP	unchanged
+lighting-repairs	Lighting Repairs	SERVICE	cmw43bnjk00glq1jsm6p9tr9q	lighting-electrical-fixtures	lighting-electrical-fixtures	SERVICE	Lighting Repairs	KEEP	unchanged
+lip-products	Lip Products	PRODUCT	cmvucbesm006tq1mc1rrk7zin	makeup	makeup	PRODUCT	Lip Products	KEEP	unchanged
+locks-security-fittings	Locks & Security Fittings	PRODUCT	cmw43bq8r00k9q1js7fyq6usi	home-improvement-renovation	home-improvement-renovation	PRODUCT	Locks & Security Fittings	KEEP	unchanged
+long-term-vehicle-rental	Long-Term Vehicle Rental	SERVICE	cmw43buf400qlq1js2dmg7f0x	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Long-Term Vehicle Rental	KEEP	unchanged
+luxury-car-hire	Luxury Car Hire	SERVICE	cmw43bu9e00q9q1jsfrrg6c6p	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Luxury Car Hire	KEEP	unchanged
+lymphatic-drainage	Lymphatic Drainage	SERVICE	cmvucbepp006lq1mcm2sl3otr	massage-body-therapy	massage-body-therapy	SERVICE	Lymphatic Drainage	KEEP	unchanged
+makeup	Makeup	BOTH	cmuvztbie000zq15gfbpf28jz	beauty-personal-care	beauty-personal-care	BOTH	Makeup	KEEP	unchanged
+makeup-artistry	Makeup Artistry	SERVICE	cmuvztbvh002pq15gzx23y2ng	beauty-services	beauty-services	SERVICE	Makeup Artistry	MERGE	dup of professional-makeup
+makeup-brushes-kits	Makeup Brushes & Kits	PRODUCT	cmvucbeub006xq1mc7rshvf2h	makeup	makeup	PRODUCT	Makeup Brushes & Kits	KEEP	unchanged
+makeup-certification-courses	Professional Makeup Certification Courses	SERVICE	cmvucbfa9007bq1mcl5qgyssa	makeup	makeup	SERVICE	Professional Makeup Certification Courses	KEEP	unchanged
+makeup-workshops	Makeup Workshops	SERVICE	cmvucbf9o0079q1mcn5ac7j0n	makeup	makeup	SERVICE	Makeup Workshops	KEEP	unchanged
+manicure	Manicure	SERVICE	cmvucbfdr007lq1mcs8jsb26c	nails	nails	SERVICE	Manicure	KEEP	unchanged
+manual-driving-lessons	Manual Driving Lessons	SERVICE	cmw43bvdn00sbq1jsgmq37zan	driving-schools-lessons	driving-schools-lessons	SERVICE	Manual Driving Lessons	KEEP	unchanged
+marble-granite	Marble & Granite	PRODUCT	cmw43bpsy00jhq1js2t6jdzic	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	PRODUCT	Marble & Granite	KEEP	unchanged
+masonry	Masonry	SERVICE	cmw43bqty00kzq1jski7uh4uj	home-improvement-renovation	home-improvement-renovation	SERVICE	Masonry	KEEP	unchanged
+massage-body-therapy	Massage & Body Therapy	BOTH	cmvucbeka0063q1mchnddi0w5	beauty-personal-care	beauty-personal-care	BOTH	Massage & Body Therapy	KEEP	unchanged
+massage-oils	Massage Oils	PRODUCT	cmvucbeku0065q1mctyqb8wnu	massage-body-therapy	massage-body-therapy	PRODUCT	Massage Oils	KEEP	unchanged
+massage-tools	Massage Tools	PRODUCT	cmvucbeli0067q1mc5l6h8pty	massage-body-therapy	massage-body-therapy	PRODUCT	Massage Tools	KEEP	unchanged
+material-delivery	Material Delivery	SERVICE	cmw43bofb00hnq1js20992fq8	building-construction-materials	building-construction-materials	SERVICE	Material Delivery	KEEP	unchanged
+material-procurement	Material Procurement	SERVICE	cmw43bobg00hlq1js8nihrmjn	building-construction-materials	building-construction-materials	SERVICE	Material Procurement	KEEP	unchanged
+mattress-cleaning	Mattress Cleaning	SERVICE	cmw43bn5e00frq1jsht44c210	bedding-bath	bedding-bath	SERVICE	Mattress Cleaning	KEEP	unchanged
+mattresses	Mattresses	PRODUCT	cmw43bmzv00fhq1jsbmrd9k3o	bedding-bath	bedding-bath	PRODUCT	Mattresses	KEEP	unchanged
+meat-poultry-seafood	Meat, Poultry & Seafood	PRODUCT	cmw43bkmk00bbq1jsi4qzmcwq	food-beverages	food-beverages	PRODUCT	Meat, Poultry & Seafood	KEEP	unchanged
+mens-clothing	Men's Clothing	PRODUCT	cmuvztbbn0005q15gyxhrnmd1	fashion	fashion	PRODUCT	Men's Clothing	KEEP	unchanged
+mice	Mice	PRODUCT	cmvucbg4n0095q1mcejby691h	electronics-accessories	electronics-accessories	PRODUCT	Mice	KEEP	unchanged
+microphones	Microphones	PRODUCT	cmvucbgah009hq1mcaqfyry83	audio-speakers	audio-speakers	PRODUCT	Microphones	KEEP	unchanged
+microwaves	Microwaves	PRODUCT	cmvucbglp00a9q1mc10mah47c	home-appliances	home-appliances	PRODUCT	Microwaves	KEEP	unchanged
+mirrors	Mirrors	PRODUCT	cmw43blzj00dxq1js9w28klht	home-decor-accessories	home-decor-accessories	PRODUCT	Mirrors	KEEP	unchanged
+mobile-mechanic-services	Mobile Mechanic Services	SERVICE	cmw43bsio00nxq1js9w32zszd	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Mobile Mechanic Services	KEEP	unchanged
+monitors	Monitors	PRODUCT	cmvucbfy6008rq1mcbtuxakdh	computers-laptops	computers-laptops	PRODUCT	Monitors	KEEP	unchanged
+motorcycle-batteries	Motorcycle Batteries	PRODUCT	cmw43buoq00r3q1jsvmiwh9dx	tyres-wheels-batteries	tyres-wheels-batteries	PRODUCT	Motorcycle Batteries	KEEP	unchanged
+motorcycle-bodywork-painting	Motorcycle Bodywork & Painting	SERVICE	cmw43btd100p5q1jstaw8u7d2	auto-body-paintwork	auto-body-paintwork	SERVICE	Motorcycle Bodywork & Painting	KEEP	unchanged
+motorcycle-parts-accessories	Motorcycle Parts & Accessories	PRODUCT	cmw43bs4400n3q1js48gutyj8	spare-parts-accessories	spare-parts-accessories	PRODUCT	Motorcycle Parts & Accessories	KEEP	unchanged
+motorcycle-recovery	Motorcycle Recovery	SERVICE	cmw43bvzh00t7q1jsdshbgq6v	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Motorcycle Recovery	KEEP	unchanged
+motorcycle-rental	Motorcycle Rental	SERVICE	cmw43bud900qhq1jsmca94gek	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Motorcycle Rental	KEEP	unchanged
+motorcycle-repairs	Motorcycle Repairs	SERVICE	cmw43bsfo00nrq1jsnpbqx44k	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Motorcycle Repairs	KEEP	unchanged
+motorcycle-riding-lessons	Motorcycle Riding Lessons	SERVICE	cmw43bvie00slq1jswr4pkddj	driving-schools-lessons	driving-schools-lessons	SERVICE	Motorcycle Riding Lessons	KEEP	unchanged
+motorcycle-wash-detailing	Motorcycle Wash & Detailing	SERVICE	cmw43bswa00ojq1jsrh3cfbqr	car-wash-detailing	car-wash-detailing	SERVICE	Motorcycle Wash & Detailing	KEEP	unchanged
+motorcycles	Motorcycles	PRODUCT	cmuvztbms001hq15gp7qqp9bk	cars-vehicles	cars-vehicles	PRODUCT	Motorcycles	KEEP	unchanged
+move-in-move-out-cleaning	Move-In & Move-Out Cleaning	SERVICE	cmw43br1100lbq1js1ae4mvtd	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Move-In & Move-Out Cleaning	KEEP	unchanged
+music-lessons	Music Lessons	SERVICE	cmuvztbxn0031q15gh9lrlgqm	education-tutoring	education-tutoring	SERVICE	Music Lessons	KEEP	unchanged
+nail-art	Nail Art	SERVICE	cmvucbfit007vq1mclyomhln3	nails	nails	SERVICE	Nail Art	KEEP	unchanged
+nail-care	Nail Care	SERVICE	cmuvztbvv002rq15gyk716dvn	beauty-services	beauty-services	SERVICE	Nail Care	MERGE	dup of manicure
+nail-care-products	Nail Care Products	PRODUCT	cmvucbfd2007jq1mc0txj0nz3	nails	nails	PRODUCT	Nail Care Products	KEEP	unchanged
+nail-extensions	Nail Extensions	SERVICE	cmvucbfhm007tq1mc7rp8bznu	nails	nails	SERVICE	Nail Extensions	KEEP	unchanged
+nail-polish	Nail Polish	PRODUCT	cmvucbfbo007fq1mct33r8a5z	nails	nails	PRODUCT	Nail Polish	KEEP	unchanged
+nails	Nails	BOTH	cmvucbfb2007dq1mcwo3ufgrm	beauty-personal-care	beauty-personal-care	BOTH	Nails	KEEP	unchanged
+new-cars	New Cars	PRODUCT	cmw43brap00ltq1jsa62clevy	cars-vehicles	cars-vehicles	PRODUCT	New Cars	KEEP	unchanged
+new-tyres	New Tyres	PRODUCT	cmw43bui100qrq1jsugl23x4d	tyres-wheels-batteries	tyres-wheels-batteries	PRODUCT	New Tyres	KEEP	unchanged
+nuts-seeds	Nuts & Seeds	PRODUCT	cmw43bl6700cfq1jsj3xxaiib	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Nuts & Seeds	KEEP	unchanged
+office-cleaning	Office Cleaning	SERVICE	cmuvztc5c0045q15gqpk61rta	cleaning-services	cleaning-home-maintenance	SERVICE	Office Cleaning	REPARENT	reparent
+office-decoration	Office Decoration	SERVICE	cmw43bphi00j5q1jsok1wt7jd	interior-design-decoration	interior-design-decoration	SERVICE	Office Decoration	KEEP	unchanged
+office-furniture	Office Furniture	PRODUCT	cmw43bln000d5q1jsn7v5vra4	furniture	furniture	PRODUCT	Office Furniture	KEEP	unchanged
+oil-change-servicing	Oil Change & Servicing	SERVICE	cmw43bscx00nlq1jscxtg8nxu	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Oil Change & Servicing	KEEP	unchanged
+one-on-one-makeup-lessons	One-on-One Makeup Lessons	SERVICE	cmvucbf8k0077q1mc80sy9gjh	makeup	makeup	SERVICE	One-on-One Makeup Lessons	KEEP	unchanged
+online-makeup-training	Online Makeup Training & Classes	SERVICE	cmvucbf4y0075q1mc06wvvnpt	makeup	makeup	SERVICE	Online Makeup Training & Classes	KEEP	unchanged
+other-automotive-parts	Other Automotive Parts	PRODUCT	cmw43bs6d00n7q1jsd4qz5twm	spare-parts-accessories	spare-parts-accessories	PRODUCT	Other Automotive Parts	KEEP	unchanged
+other-products	Other Products	PRODUCT	cmuvztbsa0029q15gi8snvgao		other	PRODUCT	Other Products	REPARENT	reparent
+other-services	Other Services	SERVICE	cmuvztc7j004hq15gwsg4g61k		other	SERVICE	Other Services	REPARENT	reparent
+outdoor-furniture	Outdoor Furniture	PRODUCT	cmw43blo200d7q1jsb2sufqoj	furniture	furniture	PRODUCT	Outdoor Furniture	KEEP	unchanged
+outdoor-sports	Outdoor Sports	PRODUCT	cmuvztbrm0025q15gl9g4g2lw	sports-fitness	sports-fitness	PRODUCT	Outdoor Sports	KEEP	unchanged
+paint-accessories	Paint Accessories	PRODUCT	cmw43bqdn00kfq1jsvg9pwvvv	home-improvement-renovation	home-improvement-renovation	PRODUCT	Paint Accessories	KEEP	unchanged
+paint-protection	Paint Protection	SERVICE	cmw43bsud00ofq1jswq2uhlbq	car-wash-detailing	car-wash-detailing	SERVICE	Paint Protection	KEEP	unchanged
+painting	Painting	SERVICE	cmuvztbug002jq15gbw38j6fj	home-services	home-services	SERVICE	Painting	KEEP	unchanged
+paints-coatings	Paints & Coatings	PRODUCT	cmw43bnwg00h5q1jsp2k80yrm	building-construction-materials	building-construction-materials	PRODUCT	Paints & Coatings	KEEP	unchanged
+panel-beating	Panel Beating	SERVICE	cmw43bsye00onq1jspza6dedw	auto-body-paintwork	auto-body-paintwork	SERVICE	Panel Beating	KEEP	unchanged
+parking-sensors-cameras	Parking Sensors & Cameras	PRODUCT	cmw43btl800pjq1jsqk5600il	auto-electrical-electronics	auto-electrical-electronics	PRODUCT	Parking Sensors & Cameras	KEEP	unchanged
+pasta-noodles	Pasta & Noodles	PRODUCT	cmw43bl3p00cbq1jsnytv39kk	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Pasta & Noodles	KEEP	unchanged
+pedicure	Pedicure	SERVICE	cmvucbfef007nq1mc6x6s1e5v	nails	nails	SERVICE	Pedicure	KEEP	unchanged
+pendant-lights	Pendant Lights	PRODUCT	cmw43bnag00g3q1jsjoequkgc	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	Pendant Lights	KEEP	unchanged
+perfumes	Perfumes	PRODUCT	cmvucbfkt007zq1mcsefm26a3	fragrance-personal-care	fragrance-personal-care	PRODUCT	Perfumes	KEEP	unchanged
+personal-grooming	Personal Grooming	SERVICE	cmvucbfre0089q1mciek9pt3d	fragrance-personal-care	fragrance-personal-care	SERVICE	Personal Grooming	KEEP	unchanged
+phone-cases	Phone Cases	PRODUCT	cmuvztbo0001nq15gzhh8san2	electronics-accessories	electronics-accessories	PRODUCT	Phone Cases	KEEP	unchanged
+phones	Phones	PRODUCT	cmuvztbdc000dq15gn05dtgif	electronics	electronics	PRODUCT	Phones	MERGE	dup of smartphones
+phones-accessories	Phones & Accessories	PRODUCT	cmuvztbnk001lq15g7ok5q0qw			PRODUCT	Phones & Accessories	DEPRECATE	legacy duplicate/empty branch
+phones-tablets	Phones & Tablets	BOTH	cmvucbfsz008dq1mc5cgmlky2	electronics-gadgets	electronics-gadgets	BOTH	Phones & Tablets	KEEP	unchanged
+photography	Photography	SERVICE	cmuvztc34003tq15gnfxye232	events-photography	events-photography	SERVICE	Photography	KEEP	unchanged
+pillows	Pillows	PRODUCT	cmw43bmxm00ffq1jsg4fkeiw8	bedding-bath	bedding-bath	PRODUCT	Pillows	KEEP	unchanged
+pipe-installation	Pipe Installation	SERVICE	cmw43bp1200ilq1jstvi3fugb	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	SERVICE	Pipe Installation	KEEP	unchanged
+pipes-fittings	Pipes & Fittings	PRODUCT	cmw43bov100ibq1jsxrdjeoiv	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Pipes & Fittings	KEEP	unchanged
+plastering	Plastering	SERVICE	cmw43bqpm00ktq1js9m1w2bea	home-improvement-renovation	home-improvement-renovation	SERVICE	Plastering	KEEP	unchanged
+plates-dinnerware	Plates & Dinnerware	PRODUCT	cmw43bmbd00enq1js6eibz51b	kitchen-dining	kitchen-dining	PRODUCT	Plates & Dinnerware	KEEP	unchanged
+plumbing	Plumbing	SERVICE	cmuvztbt6002dq15gfm96ofxs	home-services	home-services	SERVICE	Plumbing	KEEP	unchanged
+plumbing-bathroom-fixtures	Plumbing & Bathroom Fixtures	BOTH	cmw43bon100hxq1js5sdgtr2y	furniture-home-decor-accessories	home-living	BOTH	Plumbing & Bathroom Fixtures	REPARENT	reparent
+plumbing-installation	Plumbing Installation	SERVICE	cmw43boy800ihq1jss4ypvp6m	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	SERVICE	Plumbing Installation	KEEP	unchanged
+plumbing-materials	Plumbing Materials	PRODUCT	cmw43bnxf00h7q1jsf17clbze	building-construction-materials	building-construction-materials	PRODUCT	Plumbing Materials	KEEP	unchanged
+plumbing-repairs	Plumbing Repairs	SERVICE	cmw43boz800ijq1jsh7ng5z5w	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	SERVICE	Plumbing Repairs	KEEP	unchanged
+pop-installation	POP Installation	SERVICE	cmw43bqo700krq1jspqzpw1hn	home-improvement-renovation	home-improvement-renovation	SERVICE	POP Installation	KEEP	unchanged
+porcelain-tiles	Porcelain Tiles	PRODUCT	cmw43bpqw00jfq1jss06l1dj2	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	PRODUCT	Porcelain Tiles	KEEP	unchanged
+pork	Pork	PRODUCT	cmw43bkpc00bhq1js0zcxs51r	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Pork	KEEP	unchanged
+post-construction-cleaning	Post-Construction Cleaning	SERVICE	cmw43bqzy00l9q1jsmnzkokmd	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Post-Construction Cleaning	KEEP	unchanged
+power-banks	Power Banks	PRODUCT	cmvucbg280091q1mcnb2q0f8a	electronics-accessories	electronics-accessories	PRODUCT	Power Banks	KEEP	unchanged
+pre-purchase-inspection	Pre-Purchase Vehicle Inspection	SERVICE	cmw43buzb00rnq1jso9lb2b8s	vehicle-inspection-documentation	vehicle-inspection-documentation	SERVICE	Pre-Purchase Vehicle Inspection	KEEP	unchanged
+press-on-nails	Press-On Nails	PRODUCT	cmvucbfci007hq1mctt9t4nys	nails	nails	PRODUCT	Press-On Nails	KEEP	unchanged
+preventive-maintenance	Preventive Maintenance	SERVICE	cmw43bshq00nvq1jsp2sxu7pd	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Preventive Maintenance	KEEP	unchanged
+private-driving-lessons	Private Driving Lessons	SERVICE	cmw43bvbu00s7q1jsam7li6zi	driving-schools-lessons	driving-schools-lessons	SERVICE	Private Driving Lessons	KEEP	unchanged
+professional-makeup	Professional Makeup	SERVICE	cmvucbey30071q1mc6uibebfm	makeup	makeup	SERVICE	Professional Makeup	KEEP	unchanged
+professional-services	Professional Services	SERVICE	cmuvztbzk003bq15g6vfz59pl			SERVICE	Professional Services	KEEP	unchanged
+project-cars	Vehicle Parts & Project Cars	PRODUCT	cmw43brk300mbq1jss6jshu80	cars-vehicles	cars-vehicles	PRODUCT	Vehicle Parts & Project Cars	KEEP	unchanged
+refresher-driving-lessons	Refresher Driving Lessons	SERVICE	cmw43bvcq00s9q1jsf8s8plk8	driving-schools-lessons	driving-schools-lessons	SERVICE	Refresher Driving Lessons	KEEP	unchanged
+refrigerators	Refrigerators	PRODUCT	cmvucbgjh00a3q1mccsr8umyu	home-appliances	home-appliances	PRODUCT	Refrigerators	KEEP	unchanged
+repairs-maintenance	Repairs & Maintenance	SERVICE	cmuvztc640049q15gs8mo2bqf			SERVICE	Repairs & Maintenance	DEPRECATE	legacy duplicate/empty branch
+residential-cleaning	Residential Cleaning	SERVICE	cmw43bqxh00l5q1jsvg1f0isy	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Residential Cleaning	KEEP	unchanged
+residential-interior-design	Residential Interior Design	SERVICE	cmw43bpa800ivq1jsh2pmi8bn	interior-design-decoration	interior-design-decoration	SERVICE	Residential Interior Design	KEEP	unchanged
+rice-grains	Rice & Grains	PRODUCT	cmw43bkyg00bzq1jstb2bjbyx	groceries-foodstuffs	groceries-foodstuffs	PRODUCT	Rice & Grains	KEEP	unchanged
+rims-alloy-wheels	Rims & Alloy Wheels	PRODUCT	cmw43bujt00qvq1jste30vygt	tyres-wheels-batteries	tyres-wheels-batteries	PRODUCT	Rims & Alloy Wheels	KEEP	unchanged
+roadworthiness-inspection-assistance	Roadworthiness Inspection Assistance	SERVICE	cmw43bv3b00rtq1jsz2lw2fot	vehicle-inspection-documentation	vehicle-inspection-documentation	SERVICE	Roadworthiness Inspection Assistance	KEEP	unchanged
+roofing-materials	Roofing Materials	PRODUCT	cmw43bnri00gxq1js7e6xjhux	building-construction-materials	building-construction-materials	PRODUCT	Roofing Materials	KEEP	unchanged
+rugs-carpets	Rugs & Carpets	PRODUCT	cmw43blxw00dtq1js2i2ucbqf	home-decor-accessories	home-decor-accessories	PRODUCT	Rugs & Carpets	KEEP	unchanged
+sand-aggregates	Sand & Aggregates	PRODUCT	cmw43bnqp00gvq1jsg8e2osij	building-construction-materials	building-construction-materials	PRODUCT	Sand & Aggregates	KEEP	unchanged
+scratch-removal	Scratch Removal	SERVICE	cmw43bta500p1q1jsee7064fw	auto-body-paintwork	auto-body-paintwork	SERVICE	Scratch Removal	KEEP	unchanged
+screen-protectors	Screen Protectors	PRODUCT	cmuvztbot001rq15ghly75xzc	phones-accessories	electronics-accessories	PRODUCT	Screen Protectors	REPARENT	reparent
+seafood	Seafood	PRODUCT	cmw43bkvj00btq1jsofp5m6m4	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Seafood	KEEP	unchanged
+self-drive-car-rental	Self-Drive Car Rental	SERVICE	cmw43bu7p00q5q1js3bahu8c9	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Self-Drive Car Rental	KEEP	unchanged
+serums	Serums	PRODUCT	cmvucbeeo005lq1mc24b2c0jd	beauty-skin-treatments	beauty-skin-treatments	PRODUCT	Serums	KEEP	unchanged
+shoes-footwear	Shoes & Footwear	PRODUCT	cmuvztbc20007q15ga7cctwrk	fashion	fashion	PRODUCT	Shoes & Footwear	KEEP	unchanged
+shower-systems	Shower Systems	PRODUCT	cmw43borj00i5q1jsqjxdsuag	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Shower Systems	KEEP	unchanged
+skin-consultations	Skin Consultations	SERVICE	cmvucbejh0061q1mc6mqy5thm	beauty-skin-treatments	beauty-skin-treatments	SERVICE	Skin Consultations	KEEP	unchanged
+skin-treatments	Skin Treatments	SERVICE	cmvucbeic005xq1mcnn4o3a26	beauty-skin-treatments	beauty-skin-treatments	SERVICE	Skin Treatments	KEEP	unchanged
+skincare	Skincare	PRODUCT	cmuvztbhx000xq15gjtwl54ke	beauty	beauty	PRODUCT	Skincare	MERGE	dup of skincare-products
+skincare-products	Skincare Products	PRODUCT	cmvucbed0005hq1mc16m496ah	beauty-skin-treatments	beauty-skin-treatments	PRODUCT	Skincare Products	KEEP	unchanged
+smartphones	Smartphones	PRODUCT	cmvucbfts008fq1mck1jpmn0d	phones-tablets	phones-tablets	PRODUCT	Smartphones	KEEP	unchanged
+smoked-fish	Smoked Fish	PRODUCT	cmw43bktd00bpq1js5rwq13gi	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Smoked Fish	KEEP	unchanged
+snacks-packaged-food	Snacks & Packaged Food	PRODUCT	cmuvztbkv0019q15g7mmew5d2	food-groceries	food-beverages	PRODUCT	Snacks & Packaged Food	REPARENT	reparent
+sofa-upholstery-cleaning	Sofa & Upholstery Cleaning	SERVICE	cmw43br2200ldq1jse941cpky	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Sofa & Upholstery Cleaning	KEEP	unchanged
+sofas-couches	Sofas & Couches	PRODUCT	cmw43bld300crq1jsyyvm3rhz	furniture	furniture	PRODUCT	Sofas & Couches	KEEP	unchanged
+software	Software & SaaS	PRODUCT	cmuvztbqf001zq15gaiudhu2e	computers-technology	technology-services	PRODUCT	Software & SaaS	REPARENT+RENAME	reparent, rename
+space-planning	Space Planning	SERVICE	cmw43bpd400izq1jsqzce672i	interior-design-decoration	interior-design-decoration	SERVICE	Space Planning	KEEP	unchanged
+spare-parts-accessories	Spare Parts & Accessories	PRODUCT	cmw43brog00mhq1js4xwc351d	automotive	automotive	PRODUCT	Spare Parts & Accessories	KEEP	unchanged
+speakers	Speakers	PRODUCT	cmvucbg9s009fq1mcql3w833h	audio-speakers	audio-speakers	PRODUCT	Speakers	KEEP	unchanged
+sports-fitness	Sports & Fitness	PRODUCT	cmuvztbqs0021q15gh6o0fm1a			BOTH	Sports & Fitness	RETYPE	retype
+sportswear	Sportswear	PRODUCT	cmuvztbs00027q15g119sictd	sports-fitness	sports-fitness	PRODUCT	Sportswear	KEEP	unchanged
+spray-painting	Spray Painting	SERVICE	cmw43bt1h00orq1jsz984qy2x	auto-body-paintwork	auto-body-paintwork	SERVICE	Spray Painting	KEEP	unchanged
+steel-metal-products	Steel & Metal Products	PRODUCT	cmw43bo0900hbq1jsur5fnzvg	building-construction-materials	building-construction-materials	PRODUCT	Steel & Metal Products	KEEP	unchanged
+sunscreens	Sunscreens	PRODUCT	cmvucbefu005pq1mci6r90jq0	beauty-skin-treatments	beauty-skin-treatments	PRODUCT	Sunscreens	KEEP	unchanged
+suspension-steering-parts	Suspension & Steering Parts	PRODUCT	cmw43brti00mnq1jsxr6g1vbz	spare-parts-accessories	spare-parts-accessories	PRODUCT	Suspension & Steering Parts	KEEP	unchanged
+suspension-steering-repairs	Suspension & Steering Repairs	SERVICE	cmw43bsby00njq1jsc7yhovz6	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Suspension & Steering Repairs	KEEP	unchanged
+suv-rental	SUV Rental	SERVICE	cmw43buad00qbq1js45zvcypi	vehicle-rental-hire	vehicle-rental-hire	SERVICE	SUV Rental	KEEP	unchanged
+suvs-crossovers	SUVs & Crossovers	PRODUCT	cmw43brd300lxq1jslpt0cwgg	cars-vehicles	cars-vehicles	PRODUCT	SUVs & Crossovers	KEEP	unchanged
+swedish-massage	Swedish Massage	SERVICE	cmvucben9006dq1mc0zivz8sd	massage-body-therapy	massage-body-therapy	SERVICE	Swedish Massage	KEEP	unchanged
+synthetic-hair-extensions	Synthetic Hair Extensions	PRODUCT	cmvucbdur004rq1mcncm5bsae	hair	wigs-hair-extensions	PRODUCT	Synthetic Hair Extensions	REPARENT	reparent
+table-floor-lamps	Table & Floor Lamps	PRODUCT	cmw43bnba00g5q1jsviuorcak	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	Table & Floor Lamps	KEEP	unchanged
+tablets	Tablets	PRODUCT	cmvucbfun008hq1mcvcpy1d1q	phones-tablets	phones-tablets	PRODUCT	Tablets	KEEP	unchanged
+taps-faucets	Taps & Faucets	PRODUCT	cmw43boqe00i3q1js1lekg5mr	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Taps & Faucets	KEEP	unchanged
+technology-services	Technology & Digital Services	SERVICE	cmuvztbxx0033q15gyhor6ade			BOTH	Technology & Digital Services	RENAME+RETYPE	rename, retype
+televisions	Televisions	PRODUCT	cmvucbgnx00afq1mclfged7ku	home-appliances	home-appliances	PRODUCT	Televisions	KEEP	unchanged
+tile-installation	Tile Installation	SERVICE	cmw43bpza00jtq1jslrub8a1l	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	SERVICE	Tile Installation	KEEP	unchanged
+tiles-flooring	Tiles & Flooring	PRODUCT	cmw43bnsf00gzq1jsjgy8ygw2	building-construction-materials	building-construction-materials	PRODUCT	Tiles & Flooring	KEEP	unchanged
+timber-wood	Timber & Wood	PRODUCT	cmw43bo1b00hdq1js0iirbhef	building-construction-materials	building-construction-materials	PRODUCT	Timber & Wood	KEEP	unchanged
+toilets-water-closets	Toilets & Water Closets	PRODUCT	cmw43boo400hzq1jsss3vs3p8	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Toilets & Water Closets	KEEP	unchanged
+towels	Towels	PRODUCT	cmw43bn2200flq1jsth0cd5y3	bedding-bath	bedding-bath	PRODUCT	Towels	KEEP	unchanged
+towing	Towing	SERVICE	cmuvztc2e003pq15grpfssyli	automotive-services	automotive-services	SERVICE	Towing	MERGE	dup of towing-roadside-assistance
+towing-roadside-assistance	Towing & Roadside Assistance	SERVICE	cmw43bvm200spq1jsd3je3cet	automotive	automotive	SERVICE	Towing & Roadside Assistance	KEEP	unchanged
+tracking-system-installation	Tracking System Installation	SERVICE	cmw43btto00pvq1jsfhw09pxn	auto-electrical-electronics	auto-electrical-electronics	SERVICE	Tracking System Installation	KEEP	unchanged
+transmission-gearbox-parts	Transmission & Gearbox Parts	PRODUCT	cmw43bruo00mpq1js8603b8fj	spare-parts-accessories	spare-parts-accessories	PRODUCT	Transmission & Gearbox Parts	KEEP	unchanged
+transmission-gearbox-repairs	Transmission & Gearbox Repairs	SERVICE	cmw43bs9z00nfq1jsqga17bxu	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Transmission & Gearbox Repairs	KEEP	unchanged
+tricycle-driving-lessons	Tricycle Driving Lessons	SERVICE	cmw43bvjo00snq1jsnk8ffpi8	driving-schools-lessons	driving-schools-lessons	SERVICE	Tricycle Driving Lessons	KEEP	unchanged
+tricycle-parts-accessories	Tricycle Parts & Accessories	PRODUCT	cmw43bs5000n5q1jszu1qscg6	spare-parts-accessories	spare-parts-accessories	PRODUCT	Tricycle Parts & Accessories	KEEP	unchanged
+tricycle-recovery	Tricycle Recovery	SERVICE	cmw43bw7a00t9q1jslnzl5hcq	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Tricycle Recovery	KEEP	unchanged
+tricycle-rental	Tricycle Rental	SERVICE	cmw43bue100qjq1json3febdz	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Tricycle Rental	KEEP	unchanged
+tricycle-repairs	Tricycle Repairs	SERVICE	cmw43bsgn00ntq1jsokwjxa1a	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Tricycle Repairs	KEEP	unchanged
+tricycles-keke	Tricycles (Keke)	PRODUCT	cmw43brhf00m5q1js49vbgntc	cars-vehicles	cars-vehicles	PRODUCT	Tricycles (Keke)	KEEP	unchanged
+tripods	Tripods	PRODUCT	cmvucbgdu009pq1mcjtr98sh9	cameras-photography	cameras-photography	PRODUCT	Tripods	KEEP	unchanged
+truck-bus-batteries	Truck & Bus Batteries	PRODUCT	cmw43bun600r1q1jsj2h57qef	tyres-wheels-batteries	tyres-wheels-batteries	PRODUCT	Truck & Bus Batteries	KEEP	unchanged
+truck-rental	Truck Rental	SERVICE	cmw43buc900qfq1js1jns8uwa	vehicle-rental-hire	vehicle-rental-hire	SERVICE	Truck Rental	KEEP	unchanged
+trucks-pickups	Trucks & Pickups	PRODUCT	cmw43bre700lzq1jstfq0rrrm	cars-vehicles	cars-vehicles	PRODUCT	Trucks & Pickups	KEEP	unchanged
+turkey	Turkey	PRODUCT	cmw43bkr700blq1jsdpabt182	meat-poultry-seafood	meat-poultry-seafood	PRODUCT	Turkey	KEEP	unchanged
+tv-stands-consoles	TV Stands & Consoles	PRODUCT	cmw43bllr00d3q1jsb9cu8yil	furniture	furniture	PRODUCT	TV Stands & Consoles	KEEP	unchanged
+tvs-displays	TVs & Displays	PRODUCT	cmuvztbem000jq15gqhz19918	electronics	electronics	PRODUCT	TVs & Displays	MERGE	dup of televisions
+tyre-accessories	Tyre Accessories	PRODUCT	cmw43bupq00r5q1jsedqdmvb2	tyres-wheels-batteries	tyres-wheels-batteries	PRODUCT	Tyre Accessories	KEEP	unchanged
+tyre-installation	Tyre Installation	SERVICE	cmw43buqk00r7q1jsxsqzhul7	tyres-wheels-batteries	tyres-wheels-batteries	SERVICE	Tyre Installation	KEEP	unchanged
+tyre-repair	Tyre Repair	SERVICE	cmw43bus700r9q1jst6sqv8eo	tyres-wheels-batteries	tyres-wheels-batteries	SERVICE	Tyre Repair	KEEP	unchanged
+tyre-rotation	Tyre Rotation	SERVICE	cmw43buv600rfq1jsw5scalqi	tyres-wheels-batteries	tyres-wheels-batteries	SERVICE	Tyre Rotation	KEEP	unchanged
+tyres-wheels-batteries	Tyres, Wheels & Batteries	BOTH	cmw43bugs00qpq1jsv6flbzpv	automotive	automotive	BOTH	Tyres, Wheels & Batteries	KEEP	unchanged
+used-cars	Used Cars	PRODUCT	cmw43brbu00lvq1js2mpe3wk5	cars-vehicles	cars-vehicles	PRODUCT	Used Cars	KEEP	unchanged
+used-tyres	Used Tyres	PRODUCT	cmw43buiv00qtq1jsqxfaw8l7	tyres-wheels-batteries	tyres-wheels-batteries	PRODUCT	Used Tyres	KEEP	unchanged
+vacuum-cleaners	Vacuum Cleaners	PRODUCT	cmvucbgpd00ajq1mcxwymb4af	home-appliances	home-appliances	PRODUCT	Vacuum Cleaners	KEEP	unchanged
+vans-buses	Vans & Buses	PRODUCT	cmw43brfc00m1q1js2jyac7xr	cars-vehicles	cars-vehicles	PRODUCT	Vans & Buses	KEEP	unchanged
+vehicle-condition-assessment	Vehicle Condition Assessment	SERVICE	cmw43bv2400rrq1js9wmw9m9f	vehicle-inspection-documentation	vehicle-inspection-documentation	SERVICE	Vehicle Condition Assessment	KEEP	unchanged
+vehicle-diagnostics	Vehicle Diagnostics	SERVICE	cmw43bsdu00nnq1jspxrod0x0	vehicle-repairs-maintenance	vehicle-repairs-maintenance	SERVICE	Vehicle Diagnostics	KEEP	unchanged
+vehicle-documentation-assistance	Vehicle Documentation Assistance	SERVICE	cmw43bv6g00rxq1jsqpmtsf7m	vehicle-inspection-documentation	vehicle-inspection-documentation	SERVICE	Vehicle Documentation Assistance	KEEP	unchanged
+vehicle-history-checks	Vehicle History Checks	SERVICE	cmw43bv8u00s1q1js3iskw3f6	vehicle-inspection-documentation	vehicle-inspection-documentation	SERVICE	Vehicle History Checks	KEEP	unchanged
+vehicle-importation	Vehicle Importation	SERVICE	cmw43brmj00mfq1jsdcptljlr	cars-vehicles	cars-vehicles	SERVICE	Vehicle Importation	KEEP	unchanged
+vehicle-inspection-documentation	Vehicle Inspection & Documentation	SERVICE	cmw43buyd00rlq1jsky3ynjuu	automotive	automotive	SERVICE	Vehicle Inspection & Documentation	KEEP	unchanged
+vehicle-lighting	Vehicle Lighting	PRODUCT	cmw43bs2b00n1q1jsrr8ehmxv	spare-parts-accessories	spare-parts-accessories	PRODUCT	Vehicle Lighting	KEEP	unchanged
+vehicle-lighting-installation	Vehicle Lighting Installation	SERVICE	cmw43bu1g00pzq1jsnuma15vw	auto-electrical-electronics	auto-electrical-electronics	SERVICE	Vehicle Lighting Installation	KEEP	unchanged
+vehicle-lockout-assistance	Vehicle Lockout Assistance	SERVICE	cmw43bvub00t3q1js7hfvzsnq	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Vehicle Lockout Assistance	KEEP	unchanged
+vehicle-ownership-transfer	Vehicle Ownership Transfer Assistance	SERVICE	cmw43bv7m00rzq1js6ln7xsvs	vehicle-inspection-documentation	vehicle-inspection-documentation	SERVICE	Vehicle Ownership Transfer Assistance	KEEP	unchanged
+vehicle-parts	Vehicle Parts	PRODUCT	cmuvztbn7001jq15gwjawqnbr	vehicles	vehicles	PRODUCT	Vehicle Parts	MERGE	dup of spare-parts-accessories
+vehicle-registration-assistance	Vehicle Registration Assistance	SERVICE	cmw43bv5900rvq1jsvj4mnj2u	vehicle-inspection-documentation	vehicle-inspection-documentation	SERVICE	Vehicle Registration Assistance	KEEP	unchanged
+vehicle-rental-hire	Vehicle Rental & Hire	SERVICE	cmw43bu6m00q3q1jsko45c8aw	automotive	automotive	SERVICE	Vehicle Rental & Hire	KEEP	unchanged
+vehicle-repairs-maintenance	Vehicle Repairs & Maintenance	SERVICE	cmw43bs7900n9q1js89tcv2g4	automotive	automotive	SERVICE	Vehicle Repairs & Maintenance	KEEP	unchanged
+vehicle-sales-assistance	Vehicle Sales Assistance	SERVICE	cmw43brl100mdq1jspv86vc1c	cars-vehicles	cars-vehicles	SERVICE	Vehicle Sales Assistance	KEEP	unchanged
+vehicle-towing	Vehicle Towing	SERVICE	cmw43bvn900srq1jsnv6na8hd	towing-roadside-assistance	towing-roadside-assistance	SERVICE	Vehicle Towing	KEEP	unchanged
+vehicle-tracking-devices	Vehicle Tracking Devices	PRODUCT	cmw43bthp00pdq1js02fy92v2	auto-electrical-electronics	auto-electrical-electronics	PRODUCT	Vehicle Tracking Devices	KEEP	unchanged
+vehicle-upholstery-cleaning	Vehicle Upholstery Cleaning	SERVICE	cmw43bsvd00ohq1jsdef2maz1	car-wash-detailing	car-wash-detailing	SERVICE	Vehicle Upholstery Cleaning	KEEP	unchanged
+vehicle-valuation	Vehicle Valuation	SERVICE	cmw43bv0x00rpq1js180o4jww	vehicle-inspection-documentation	vehicle-inspection-documentation	SERVICE	Vehicle Valuation	KEEP	unchanged
+vehicle-wiring	Vehicle Wiring	SERVICE	cmw43btoz00ppq1js1aob3vdc	auto-electrical-electronics	auto-electrical-electronics	SERVICE	Vehicle Wiring	KEEP	unchanged
+vehicles	Vehicles	PRODUCT	cmuvztblx001dq15g63g2k0dy			PRODUCT	Vehicles	DEPRECATE	legacy duplicate/empty branch
+videography	Videography	SERVICE	cmuvztc3k003vq15gznyaxusn	events-photography	events-photography	SERVICE	Videography	KEEP	unchanged
+vinyl-flooring	Vinyl Flooring	PRODUCT	cmw43bpuf00jjq1jsl3px4pw3	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	PRODUCT	Vinyl Flooring	KEEP	unchanged
+wall-art-paintings	Wall Art & Paintings	PRODUCT	cmw43blx000drq1js6gow7hud	home-decor-accessories	home-decor-accessories	PRODUCT	Wall Art & Paintings	KEEP	unchanged
+wall-clocks	Wall Clocks	PRODUCT	cmw43bm1z00e3q1js70b5iqg9	home-decor-accessories	home-decor-accessories	PRODUCT	Wall Clocks	KEEP	unchanged
+wall-decoration	Wall Decoration	SERVICE	cmw43bm5n00ebq1js463b14xq	home-decor-accessories	home-decor-accessories	SERVICE	Wall Decoration	KEEP	unchanged
+wall-lights	Wall Lights	PRODUCT	cmw43bncf00g7q1jsd5gbg981	lighting-electrical-fixtures	lighting-electrical-fixtures	PRODUCT	Wall Lights	KEEP	unchanged
+wall-panel-installation	Wall Panel Installation	SERVICE	cmw43bq3j00jzq1jst56b4e1x	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	SERVICE	Wall Panel Installation	KEEP	unchanged
+wall-panels	Wall Panels	PRODUCT	cmw43bpwg00jnq1jsqrwzc1fj	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	PRODUCT	Wall Panels	KEEP	unchanged
+wall-repairs	Wall Repairs	SERVICE	cmw43bqr300kvq1js7e0kttfx	home-improvement-renovation	home-improvement-renovation	SERVICE	Wall Repairs	KEEP	unchanged
+wallpaper	Wallpaper	PRODUCT	cmw43bpxf00jpq1jskv9hwu82	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	PRODUCT	Wallpaper	KEEP	unchanged
+wallpaper-installation	Wallpaper Installation	SERVICE	cmw43bq4e00k1q1jsnjlz7ga3	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	SERVICE	Wallpaper Installation	KEEP	unchanged
+wardrobes	Wardrobes	PRODUCT	cmw43blfw00cvq1js6dwqjpuw	furniture	furniture	PRODUCT	Wardrobes	KEEP	unchanged
+washbasins-sinks	Washbasins & Sinks	PRODUCT	cmw43bop000i1q1jsa541jcbw	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Washbasins & Sinks	KEEP	unchanged
+washing-machines	Washing Machines	PRODUCT	cmvucbgk600a5q1mcikzlzjr6	home-appliances	home-appliances	PRODUCT	Washing Machines	KEEP	unchanged
+water-heater-installation	Water Heater Installation	SERVICE	cmw43bp4800ipq1js24i4uz04	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	SERVICE	Water Heater Installation	KEEP	unchanged
+water-heaters	Water Heaters	PRODUCT	cmw43botp00i9q1jsemje8t7u	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Water Heaters	KEEP	unchanged
+water-tank-installation	Water Tank Installation	SERVICE	cmw43bp6a00irq1jskykmb6er	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	SERVICE	Water Tank Installation	KEEP	unchanged
+water-tanks	Water Tanks	PRODUCT	cmw43bowd00idq1jscxshn91s	plumbing-bathroom-fixtures	plumbing-bathroom-fixtures	PRODUCT	Water Tanks	KEEP	unchanged
+web-development	Web Development	SERVICE	cmuvztbyb0035q15gw4gukw7v	technology-services	technology-services	SERVICE	Web Development	KEEP	unchanged
+wheel-accessories	Wheel Accessories	PRODUCT	cmw43bukx00qxq1js189no9d9	tyres-wheels-batteries	tyres-wheels-batteries	PRODUCT	Wheel Accessories	KEEP	unchanged
+wheel-alignment	Wheel Alignment	SERVICE	cmw43buu700rdq1jslsfokgde	tyres-wheels-batteries	tyres-wheels-batteries	SERVICE	Wheel Alignment	KEEP	unchanged
+wheel-balancing	Wheel Balancing	SERVICE	cmw43buta00rbq1jsugwunttj	tyres-wheels-batteries	tyres-wheels-batteries	SERVICE	Wheel Balancing	KEEP	unchanged
+wig-customization	Wig Customization	SERVICE	cmvucbe9m0057q1mcppfludzl	hair	hair	SERVICE	Wig Customization	KEEP	unchanged
+wig-revamping	Wig Revamping	SERVICE	cmvucbe8x0055q1mcqbpdhbg2	hair	hair	SERVICE	Wig Revamping	KEEP	unchanged
+wigs	Wigs	PRODUCT	cmvucbdsj004nq1mcuvn08mmr	hair	wigs-hair-extensions	PRODUCT	Wigs	REPARENT	reparent
+window-cleaning	Window Cleaning	SERVICE	cmw43br4900lhq1jsm77l28my	cleaning-home-maintenance	cleaning-home-maintenance	SERVICE	Window Cleaning	KEEP	unchanged
+window-fittings	Window Fittings	PRODUCT	cmw43bqaa00kbq1js7ql81h9m	home-improvement-renovation	home-improvement-renovation	PRODUCT	Window Fittings	KEEP	unchanged
+windscreen-glass-replacement	Windscreen & Glass Replacement	SERVICE	cmw43btbi00p3q1js354p3sh1	auto-body-paintwork	auto-body-paintwork	SERVICE	Windscreen & Glass Replacement	KEEP	unchanged
+womens-clothing	Women's Clothing	PRODUCT	cmuvztbb50003q15gtniwjdtm	fashion	fashion	PRODUCT	Women's Clothing	KEEP	unchanged
+wood-therapy	Wood Therapy	SERVICE	cmvucbep0006jq1mcn3znuhhb	massage-body-therapy	massage-body-therapy	SERVICE	Wood Therapy	KEEP	unchanged
+wooden-flooring	Wooden Flooring	PRODUCT	cmw43bpvh00jlq1js844ujgzc	flooring-tiles-wall-finishes	flooring-tiles-wall-finishes	PRODUCT	Wooden Flooring	KEEP	unchanged
+dresses	Dresses	(new)			womens-clothing	PRODUCT	Dresses	ADD	new category
+tops-bottoms	Tops & Bottoms	(new)			womens-clothing	PRODUCT	Tops & Bottoms	ADD	new category
+traditional-wear	Traditional & Cultural Wear	(new)			womens-clothing	PRODUCT	Traditional & Cultural Wear	ADD	new category
+plus-size	Plus Size	(new)			womens-clothing	PRODUCT	Plus Size	ADD	new category
+casual-wear	Casual Wear	(new)			mens-clothing	PRODUCT	Casual Wear	ADD	new category
+formal-wear	Formal & Native Wear	(new)			mens-clothing	PRODUCT	Formal & Native Wear	ADD	new category
+kids-clothing	Kids' Clothing	(new)			fashion	PRODUCT	Kids' Clothing	ADD	new category
+casual-footwear	Casual Footwear	(new)			shoes-footwear	PRODUCT	Casual Footwear	ADD	new category
+formal-footwear	Formal Footwear	(new)			shoes-footwear	PRODUCT	Formal Footwear	ADD	new category
+sports-footwear	Sports Footwear	(new)			shoes-footwear	PRODUCT	Sports Footwear	ADD	new category
+kids-footwear	Kids' Footwear	(new)			shoes-footwear	PRODUCT	Kids' Footwear	ADD	new category
+jewellery	Jewellery	(new)			fashion	PRODUCT	Jewellery	ADD	new category
+lingerie-underwear	Lingerie & Underwear	(new)			fashion	PRODUCT	Lingerie & Underwear	ADD	new category
+bridal-wedding-wear	Bridal & Wedding Wear	(new)			fashion	PRODUCT	Bridal & Wedding Wear	ADD	new category
+wedding-dresses	Wedding Dresses	(new)			bridal-wedding-wear	PRODUCT	Wedding Dresses	ADD	new category
+occasion-wear	Occasion & Bridesmaid Wear	(new)			bridal-wedding-wear	PRODUCT	Occasion & Bridesmaid Wear	ADD	new category
+bridal-accessories	Bridal Accessories	(new)			bridal-wedding-wear	PRODUCT	Bridal Accessories	ADD	new category
+wigs-hair-extensions	Wigs & Hair Extensions	(new)			fashion	PRODUCT	Wigs & Hair Extensions	ADD	new category
+activewear	Activewear & Sportswear	(new)			fashion	PRODUCT	Activewear & Sportswear	ADD	new category
+equipment-rentals	Equipment & Rentals	(new)				BOTH	Equipment & Rentals	ADD	new category
+construction-machinery	Construction Machinery	(new)			equipment-rentals	PRODUCT	Construction Machinery	ADD	new category
+heavy-equipment	Heavy Equipment	(new)			equipment-rentals	PRODUCT	Heavy Equipment	ADD	new category
+generators-power	Generators & Power Equipment	(new)			equipment-rentals	PRODUCT	Generators & Power Equipment	ADD	new category
+tools-equipment-hire	Tools & Equipment Hire	(new)			equipment-rentals	PRODUCT	Tools & Equipment Hire	ADD	new category
+catering-event-equipment	Catering & Event Equipment	(new)			equipment-rentals	BOTH	Catering & Event Equipment	ADD	new category
+tents-structures	Tents & Structures	(new)			catering-event-equipment	PRODUCT	Tents & Structures	ADD	new category
+sound-lighting-rental	Sound & Lighting	(new)			catering-event-equipment	PRODUCT	Sound & Lighting	ADD	new category
+event-furniture-decor	Event Furniture & Decor	(new)			catering-event-equipment	PRODUCT	Event Furniture & Decor	ADD	new category
+catering-kitchen-equipment	Catering & Kitchen Equipment	(new)			catering-event-equipment	PRODUCT	Catering & Kitchen Equipment	ADD	new category
+furniture-appliance-hire	Furniture & Appliance Hire	(new)			equipment-rentals	PRODUCT	Furniture & Appliance Hire	ADD	new category
+party-event-supplies	Party & Event Supplies	(new)			equipment-rentals	PRODUCT	Party & Event Supplies	ADD	new category
+property-real-estate	Real Estate & Property	(new)				BOTH	Real Estate & Property	ADD	new category
+real-estate-sales	Real Estate for Sale	(new)			property-real-estate	BOTH	Real Estate for Sale	ADD	new category
+residential-properties	Residential Properties	(new)			real-estate-sales	PRODUCT	Residential Properties	ADD	new category
+commercial-properties	Commercial Properties	(new)			real-estate-sales	PRODUCT	Commercial Properties	ADD	new category
+land-plots	Land & Plots	(new)			real-estate-sales	PRODUCT	Land & Plots	ADD	new category
+real-estate-rentals	Real Estate for Rent	(new)			property-real-estate	BOTH	Real Estate for Rent	ADD	new category
+residential-rentals	Residential Rentals	(new)			real-estate-rentals	PRODUCT	Residential Rentals	ADD	new category
+commercial-rentals	Commercial Rentals	(new)			real-estate-rentals	PRODUCT	Commercial Rentals	ADD	new category
+short-stay-rentals	Short-Stay & Vacation Rentals	(new)			real-estate-rentals	PRODUCT	Short-Stay & Vacation Rentals	ADD	new category
+property-services	Property Services	(new)			property-real-estate	SERVICE	Property Services	ADD	new category
+construction-services	Construction Services	(new)			property-real-estate	SERVICE	Construction Services	ADD	new category
+exam-prep-certification	Exam Prep & Certification	(new)			education-tutoring	SERVICE	Exam Prep & Certification	ADD	new category
+online-courses-edtech	Online Courses & EdTech	(new)			education-tutoring	BOTH	Online Courses & EdTech	ADD	new category
+self-paced-courses	Self-Paced Courses	(new)			online-courses-edtech	PRODUCT	Self-Paced Courses	ADD	new category
+live-online-classes	Live Online Classes	(new)			online-courses-edtech	SERVICE	Live Online Classes	ADD	new category
+vocational-training	Vocational Training	(new)			education-tutoring	SERVICE	Vocational Training	ADD	new category
+educational-institutions	Educational Institutions	(new)			education-tutoring	SERVICE	Educational Institutions	ADD	new category
+learning-materials	Learning Materials	(new)			education-tutoring	PRODUCT	Learning Materials	ADD	new category
+professional-development	Professional Development	(new)			education-tutoring	SERVICE	Professional Development	ADD	new category
+digital-marketing-design	Digital Marketing & Design	(new)			technology-services	SERVICE	Digital Marketing & Design	ADD	new category
+cybersecurity-cloud	Cybersecurity & Cloud Services	(new)			technology-services	SERVICE	Cybersecurity & Cloud Services	ADD	new category
+tech-training-bootcamps	Tech Training & Bootcamps	(new)			technology-services	SERVICE	Tech Training & Bootcamps	ADD	new category
+financial-insurance-services	Financial & Insurance Services	(new)			professional-services	SERVICE	Financial & Insurance Services	ADD	new category
+hr-recruitment-staffing	HR & Recruitment	(new)			professional-services	SERVICE	HR & Recruitment	ADD	new category
+translation-language-services	Translation & Language Services	(new)			professional-services	SERVICE	Translation & Language Services	ADD	new category
+gardening-outdoor-services	Gardening & Outdoor Services	(new)			home-services	SERVICE	Gardening & Outdoor Services	ADD	new category
+event-tickets	Event Tickets	(new)			events-photography	PRODUCT	Event Tickets	ADD	new category
+live-entertainment-services	Live Entertainment & Performers	(new)			events-photography	SERVICE	Live Entertainment & Performers	ADD	new category
+fitness-wellness-services	Fitness & Wellness Services	(new)			sports-fitness	BOTH	Fitness & Wellness Services	ADD	new category
+personal-training	Personal Training	(new)			fitness-wellness-services	SERVICE	Personal Training	ADD	new category
+group-fitness-classes	Group Fitness Classes	(new)			fitness-wellness-services	SERVICE	Group Fitness Classes	ADD	new category
+sports-coaching-lessons	Sports Coaching & Lessons	(new)			fitness-wellness-services	SERVICE	Sports Coaching & Lessons	ADD	new category
+yoga-pilates-classes	Yoga & Pilates Classes	(new)			fitness-wellness-services	SERVICE	Yoga & Pilates Classes	ADD	new category
+pets-animals	Pets & Animals	(new)				BOTH	Pets & Animals	ADD	new category
+live-pets	Live Pets & Animals	(new)			pets-animals	PRODUCT	Live Pets & Animals	ADD	new category
+pet-supplies	Pet Supplies	(new)			pets-animals	PRODUCT	Pet Supplies	ADD	new category
+pet-care-services	Pet Care Services	(new)			pets-animals	SERVICE	Pet Care Services	ADD	new category
+agriculture-farming	Agriculture & Farming	(new)				BOTH	Agriculture & Farming	ADD	new category
+live-stock-poultry	Livestock & Poultry	(new)			agriculture-farming	PRODUCT	Livestock & Poultry	ADD	new category
+farm-equipment	Farm Equipment & Machinery	(new)			agriculture-farming	PRODUCT	Farm Equipment & Machinery	ADD	new category
+farming-inputs	Farming Inputs & Supplies	(new)			agriculture-farming	PRODUCT	Farming Inputs & Supplies	ADD	new category
+agricultural-services	Agricultural Services	(new)			agriculture-farming	SERVICE	Agricultural Services	ADD	new category
+arts-crafts-collectibles	Arts, Crafts & Collectibles	(new)				BOTH	Arts, Crafts & Collectibles	ADD	new category
+handmade-crafts	Handmade Crafts	(new)			arts-crafts-collectibles	PRODUCT	Handmade Crafts	ADD	new category
+art-collectibles	Art & Collectibles	(new)			arts-crafts-collectibles	PRODUCT	Art & Collectibles	ADD	new category
+craft-supplies	Craft Supplies	(new)			arts-crafts-collectibles	PRODUCT	Craft Supplies	ADD	new category
+custom-art-services	Custom Art & Restoration Services	(new)			arts-crafts-collectibles	SERVICE	Custom Art & Restoration Services	ADD	new category
+baby-kids	Baby & Kids	(new)				BOTH	Baby & Kids	ADD	new category
+baby-gear	Baby Gear & Equipment	(new)			baby-kids	PRODUCT	Baby Gear & Equipment	ADD	new category
+baby-care-products	Baby Care Products	(new)			baby-kids	PRODUCT	Baby Care Products	ADD	new category
+toys-games	Toys & Games	(new)			baby-kids	PRODUCT	Toys & Games	ADD	new category
+books-media-stationery	Books, Media & Stationery	(new)				BOTH	Books, Media & Stationery	ADD	new category
+books-magazines	Books & Magazines	(new)			books-media-stationery	PRODUCT	Books & Magazines	ADD	new category
+stationery-office-supplies	Stationery & Office Supplies	(new)			books-media-stationery	PRODUCT	Stationery & Office Supplies	ADD	new category
+printing-services	Printing & Publishing Services	(new)			books-media-stationery	SERVICE	Printing & Publishing Services	ADD	new category
+health-wellness	Health & Wellness	(new)				BOTH	Health & Wellness	ADD	new category
+medical-supplies	Medical Supplies	(new)			health-wellness	PRODUCT	Medical Supplies	ADD	new category
+wellness-supplements	Wellness & Supplements	(new)			health-wellness	PRODUCT	Wellness & Supplements	ADD	new category
+home-healthcare-services	Home Healthcare Services	(new)			health-wellness	SERVICE	Home Healthcare Services	ADD	new category
+logistics-moving	Logistics & Moving	(new)				BOTH	Logistics & Moving	ADD	new category
+moving-services	Moving & Relocation Services	(new)			logistics-moving	SERVICE	Moving & Relocation Services	ADD	new category
+delivery-courier-services	Delivery & Courier Services	(new)			logistics-moving	SERVICE	Delivery & Courier Services	ADD	new category
+storage-solutions	Storage Solutions	(new)			logistics-moving	PRODUCT	Storage Solutions	ADD	new category
+other	Other	(new)				BOTH	Other	ADD	new category

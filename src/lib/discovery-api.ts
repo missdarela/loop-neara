@@ -16,8 +16,18 @@ export interface FeedCard {
   currency: string;
   negotiable: boolean;
   condition: string | null;
+  garmentCondition?: "LIKE_NEW" | "GOOD" | "FAIR" | null;
+  offerType?: "READY_TO_WEAR" | "MADE_TO_FIT" | "FABRIC" | "CUSTOM_DESIGN" | null;
+  pricingType?: "FIXED_PRICE" | "STARTING_PRICE" | null;
+  availability?:
+    | "AVAILABLE"
+    | "ON_ORDER"
+    | "LIMITED_AVAILABILITY"
+    | "OUT_OF_STOCK";
   servicePricingType: string | null;
-  store: { name: string; slug: string; logoUrl: string | null };
+  /** PRODUCT listings only — SALE or RENT. Null for SERVICE. */
+  listingMode?: "SALE" | "RENT" | null;
+  store: { id: string; name: string; slug: string; logoUrl: string | null; canMessage: boolean };
   category: { name: string; slug: string };
   location: {
     city: string | null;
@@ -46,6 +56,10 @@ export interface FeedQuery {
   limit?: number;
   categoryId?: string;
   type?: "PRODUCT" | "SERVICE";
+  /** PRODUCT transaction mode — combine with type=PRODUCT. */
+  listingMode?: "SALE" | "RENT";
+  /** Product condition — NEW or PRE_OWNED for the thrift filter. */
+  condition?: "NEW" | "PRE_OWNED";
   lat?: number;
   lng?: number;
   radiusKm?: number;

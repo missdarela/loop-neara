@@ -1,0 +1,611 @@
+agriculture-farming [BOTH] NEW
+  agricultural-services [SERVICE] NEW
+  farm-equipment [PRODUCT] RENT NEW
+  farming-inputs [PRODUCT] NEW
+  live-stock-poultry [PRODUCT] NEW
+arts-crafts-collectibles [BOTH] NEW
+  art-collectibles [PRODUCT] NEW
+  craft-supplies [PRODUCT] NEW
+  custom-art-services [SERVICE] NEW
+  handmade-crafts [PRODUCT] NEW
+automotive-services [SERVICE] DEPRECATED
+  car-repair [SERVICE] DEPRECATED
+  towing [SERVICE] DEPRECATED
+baby-kids [BOTH] NEW
+  baby-care-products [PRODUCT] NEW
+  baby-gear [PRODUCT] RENT NEW
+  toys-games [PRODUCT] NEW
+beauty [PRODUCT] DEPRECATED
+  fragrance [PRODUCT] DEPRECATED
+  hair-care [PRODUCT] DEPRECATED
+  skincare [PRODUCT] DEPRECATED
+beauty-personal-care [BOTH]
+  beauty-skin-treatments [BOTH]
+    acne-treatments [SERVICE]
+    body-creams-oils [PRODUCT]
+    chemical-peels [SERVICE]
+    cleansers [PRODUCT]
+    deep-cleansing [SERVICE]
+    facials [SERVICE]
+    serums [PRODUCT]
+    skin-consultations [SERVICE]
+    skin-treatments [SERVICE]
+    skincare-products [PRODUCT]
+    sunscreens [PRODUCT]
+  fragrance-personal-care [BOTH]
+    bath-body-products [PRODUCT]
+    body-sprays [PRODUCT]
+    deodorants [PRODUCT]
+    fragrance-consultation [SERVICE]
+    perfumes [PRODUCT]
+    personal-grooming [SERVICE]
+  hair [BOTH]
+    barbershop [SERVICE]
+    dreadlocks [SERVICE]
+    hair-accessories [PRODUCT]
+    hair-braiding [SERVICE]
+    hair-care-products [PRODUCT]
+    hair-installation [SERVICE]
+    hair-styling [SERVICE]
+    hair-treatment [SERVICE]
+    haircuts [SERVICE]
+    wig-customization [SERVICE]
+    wig-revamping [SERVICE]
+  makeup [BOTH]
+    bridal-makeup [SERVICE]
+    everyday-makeup [SERVICE]
+    eyeshadow-palettes [PRODUCT]
+    foundations [PRODUCT]
+    lip-products [PRODUCT]
+    makeup-brushes-kits [PRODUCT]
+    makeup-workshops [SERVICE]
+    one-on-one-makeup-lessons [SERVICE]
+    online-makeup-training [SERVICE]
+    professional-makeup [SERVICE]
+    makeup-certification-courses [SERVICE]
+  massage-body-therapy [BOTH]
+    body-massage [SERVICE]
+    body-sculpting-treatments [SERVICE]
+    body-therapy-accessories [PRODUCT]
+    deep-tissue-massage [SERVICE]
+    hot-stone-massage [SERVICE]
+    lymphatic-drainage [SERVICE]
+    massage-oils [PRODUCT]
+    massage-tools [PRODUCT]
+    swedish-massage [SERVICE]
+    wood-therapy [SERVICE]
+  nails [BOTH]
+    acrylic-nails [SERVICE]
+    gel-nails [SERVICE]
+    manicure [SERVICE]
+    nail-art [SERVICE]
+    nail-care-products [PRODUCT]
+    nail-extensions [SERVICE]
+    nail-polish [PRODUCT]
+    pedicure [SERVICE]
+    press-on-nails [PRODUCT]
+beauty-services [SERVICE] DEPRECATED
+  hair-salon [SERVICE] DEPRECATED
+  makeup-artistry [SERVICE] DEPRECATED
+  nail-care [SERVICE] DEPRECATED
+books-media-stationery [BOTH] NEW
+  books-magazines [PRODUCT] NEW
+  printing-services [SERVICE] NEW
+  stationery-office-supplies [PRODUCT] NEW
+cleaning-services [SERVICE] DEPRECATED
+  home-cleaning [SERVICE] DEPRECATED
+computers-technology [PRODUCT] DEPRECATED
+  components-parts [PRODUCT] DEPRECATED
+education-tutoring [BOTH]
+  academic-tutoring [SERVICE]
+  educational-institutions [SERVICE] NEW
+  exam-prep-certification [SERVICE] NEW
+  language-lessons [SERVICE]
+  learning-materials [PRODUCT] NEW
+  music-lessons [SERVICE]
+  online-courses-edtech [BOTH] NEW
+    live-online-classes [SERVICE] NEW
+    self-paced-courses [PRODUCT] NEW
+  professional-development [SERVICE] NEW
+  vocational-training [SERVICE] NEW
+electronics [PRODUCT] DEPRECATED
+  audio-headphones [PRODUCT] DEPRECATED
+  phones [PRODUCT] DEPRECATED
+  tvs-displays [PRODUCT] DEPRECATED
+electronics-gadgets [BOTH]
+  electronics-accessories [BOTH]
+    chargers [PRODUCT]
+    computer-accessories [PRODUCT]
+    keyboards [PRODUCT]
+    mice [PRODUCT]
+    phone-cases [PRODUCT]
+    power-banks [PRODUCT]
+    screen-protectors [PRODUCT]
+  audio-speakers [BOTH]
+    earbuds [PRODUCT]
+    headphones [PRODUCT]
+    microphones [PRODUCT]
+    speakers [PRODUCT]
+  cameras-photography [BOTH]
+    camera-lenses [PRODUCT]
+    cameras [PRODUCT] RENT
+    lighting-equipment [PRODUCT]
+    tripods [PRODUCT]
+  computers-laptops [BOTH]
+    computer-components [PRODUCT]
+    desktop-computers [PRODUCT] RENT
+    laptops [PRODUCT] RENT
+    monitors [PRODUCT] RENT
+  gaming-consoles [BOTH]
+    controllers [PRODUCT]
+    gaming-accessories [PRODUCT]
+    consoles [PRODUCT] RENT
+  home-appliances [BOTH]
+    air-conditioners [PRODUCT] RENT
+    appliance-installation [SERVICE]
+    appliance-maintenance [SERVICE]
+    appliance-repair [SERVICE]
+    blenders [PRODUCT]
+    electric-cookers [PRODUCT]
+    fans [PRODUCT]
+    irons [PRODUCT]
+    microwaves [PRODUCT]
+    refrigerators [PRODUCT] RENT
+    televisions [PRODUCT] RENT
+    vacuum-cleaners [PRODUCT] RENT
+    washing-machines [PRODUCT] RENT
+  phones-tablets [BOTH]
+    feature-phones [PRODUCT]
+    smartphones [PRODUCT]
+    tablets [PRODUCT]
+equipment-rentals [BOTH] NEW
+  catering-event-equipment [BOTH] NEW
+    catering-kitchen-equipment [PRODUCT] RENT NEW
+    event-furniture-decor [PRODUCT] RENT NEW
+    sound-lighting-rental [PRODUCT] RENT NEW
+    tents-structures [PRODUCT] RENT NEW
+  construction-machinery [PRODUCT] RENT NEW
+  furniture-appliance-hire [PRODUCT] RENT NEW
+  generators-power [PRODUCT] RENT NEW
+  heavy-equipment [PRODUCT] RENT NEW
+  party-event-supplies [PRODUCT] RENT NEW
+  tools-equipment-hire [PRODUCT] RENT NEW
+events-photography [BOTH]
+  dj-entertainment [SERVICE]
+  event-planning [SERVICE]
+  event-tickets [PRODUCT] NEW
+  live-entertainment-services [SERVICE] NEW
+  photography [SERVICE]
+  videography [SERVICE]
+fashion [PRODUCT]
+  activewear [PRODUCT] NEW
+  bags-accessories [PRODUCT]
+  bridal-wedding-wear [PRODUCT] NEW
+    bridal-accessories [PRODUCT] NEW
+    occasion-wear [PRODUCT] RENT NEW
+    wedding-dresses [PRODUCT] RENT NEW
+  jewellery [PRODUCT] NEW
+  kids-clothing [PRODUCT] NEW
+  lingerie-underwear [PRODUCT] NEW
+  mens-clothing [PRODUCT]
+    casual-wear [PRODUCT] NEW
+    formal-wear [PRODUCT] NEW
+  shoes-footwear [PRODUCT]
+    casual-footwear [PRODUCT] NEW
+    formal-footwear [PRODUCT] RENT NEW
+    kids-footwear [PRODUCT] NEW
+    sports-footwear [PRODUCT] NEW
+  wigs-hair-extensions [PRODUCT] NEW
+    braiding-hair [PRODUCT]
+    human-hair-extensions [PRODUCT] RENT
+    synthetic-hair-extensions [PRODUCT] RENT
+    wigs [PRODUCT] RENT
+  womens-clothing [PRODUCT]
+    dresses [PRODUCT] RENT NEW
+    plus-size [PRODUCT] NEW
+    tops-bottoms [PRODUCT] NEW
+    traditional-wear [PRODUCT] NEW
+food-beverages [BOTH]
+  beverages [PRODUCT]
+  fruits-vegetables [PRODUCT]
+    dried-fruits [PRODUCT]
+    fresh-fruits [PRODUCT]
+    fresh-vegetables [PRODUCT]
+    frozen-fruits-vegetables [PRODUCT]
+    fruit-baskets [PRODUCT]
+    herbs-spices [PRODUCT]
+    leafy-vegetables [PRODUCT]
+  groceries-foodstuffs [PRODUCT]
+    beans-legumes [PRODUCT]
+    canned-packaged-foods [PRODUCT]
+    cereals-breakfast-foods [PRODUCT]
+    condiments-seasonings [PRODUCT]
+    cooking-oils-fats [PRODUCT]
+    flour-baking-ingredients [PRODUCT]
+    foodstuff-combos [PRODUCT]
+    foodstuff-restock-packages [PRODUCT]
+    garri-cassava-products [PRODUCT]
+    nuts-seeds [PRODUCT]
+    pasta-noodles [PRODUCT]
+    rice-grains [PRODUCT]
+  meat-poultry-seafood [PRODUCT]
+    beef [PRODUCT]
+    chicken [PRODUCT]
+    dried-fish [PRODUCT]
+    eggs [PRODUCT]
+    fresh-fish [PRODUCT]
+    goat-meat [PRODUCT]
+    pork [PRODUCT]
+    seafood [PRODUCT]
+    smoked-fish [PRODUCT]
+    turkey [PRODUCT]
+  snacks-packaged-food [PRODUCT]
+food-groceries [PRODUCT] DEPRECATED
+  fresh-produce [PRODUCT] DEPRECATED
+furniture-home-decor-accessories [BOTH] DEPRECATED
+health-wellness [BOTH] NEW
+  home-healthcare-services [SERVICE] NEW
+  medical-supplies [PRODUCT] NEW
+  wellness-supplements [PRODUCT] NEW
+home-living [BOTH]
+  bedding-bath [BOTH]
+    bath-accessories [PRODUCT]
+    bath-mats [PRODUCT]
+    bathroom-accessory-installation [SERVICE]
+    bedding-cleaning [SERVICE]
+    bedsheets [PRODUCT]
+    blankets [PRODUCT]
+    duvets-comforters [PRODUCT]
+    mattress-cleaning [SERVICE]
+    mattresses [PRODUCT] RENT
+    pillows [PRODUCT]
+    towels [PRODUCT]
+  flooring-tiles-wall-finishes [BOTH]
+    ceramic-tiles [PRODUCT]
+    floor-accessories [PRODUCT]
+    floor-installation [SERVICE]
+    floor-polishing [SERVICE]
+    floor-repairs [SERVICE]
+    marble-granite [PRODUCT]
+    porcelain-tiles [PRODUCT]
+    tile-installation [SERVICE]
+    vinyl-flooring [PRODUCT]
+    wall-panel-installation [SERVICE]
+    wall-panels [PRODUCT]
+    wallpaper [PRODUCT]
+    wallpaper-installation [SERVICE]
+    wooden-flooring [PRODUCT]
+  furniture [BOTH]
+    beds-bed-frames [PRODUCT] RENT
+    chairs [PRODUCT] RENT
+    childrens-furniture [PRODUCT]
+    coffee-tables [PRODUCT]
+    custom-furniture-making [SERVICE]
+    custom-made-furniture [PRODUCT]
+    dining-tables-sets [PRODUCT] RENT
+    furniture-assembly [SERVICE]
+    furniture-installation [SERVICE]
+    furniture-repair [SERVICE]
+    furniture-restoration [SERVICE]
+    furniture-upholstery [SERVICE]
+    office-furniture [PRODUCT]
+    outdoor-furniture [PRODUCT]
+    sofas-couches [PRODUCT] RENT
+    tv-stands-consoles [PRODUCT]
+    wardrobes [PRODUCT] RENT
+  home-decor [PRODUCT] DEPRECATED
+  home-decor-accessories [BOTH]
+    art-installation [SERVICE]
+    artificial-plants [PRODUCT]
+    curtain-installation [SERVICE]
+    curtains-blinds [PRODUCT]
+    cushions-throws [PRODUCT]
+    decorative-accessories [PRODUCT]
+    decorative-vases [PRODUCT]
+    home-staging [SERVICE]
+    home-styling [SERVICE]
+    mirrors [PRODUCT]
+    rugs-carpets [PRODUCT]
+    wall-art-paintings [PRODUCT]
+    wall-clocks [PRODUCT]
+    wall-decoration [SERVICE]
+  home-improvement-renovation [BOTH]
+    adhesives-sealants [PRODUCT]
+    building-tools [PRODUCT]
+    carpentry [SERVICE]
+    ceiling-installation [SERVICE]
+    doors-door-hardware [PRODUCT]
+    general-handyman-services [SERVICE]
+    home-improvement-supplies [PRODUCT]
+    home-renovation [SERVICE]
+    house-painting [SERVICE]
+    locks-security-fittings [PRODUCT]
+    masonry [SERVICE]
+    paint-accessories [PRODUCT]
+    plastering [SERVICE]
+    pop-installation [SERVICE]
+    wall-repairs [SERVICE]
+    window-fittings [PRODUCT]
+  kitchen-dining [BOTH]
+    cookware-pots [PRODUCT]
+    custom-kitchen-design [SERVICE]
+    cutlery-utensils [PRODUCT]
+    dining-sets [PRODUCT]
+    food-containers [PRODUCT]
+    kitchen-accessories [PRODUCT]
+    kitchen-cabinet-installation [SERVICE]
+    kitchen-fitting-setup [SERVICE]
+    kitchen-organisation [SERVICE]
+    kitchen-organisers [PRODUCT]
+    kitchen-storage [PRODUCT]
+    plates-dinnerware [PRODUCT]
+  lighting-electrical-fixtures [BOTH]
+    bulbs [PRODUCT]
+    ceiling-lights [PRODUCT]
+    chandeliers [PRODUCT]
+    electrical-fixture-installation [SERVICE]
+    electrical-switches-sockets [PRODUCT]
+    extension-boxes [PRODUCT]
+    indoor-outdoor-lighting-setup [SERVICE]
+    led-lighting [PRODUCT]
+    lighting-installation [SERVICE]
+    lighting-repairs [SERVICE]
+    pendant-lights [PRODUCT]
+    table-floor-lamps [PRODUCT]
+    wall-lights [PRODUCT]
+  plumbing-bathroom-fixtures [BOTH]
+    bathroom-fitting [SERVICE]
+    bathroom-fittings-accessories [PRODUCT]
+    bathtubs [PRODUCT]
+    pipe-installation [SERVICE]
+    pipes-fittings [PRODUCT]
+    plumbing-installation [SERVICE]
+    plumbing-repairs [SERVICE]
+    shower-systems [PRODUCT]
+    taps-faucets [PRODUCT]
+    toilets-water-closets [PRODUCT]
+    washbasins-sinks [PRODUCT]
+    water-heater-installation [SERVICE]
+    water-heaters [PRODUCT]
+    water-tank-installation [SERVICE]
+    water-tanks [PRODUCT]
+home-services [SERVICE]
+  cleaning-home-maintenance [SERVICE]
+    carpet-cleaning [SERVICE]
+    deep-cleaning [SERVICE]
+    fumigation-pest-control [SERVICE]
+    general-repairs [SERVICE]
+    home-maintenance [SERVICE]
+    laundry-dry-cleaning [SERVICE]
+    move-in-move-out-cleaning [SERVICE]
+    office-cleaning [SERVICE]
+    post-construction-cleaning [SERVICE]
+    residential-cleaning [SERVICE]
+    sofa-upholstery-cleaning [SERVICE]
+    window-cleaning [SERVICE]
+  electrical [SERVICE]
+  gardening-outdoor-services [SERVICE] NEW
+  interior-design-decoration [SERVICE]
+    3d-interior-visualisation [SERVICE]
+    commercial-interior-design [SERVICE]
+    furniture-decor-consultation [SERVICE]
+    home-decoration [SERVICE]
+    interior-renovation [SERVICE]
+    office-decoration [SERVICE]
+    residential-interior-design [SERVICE]
+    space-planning [SERVICE]
+  painting [SERVICE]
+  plumbing [SERVICE]
+logistics-moving [BOTH] NEW
+  delivery-courier-services [SERVICE] NEW
+  moving-services [SERVICE] NEW
+  storage-solutions [PRODUCT] RENT NEW
+other [BOTH] NEW
+  other-products [PRODUCT]
+  other-services [SERVICE]
+pets-animals [BOTH] NEW
+  live-pets [PRODUCT] NEW
+  pet-care-services [SERVICE] NEW
+  pet-supplies [PRODUCT] NEW
+phones-accessories [PRODUCT] DEPRECATED
+  chargers-cables [PRODUCT] DEPRECATED
+professional-services [SERVICE]
+  accounting [SERVICE]
+  business-consulting [SERVICE]
+  financial-insurance-services [SERVICE] NEW
+  hr-recruitment-staffing [SERVICE] NEW
+  legal-services [SERVICE]
+  translation-language-services [SERVICE] NEW
+property-real-estate [BOTH] NEW
+  building-construction-materials [BOTH]
+    aluminium-fabrication [SERVICE]
+    block-making [SERVICE]
+    blocks-bricks [PRODUCT]
+    building-hardware-fittings [PRODUCT]
+    building-material-supply [SERVICE]
+    ceiling-materials [PRODUCT]
+    cement-concrete-products [PRODUCT]
+    custom-doors-windows-fabrication [SERVICE]
+    doors-windows [PRODUCT]
+    electrical-materials [PRODUCT]
+    glass-aluminium-materials [PRODUCT]
+    glass-installation [SERVICE]
+    material-delivery [SERVICE]
+    material-procurement [SERVICE]
+    paints-coatings [PRODUCT]
+    plumbing-materials [PRODUCT]
+    roofing-materials [PRODUCT]
+    sand-aggregates [PRODUCT]
+    steel-metal-products [PRODUCT]
+    tiles-flooring [PRODUCT]
+    timber-wood [PRODUCT]
+  construction-services [SERVICE] NEW
+  property-services [SERVICE] NEW
+  real-estate-rentals [BOTH] RENT NEW
+    commercial-rentals [PRODUCT] RENT NEW
+    residential-rentals [PRODUCT] RENT NEW
+    short-stay-rentals [PRODUCT] RENT NEW
+  real-estate-sales [BOTH] NEW
+    commercial-properties [PRODUCT] NEW
+    land-plots [PRODUCT] NEW
+    residential-properties [PRODUCT] NEW
+repairs-maintenance [SERVICE] DEPRECATED
+  electronics-repair [SERVICE] DEPRECATED
+  general-maintenance [SERVICE] DEPRECATED
+sports-fitness [BOTH]
+  fitness-wellness-services [BOTH] NEW
+    group-fitness-classes [SERVICE] NEW
+    personal-training [SERVICE] NEW
+    sports-coaching-lessons [SERVICE] NEW
+    yoga-pilates-classes [SERVICE] NEW
+  gym-equipment [PRODUCT]
+  outdoor-sports [PRODUCT]
+  sportswear [PRODUCT]
+technology-services [BOTH]
+  cybersecurity-cloud [SERVICE] NEW
+  device-repair [SERVICE]
+  digital-marketing-design [SERVICE] NEW
+  it-support [SERVICE]
+  software [PRODUCT]
+  tech-training-bootcamps [SERVICE] NEW
+  web-development [SERVICE]
+vehicles [PRODUCT] DEPRECATED
+  cars [PRODUCT] DEPRECATED
+  vehicle-parts [PRODUCT] DEPRECATED
+automotive [BOTH]
+  auto-body-paintwork [SERVICE]
+    accident-damage-repairs [SERVICE]
+    body-restoration [SERVICE]
+    bumper-repairs [SERVICE]
+    dent-removal [SERVICE]
+    full-vehicle-repainting [SERVICE]
+    motorcycle-bodywork-painting [SERVICE]
+    panel-beating [SERVICE]
+    scratch-removal [SERVICE]
+    spray-painting [SERVICE]
+    windscreen-glass-replacement [SERVICE]
+  auto-electrical-electronics [BOTH]
+    alarm-installation [SERVICE]
+    auto-electrical-repairs [SERVICE]
+    battery-installation [SERVICE]
+    car-alarm-systems [PRODUCT]
+    car-audio-installation [SERVICE]
+    car-audio-systems [PRODUCT]
+    dash-cameras [PRODUCT]
+    electronic-diagnostics [SERVICE]
+    gps-navigation-devices [PRODUCT]
+    headlights-tail-lights [PRODUCT]
+    parking-sensors-cameras [PRODUCT]
+    tracking-system-installation [SERVICE]
+    vehicle-lighting-installation [SERVICE]
+    vehicle-tracking-devices [PRODUCT]
+    vehicle-wiring [SERVICE]
+  car-wash-detailing [SERVICE]
+    basic-car-wash [SERVICE]
+    car-polishing [SERVICE]
+    car-waxing [SERVICE]
+    engine-bay-cleaning [SERVICE]
+    exterior-detailing [SERVICE]
+    full-car-wash [SERVICE]
+    interior-detailing [SERVICE]
+    motorcycle-wash-detailing [SERVICE]
+    paint-protection [SERVICE]
+    vehicle-upholstery-cleaning [SERVICE]
+  cars-vehicles [BOTH]
+    commercial-vehicles [PRODUCT] RENT
+    electric-vehicles [PRODUCT] RENT
+    motorcycles [PRODUCT]
+    new-cars [PRODUCT] RENT
+    suvs-crossovers [PRODUCT] RENT
+    tricycles-keke [PRODUCT] RENT
+    trucks-pickups [PRODUCT] RENT
+    used-cars [PRODUCT] RENT
+    vans-buses [PRODUCT] RENT
+    vehicle-importation [SERVICE]
+    project-cars [PRODUCT] RENT
+    vehicle-sales-assistance [SERVICE]
+  driving-schools-lessons [SERVICE]
+    automatic-driving-lessons [SERVICE]
+    beginner-driving-lessons [SERVICE]
+    commercial-driving-training [SERVICE]
+    defensive-driving-lessons [SERVICE]
+    driving-test-preparation [SERVICE]
+    manual-driving-lessons [SERVICE]
+    motorcycle-riding-lessons [SERVICE]
+    private-driving-lessons [SERVICE]
+    refresher-driving-lessons [SERVICE]
+    tricycle-driving-lessons [SERVICE]
+  spare-parts-accessories [PRODUCT]
+    brake-components [PRODUCT]
+    car-electronics-gadgets [PRODUCT]
+    car-exterior-accessories [PRODUCT]
+    car-interior-accessories [PRODUCT]
+    car-security-accessories [PRODUCT]
+    engine-parts [PRODUCT]
+    filters-fluids [PRODUCT]
+    motorcycle-parts-accessories [PRODUCT]
+    other-automotive-parts [PRODUCT]
+    suspension-steering-parts [PRODUCT]
+    transmission-gearbox-parts [PRODUCT]
+    tricycle-parts-accessories [PRODUCT]
+    vehicle-lighting [PRODUCT]
+  towing-roadside-assistance [SERVICE]
+    accident-vehicle-recovery [SERVICE]
+    battery-jump-start [SERVICE]
+    breakdown-recovery [SERVICE]
+    emergency-roadside-assistance [SERVICE]
+    flat-tyre-assistance [SERVICE]
+    fuel-delivery [SERVICE]
+    motorcycle-recovery [SERVICE]
+    tricycle-recovery [SERVICE]
+    vehicle-lockout-assistance [SERVICE]
+    vehicle-towing [SERVICE]
+  tyres-wheels-batteries [BOTH]
+    battery-replacement [SERVICE]
+    battery-testing [SERVICE]
+    car-batteries [PRODUCT]
+    motorcycle-batteries [PRODUCT]
+    new-tyres [PRODUCT]
+    rims-alloy-wheels [PRODUCT]
+    truck-bus-batteries [PRODUCT]
+    tyre-accessories [PRODUCT]
+    tyre-installation [SERVICE]
+    tyre-repair [SERVICE]
+    tyre-rotation [SERVICE]
+    used-tyres [PRODUCT]
+    wheel-accessories [PRODUCT]
+    wheel-alignment [SERVICE]
+    wheel-balancing [SERVICE]
+  vehicle-inspection-documentation [SERVICE]
+    pre-purchase-inspection [SERVICE]
+    roadworthiness-inspection-assistance [SERVICE]
+    vehicle-condition-assessment [SERVICE]
+    vehicle-documentation-assistance [SERVICE]
+    vehicle-history-checks [SERVICE]
+    vehicle-ownership-transfer [SERVICE]
+    vehicle-registration-assistance [SERVICE]
+    vehicle-valuation [SERVICE]
+  vehicle-rental-hire [SERVICE]
+    bus-van-rental [SERVICE]
+    chauffeur-driven-car-hire [SERVICE]
+    event-wedding-car-hire [SERVICE]
+    long-term-vehicle-rental [SERVICE]
+    luxury-car-hire [SERVICE]
+    motorcycle-rental [SERVICE]
+    self-drive-car-rental [SERVICE]
+    suv-rental [SERVICE]
+    tricycle-rental [SERVICE]
+    truck-rental [SERVICE]
+  vehicle-repairs-maintenance [SERVICE]
+    ac-repairs [SERVICE]
+    brake-repairs [SERVICE]
+    engine-repairs [SERVICE]
+    general-auto-mechanic [SERVICE]
+    mobile-mechanic-services [SERVICE]
+    motorcycle-repairs [SERVICE]
+    oil-change-servicing [SERVICE]
+    preventive-maintenance [SERVICE]
+    suspension-steering-repairs [SERVICE]
+    transmission-gearbox-repairs [SERVICE]
+    tricycle-repairs [SERVICE]
+    vehicle-diagnostics [SERVICE]

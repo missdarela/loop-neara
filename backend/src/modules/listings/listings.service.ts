@@ -6,7 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  GarmentCondition,
+  ListingAvailability,
+  ListingCondition,
   ListingMediaMode,
+  ListingMode,
+  ListingOfferType,
+  ListingPricingType,
   ListingStatus,
   ListingType,
   LocationVisibility,
@@ -78,6 +84,12 @@ const LISTING_SELECT = {
   servicePricingType: true,
   discoveryRadiusKm: true,
   mediaMode: true,
+  listingMode: true,
+  offerType: true,
+  availability: true,
+  pricingType: true,
+  garmentCondition: true,
+  attributes: true,
   // Denormalised engagement counters — public counts only.
   reactionCount: true,
   commentCount: true,
@@ -95,7 +107,7 @@ const LISTING_SELECT = {
     },
   },
   category: {
-    select: { id: true, name: true, slug: true, type: true },
+    select: { id: true, name: true, slug: true, type: true, allowsRent: true },
   },
   location: { select: LOCATION_SELECT },
   videos: { select: VIDEO_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
@@ -141,9 +153,17 @@ const VENDOR_LISTING_SELECT = {
   servicePricingType: true,
   discoveryRadiusKm: true,
   mediaMode: true,
+  listingMode: true,
+  offerType: true,
+  availability: true,
+  pricingType: true,
+  garmentCondition: true,
+  attributes: true,
   createdAt: true,
   updatedAt: true,
-  category: { select: { id: true, name: true, slug: true, type: true } },
+  category: {
+    select: { id: true, name: true, slug: true, type: true, allowsRent: true },
+  },
   location: { select: LOCATION_SELECT },
   videos: { select: VIDEO_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
   images: { select: IMAGE_SELECT, orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }] },
@@ -314,6 +334,156 @@ const MAX_VIDEOS_PER_LISTING = 3;
 const MIN_IMAGES_PER_LISTING = 2;
 const MAX_IMAGES_PER_LISTING = 10;
 
+// ---------- fashion attributes ----------
+
+/** Allowed values inside Listing.attributes — anything else is dropped. */
+const AUDIENCES = new Set(['WOMEN', 'MEN', 'UNISEX', 'BABY', 'CHILDREN']);
+const FABRIC_SOURCES = new Set(['VENDOR', 'CUSTOMER']);
+
+// Fashion-domain roots where offerType/pricingType are required at
+// publish. Beauty & Self-Care is excluded — beauty products and
+// services don't carry fashion offer types.
+const FASHION_ROOT_SLUGS = ['fashion', 'fabrics', 'fashion-accessories'];
+const MEASUREMENT_METHODS = new Set([
+  'IN_PERSON',
+  'SELF',
+  'VIDEO_CALL',
+  'OTHER',
+]);
+const FABRIC_UNITS = new Set(['YARD', 'METRE', 'PIECE', 'CUSTOM']);
+
+function asStringArray(value: unknown, maxItems: number, maxLen: number) {
+  if (!Array.isArray(value)) return undefined;
+  const out = [
+    ...new Set(
+      value
+        .filter((v): v is string => typeof v === 'string')
+        .map((v) => v.trim())
+        .filter((v) => v.length > 0 && v.length <= maxLen),
+    ),
+  ].slice(0, maxItems);
+  return out.length ? out : undefined;
+}
+
+function asTrimmedString(value: unknown, maxLen: number) {
+  if (typeof value !== 'string') return undefined;
+  const v = value.trim();
+  return v.length > 0 && v.length <= maxLen ? v : undefined;
+}
+
+function asIntInRange(value: unknown, min: number, max: number) {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isInteger(n) || n < min || n > max) return undefined;
+  return n;
+}
+
+function asEnum<T extends string>(value: unknown, allowed: Set<string>): T | undefined {
+  return typeof value === 'string' && allowed.has(value) ? (value as T) : undefined;
+}
+
+/**
+ * Whitelists and validates the free-form `attributes` JSON into the
+ * canonical fashion-attribute shape. Unknown keys are dropped, invalid
+ * values are discarded, and an empty result collapses to null so the
+ * column never stores `{}` noise. Shape:
+ *
+ * {
+ *   audience?: ('WOMEN'|'MEN'|'UNISEX'|'BABY'|'CHILDREN')[],
+ *   sizes?: string[], colours?: string[], materials?: string[],
+ *   fabric?: { unit, unitLabel?, minQuantity?, colourPattern? },
+ *   madeToFit?: { fabricSource, measurementMethod?, measurementMethodLabel?,
+ *                 turnaroundDays?, customisationNotes? },
+ *   service?: { turnaroundDays?, appointmentInfo? },
+ * }
+ */
+function sanitizeAttributes(
+  input: Record<string, unknown> | null | undefined,
+): Prisma.InputJsonValue | null {
+  if (input == null || typeof input !== 'object' || Array.isArray(input)) {
+    return null;
+  }
+
+  const out: Record<string, unknown> = {};
+
+  const audience = asStringArray(input.audience, 5, 20)?.filter((a) =>
+    AUDIENCES.has(a),
+  );
+  if (audience?.length) out.audience = audience;
+
+  const sizes = asStringArray(input.sizes, 30, 20);
+  if (sizes) out.sizes = sizes;
+  const colours = asStringArray(input.colours, 30, 30);
+  if (colours) out.colours = colours;
+  const materials = asStringArray(input.materials, 20, 60);
+  if (materials) out.materials = materials;
+
+  const fabricIn =
+    input.fabric != null && typeof input.fabric === 'object' && !Array.isArray(input.fabric)
+      ? (input.fabric as Record<string, unknown>)
+      : null;
+  if (fabricIn) {
+    const fabric: Record<string, unknown> = {};
+    const unit = asEnum<string>(fabricIn.unit, FABRIC_UNITS);
+    if (unit) fabric.unit = unit;
+    const unitLabel = asTrimmedString(fabricIn.unitLabel, 40);
+    if (unitLabel) fabric.unitLabel = unitLabel;
+    const minQuantity = asIntInRange(fabricIn.minQuantity, 1, 100000);
+    if (minQuantity != null) fabric.minQuantity = minQuantity;
+    const colourPattern = asTrimmedString(fabricIn.colourPattern, 120);
+    if (colourPattern) fabric.colourPattern = colourPattern;
+    if (Object.keys(fabric).length) out.fabric = fabric;
+  }
+
+  const madeToFitIn =
+    input.madeToFit != null &&
+    typeof input.madeToFit === 'object' &&
+    !Array.isArray(input.madeToFit)
+      ? (input.madeToFit as Record<string, unknown>)
+      : null;
+  if (madeToFitIn) {
+    const madeToFit: Record<string, unknown> = {};
+    const fabricSource = asEnum<string>(madeToFitIn.fabricSource, FABRIC_SOURCES);
+    if (fabricSource) madeToFit.fabricSource = fabricSource;
+    const measurementMethod = asEnum<string>(
+      madeToFitIn.measurementMethod,
+      MEASUREMENT_METHODS,
+    );
+    if (measurementMethod) madeToFit.measurementMethod = measurementMethod;
+    const measurementMethodLabel = asTrimmedString(
+      madeToFitIn.measurementMethodLabel,
+      60,
+    );
+    if (measurementMethodLabel) {
+      madeToFit.measurementMethodLabel = measurementMethodLabel;
+    }
+    const turnaroundDays = asIntInRange(madeToFitIn.turnaroundDays, 1, 365);
+    if (turnaroundDays != null) madeToFit.turnaroundDays = turnaroundDays;
+    const customisationNotes = asTrimmedString(
+      madeToFitIn.customisationNotes,
+      1000,
+    );
+    if (customisationNotes) madeToFit.customisationNotes = customisationNotes;
+    if (Object.keys(madeToFit).length) out.madeToFit = madeToFit;
+  }
+
+  const serviceIn =
+    input.service != null &&
+    typeof input.service === 'object' &&
+    !Array.isArray(input.service)
+      ? (input.service as Record<string, unknown>)
+      : null;
+  if (serviceIn) {
+    const service: Record<string, unknown> = {};
+    const turnaroundDays = asIntInRange(serviceIn.turnaroundDays, 1, 365);
+    if (turnaroundDays != null) service.turnaroundDays = turnaroundDays;
+    const appointmentInfo = asTrimmedString(serviceIn.appointmentInfo, 300);
+    if (appointmentInfo) service.appointmentInfo = appointmentInfo;
+    if (Object.keys(service).length) out.service = service;
+  }
+
+  return Object.keys(out).length ? (out as Prisma.InputJsonValue) : null;
+}
+
 @Injectable()
 export class ListingsService {
   private readonly logger = new Logger(ListingsService.name);
@@ -337,8 +507,24 @@ export class ListingsService {
     const category = await this.assertValidCategory(dto.categoryId, dto.type);
     this.assertConditionAllowed(dto.type, dto.condition ?? null);
     this.assertServicePricingTypeAllowed(dto.type, dto.servicePricingType ?? null);
+    this.assertOfferTypeAllowed(dto.type, dto.offerType ?? null);
+    this.assertPricingTypeAllowed(dto.type, dto.pricingType ?? null);
+    this.assertGarmentCondition(
+      dto.type,
+      dto.type === ListingType.PRODUCT ? (dto.condition ?? null) : null,
+      dto.garmentCondition ?? null,
+    );
+    const listingMode = this.assertListingMode(
+      dto.type,
+      dto.listingMode ?? ListingMode.SALE,
+      category.allowsRent,
+    );
 
     const slug = await this.generateSlug(dto.title);
+    const isProduct = dto.type === ListingType.PRODUCT;
+    // Prisma Json fields need explicit null handling — omit the key when
+    // nothing valid survives sanitising so the column stays NULL.
+    const attributes = sanitizeAttributes(dto.attributes);
 
     const data: Prisma.ListingCreateInput = {
       store: { connect: { id: store.id } },
@@ -347,11 +533,20 @@ export class ListingsService {
       slug,
       type: dto.type,
       description: dto.description ?? null,
-      condition: dto.type === ListingType.PRODUCT ? (dto.condition ?? null) : null,
+      condition: isProduct ? (dto.condition ?? null) : null,
+      garmentCondition:
+        isProduct && dto.condition === ListingCondition.PRE_OWNED
+          ? (dto.garmentCondition ?? null)
+          : null,
+      offerType: isProduct ? (dto.offerType ?? null) : null,
+      pricingType: isProduct ? (dto.pricingType ?? null) : null,
+      availability: dto.availability ?? ListingAvailability.AVAILABLE,
+      ...(attributes !== null ? { attributes } : {}),
       price: dto.price ?? null,
       currency: dto.currency ?? 'NGN',
       negotiable: dto.negotiable ?? false,
       servicePricingType: dto.type === ListingType.SERVICE ? (dto.servicePricingType ?? null) : null,
+      listingMode,
       discoveryRadiusKm: dto.discoveryRadiusKm ?? null,
       mediaMode: dto.mediaMode ?? ListingMediaMode.VIDEO,
       status: ListingStatus.DRAFT,
@@ -500,6 +695,12 @@ export class ListingsService {
       discoveryWhere(geo),
       ...(categoryIds ? [{ categoryId: { in: categoryIds } }] : []),
       ...(query.type ? [{ type: query.type }] : []),
+      // PRODUCT transaction mode — plain column filter; compose with
+      // type=PRODUCT client-side (SERVICE rows always carry SALE).
+      ...(query.listingMode ? [{ listingMode: query.listingMode }] : []),
+      // Product condition — NEW / PRE_OWNED (thrift filter). SERVICE
+      // rows carry a null condition and drop out when this is set.
+      ...(query.condition ? [{ condition: query.condition }] : []),
       ...(area?.kind === 'states' ? [statesWhere(area.states)] : []),
       ...extraWhere,
     ];
@@ -749,6 +950,14 @@ export class ListingsService {
       dto.servicePricingType !== undefined
         ? dto.servicePricingType
         : current.servicePricingType;
+    const nextOfferType =
+      dto.offerType !== undefined ? dto.offerType : current.offerType;
+    const nextPricingType =
+      dto.pricingType !== undefined ? dto.pricingType : current.pricingType;
+    const nextGarmentCondition =
+      dto.garmentCondition !== undefined
+        ? dto.garmentCondition
+        : current.garmentCondition;
 
     const data: Prisma.ListingUpdateInput = {};
 
@@ -762,11 +971,42 @@ export class ListingsService {
     if (dto.currency !== undefined) data.currency = dto.currency ?? 'NGN';
     if (dto.negotiable !== undefined) data.negotiable = dto.negotiable;
     if (dto.type !== undefined) data.type = dto.type;
+    if (dto.availability !== undefined) data.availability = dto.availability;
+
+    if (dto.attributes !== undefined) {
+      // null clears the column; an object is whitelisted/sanitised.
+      const sanitized =
+        dto.attributes === null ? null : sanitizeAttributes(dto.attributes);
+      data.attributes =
+        dto.attributes === null || sanitized === null
+          ? Prisma.DbNull
+          : sanitized;
+    }
 
     if (dto.condition !== undefined || dto.type !== undefined) {
       this.assertConditionAllowed(nextType, nextCondition);
       data.condition =
         nextType === ListingType.PRODUCT ? nextCondition : null;
+    }
+
+    // garmentCondition only survives on a PRE_OWNED product — re-check
+    // the merged pair whenever condition, grade or type changes.
+    if (
+      dto.garmentCondition !== undefined ||
+      dto.condition !== undefined ||
+      dto.type !== undefined
+    ) {
+      const mergedCondition =
+        nextType === ListingType.PRODUCT ? nextCondition : null;
+      this.assertGarmentCondition(
+        nextType,
+        mergedCondition,
+        nextGarmentCondition,
+      );
+      data.garmentCondition =
+        mergedCondition === ListingCondition.PRE_OWNED
+          ? nextGarmentCondition
+          : null;
     }
 
     if (dto.servicePricingType !== undefined || dto.type !== undefined) {
@@ -775,9 +1015,48 @@ export class ListingsService {
         nextType === ListingType.SERVICE ? nextServicePricingType : null;
     }
 
+    if (dto.offerType !== undefined || dto.type !== undefined) {
+      this.assertOfferTypeAllowed(nextType, nextOfferType);
+      data.offerType =
+        nextType === ListingType.PRODUCT ? nextOfferType : null;
+    }
+
+    if (dto.pricingType !== undefined || dto.type !== undefined) {
+      this.assertPricingTypeAllowed(nextType, nextPricingType);
+      data.pricingType =
+        nextType === ListingType.PRODUCT ? nextPricingType : null;
+    }
+
+    let nextCategoryAllowsRent: boolean | null = null;
     if (dto.categoryId !== undefined) {
-      await this.assertValidCategory(dto.categoryId, nextType);
+      const category = await this.assertValidCategory(dto.categoryId, nextType);
+      nextCategoryAllowsRent = category.allowsRent;
       data.category = { connect: { id: dto.categoryId } };
+    }
+
+    // listingMode validation — runs whenever mode, type or category changes.
+    // assertListingMode is the single authority: SERVICE+RENT → 400,
+    // PRODUCT+RENT+!allowsRent → 400.  Do NOT silently coerce RENT→SALE
+    // when the type flips to SERVICE (D2 fix): reject instead so callers
+    // explicitly clear the mode before changing type.
+    if (
+      dto.listingMode !== undefined ||
+      dto.type !== undefined ||
+      dto.categoryId !== undefined
+    ) {
+      if (nextCategoryAllowsRent === null) {
+        const cat = await this.prisma.category.findUnique({
+          where: { id: current.categoryId },
+          select: { allowsRent: true },
+        });
+        nextCategoryAllowsRent = cat?.allowsRent ?? false;
+      }
+      const nextListingMode = dto.listingMode ?? current.listingMode ?? ListingMode.SALE;
+      data.listingMode = this.assertListingMode(
+        nextType,
+        nextListingMode,
+        nextCategoryAllowsRent,
+      );
     }
 
     if (dto.discoveryRadiusKm !== undefined) {
@@ -848,8 +1127,19 @@ export class ListingsService {
         mediaMode: current.mediaMode ?? ListingMediaMode.VIDEO,
         description,
         condition: nextType === ListingType.PRODUCT ? nextCondition : null,
+        garmentCondition:
+          nextType === ListingType.PRODUCT ? nextGarmentCondition : null,
+        offerType: nextType === ListingType.PRODUCT ? nextOfferType : null,
+        pricingType:
+          nextType === ListingType.PRODUCT ? nextPricingType : null,
         servicePricingType:
           nextType === ListingType.SERVICE ? nextServicePricingType : null,
+        attributes:
+          dto.attributes !== undefined
+            ? dto.attributes === null
+              ? null
+              : sanitizeAttributes(dto.attributes)
+            : ((current as { attributes?: unknown }).attributes ?? null),
         categoryId:
           dto.categoryId !== undefined ? dto.categoryId : current.categoryId,
         locationCoords,
@@ -976,13 +1266,8 @@ export class ListingsService {
   async addVideo(userId: string, listingId: string, file: Express.Multer.File) {
     const listing = await this.findOwnedListing(userId, listingId);
 
-    // Media format is locked at creation — videos only on VIDEO listings.
-    if (listing.mediaMode === ListingMediaMode.IMAGE) {
-      throw new BadRequestException(
-        'This listing uses images. Videos cannot be uploaded to an image listing',
-      );
-    }
-
+    // Videos are allowed on both formats — on IMAGE listings they are
+    // supplementary media (the publish gate still requires ≥2 images).
     // Enforce the 3-video cap BEFORE paying for the Cloudinary upload.
     const count = await this.prisma.video.count({
       where: { listingId: listing.id },
@@ -1049,13 +1334,8 @@ export class ListingsService {
   ) {
     const listing = await this.findOwnedListing(userId, listingId);
 
-    // Media format is locked at creation — images only on IMAGE listings.
-    if (listing.mediaMode !== ListingMediaMode.IMAGE) {
-      throw new BadRequestException(
-        'This listing uses videos. Images cannot be uploaded to a video listing',
-      );
-    }
-
+    // Images are allowed on both formats — on VIDEO listings they are
+    // supplementary media (the publish gate still requires ≥1 video).
     // Enforce the 10-image cap BEFORE paying for the Cloudinary upload.
     const count = await this.prisma.image.count({
       where: { listingId: listing.id },
@@ -1101,8 +1381,11 @@ export class ListingsService {
       select: { id: true, publicId: true },
     });
     if (video) {
+      // VIDEO-mode listings must keep ≥1 video to stay publishable;
+      // on IMAGE listings videos are supplementary and removable freely.
       if (
         listing.status === ListingStatus.PUBLISHED &&
+        listing.mediaMode !== ListingMediaMode.IMAGE &&
         (await this.prisma.video.count({ where: { listingId: listing.id } })) <= 1
       ) {
         throw new BadRequestException(
@@ -1119,8 +1402,11 @@ export class ListingsService {
       select: { id: true, publicId: true },
     });
     if (image) {
+      // IMAGE-mode listings must keep ≥2 images to stay publishable;
+      // on VIDEO listings images are supplementary and removable freely.
       if (
         listing.status === ListingStatus.PUBLISHED &&
+        listing.mediaMode === ListingMediaMode.IMAGE &&
         (await this.prisma.image.count({ where: { listingId: listing.id } })) <=
           MIN_IMAGES_PER_LISTING
       ) {
@@ -1139,12 +1425,14 @@ export class ListingsService {
   // ---------- helpers ----------
 
   /**
-   * Full publish gate — media rules depend on the listing's mediaMode:
-   *   VIDEO: 1–3 videos (30s–3min each), 0 images.
-   *   IMAGE: 2–10 images, 0 videos.
+   * Full publish gate — mediaMode picks the PRIMARY format but both
+   * media kinds may coexist on one listing:
+   *   VIDEO: at least one video (30s–3min each, ≤3 total); images optional (≤10).
+   *   IMAGE: at least two images (≤10 total); videos optional (≤3, same duration rules).
    * Plus a location with coordinates, a non-empty description, a valid
-   * category, condition for products, and servicePricingType for services.
-   * Called on every →PUBLISHED transition.
+   * category, condition + offerType + pricingType for products,
+   * servicePricingType for services, and the offer-type-conditional
+   * attribute requirements.
    */
   private async assertPublishable(current: {
     id: string;
@@ -1153,6 +1441,11 @@ export class ListingsService {
     /** Post-update description — must be non-empty to publish. */
     description: string | null;
     condition: unknown;
+    garmentCondition: unknown;
+    offerType: unknown;
+    pricingType: unknown;
+    /** Post-update attributes — already sanitised JSON or null. */
+    attributes: unknown;
     servicePricingType: unknown;
     categoryId: string;
     /** Post-update location coordinates — both required to publish. */
@@ -1166,52 +1459,45 @@ export class ListingsService {
       where: { listingId: current.id },
     });
 
-    if (current.mediaMode === ListingMediaMode.IMAGE) {
-      if (videos.length > 0) {
+    // Shared caps — supplementary media of the other kind is allowed
+    // on both formats (photos on video listings, videos on image ones).
+    if (videos.length > MAX_VIDEOS_PER_LISTING) {
+      throw new BadRequestException(
+        `A listing can have at most ${MAX_VIDEOS_PER_LISTING} videos`,
+      );
+    }
+    if (imageCount > MAX_IMAGES_PER_LISTING) {
+      throw new BadRequestException(
+        `A listing can have at most ${MAX_IMAGES_PER_LISTING} images`,
+      );
+    }
+    // Enforce the 30s–3min window server-side whenever videos exist.
+    for (const v of videos) {
+      if (v.durationSeconds == null) continue;
+      if (v.durationSeconds < MIN_VIDEO_SECONDS) {
         throw new BadRequestException(
-          'An image listing cannot contain videos',
+          `Each video must be at least ${MIN_VIDEO_SECONDS} seconds.`,
         );
       }
+      if (v.durationSeconds > MAX_VIDEO_SECONDS) {
+        throw new BadRequestException(
+          `Each video must be ${MAX_VIDEO_SECONDS / 60} minutes or less.`,
+        );
+      }
+    }
+
+    if (current.mediaMode === ListingMediaMode.IMAGE) {
       if (imageCount < MIN_IMAGES_PER_LISTING) {
         throw new BadRequestException(
           `An image listing must have at least ${MIN_IMAGES_PER_LISTING} images before it can be published`,
         );
       }
-      if (imageCount > MAX_IMAGES_PER_LISTING) {
-        throw new BadRequestException(
-          `A listing can have at most ${MAX_IMAGES_PER_LISTING} images`,
-        );
-      }
     } else {
       // VIDEO (or legacy null → VIDEO)
-      if (imageCount > 0) {
-        throw new BadRequestException(
-          'A video listing cannot contain images',
-        );
-      }
       if (videos.length === 0) {
         throw new BadRequestException(
           'A listing must have at least one video before it can be published',
         );
-      }
-      if (videos.length > MAX_VIDEOS_PER_LISTING) {
-        throw new BadRequestException(
-          `A listing can have at most ${MAX_VIDEOS_PER_LISTING} videos`,
-        );
-      }
-      // Enforce the 30s–3min window server-side (Cloudinary provides duration)
-      for (const v of videos) {
-        if (v.durationSeconds == null) continue;
-        if (v.durationSeconds < MIN_VIDEO_SECONDS) {
-          throw new BadRequestException(
-            `Each video must be at least ${MIN_VIDEO_SECONDS} seconds.`,
-          );
-        }
-        if (v.durationSeconds > MAX_VIDEO_SECONDS) {
-          throw new BadRequestException(
-            `Each video must be ${MAX_VIDEO_SECONDS / 60} minutes or less.`,
-          );
-        }
       }
     }
     if (
@@ -1231,9 +1517,99 @@ export class ListingsService {
         'A listing must have a description before it can be published',
       );
     }
-    await this.assertValidCategory(current.categoryId, current.type);
+    // Grandfathered assignments may sit on deprecated categories —
+    // publishing must not break listings created before deprecation.
+    await this.assertValidCategory(current.categoryId, current.type, {
+      allowDeprecated: true,
+    });
     this.assertConditionRequired(current.type, current.condition);
     this.assertServicePricingTypeRequired(current.type, current.servicePricingType);
+    this.assertGarmentCondition(
+      current.type,
+      current.type === ListingType.PRODUCT ? current.condition : null,
+      current.garmentCondition,
+    );
+    // offerType/pricingType are always validated when present, but only
+    // REQUIRED inside the fashion taxonomy — listings in legacy
+    // non-fashion categories keep publishing without them.
+    this.assertOfferTypeAllowed(current.type, current.offerType);
+    this.assertPricingTypeAllowed(current.type, current.pricingType);
+    if (current.type === ListingType.PRODUCT && (await this.isFashionCategory(current.categoryId))) {
+      this.assertOfferTypeRequired(current.type, current.offerType);
+      this.assertPricingTypeRequired(current.type, current.pricingType);
+    }
+    this.assertFashionAttributes(current.type, current.offerType, current.attributes);
+  }
+
+  /**
+   * True when the category sits inside a fashion-domain root — `fashion`,
+   * `fabrics` or `fashion-accessories` (self, child or grandchild; the
+   * tree is at most 3 levels deep). Beauty & Self-Care is deliberately
+   * excluded: beauty products don't carry fashion offer types.
+   */
+  private async isFashionCategory(categoryId: string): Promise<boolean> {
+    const node = await this.prisma.category.findUnique({
+      where: { id: categoryId },
+      select: {
+        slug: true,
+        parent: {
+          select: {
+            slug: true,
+            parent: { select: { slug: true } },
+          },
+        },
+      },
+    });
+    if (!node) return false;
+    const lineage = [node.slug, node.parent?.slug, node.parent?.parent?.slug];
+    return FASHION_ROOT_SLUGS.some((slug) => lineage.includes(slug));
+  }
+
+  /**
+   * Offer-type-conditional attribute requirements. Only the fields the
+   * offer type cannot function without are mandatory — everything else
+   * stays optional:
+   *   FABRIC            → fabric.unit (per yard/metre/piece/custom)
+   *   MADE_TO_FIT /
+   *   CUSTOM_DESIGN     → madeToFit.fabricSource (who supplies fabric)
+   */
+  private assertFashionAttributes(
+    type: ListingType,
+    offerType: unknown,
+    attributes: unknown,
+  ) {
+    if (type !== ListingType.PRODUCT || offerType == null) return;
+    const attrs =
+      attributes != null && typeof attributes === 'object' && !Array.isArray(attributes)
+        ? (attributes as Record<string, unknown>)
+        : null;
+
+    if (
+      offerType === ListingOfferType.FABRIC &&
+      !(attrs?.fabric != null &&
+        typeof attrs.fabric === 'object' &&
+        !Array.isArray(attrs.fabric) &&
+        typeof (attrs.fabric as Record<string, unknown>).unit === 'string' &&
+        (attrs.fabric as Record<string, unknown>).unit !== '')
+    ) {
+      throw new BadRequestException(
+        'FABRIC listings must specify a price unit (yard, metre, piece or custom) in attributes.fabric.unit',
+      );
+    }
+
+    if (
+      (offerType === ListingOfferType.MADE_TO_FIT ||
+        offerType === ListingOfferType.CUSTOM_DESIGN) &&
+      !(attrs?.madeToFit != null &&
+        typeof attrs.madeToFit === 'object' &&
+        !Array.isArray(attrs.madeToFit) &&
+        typeof (attrs.madeToFit as Record<string, unknown>).fabricSource === 'string' &&
+        (attrs.madeToFit as Record<string, unknown>).fabricSource !== '')
+    ) {
+      throw new BadRequestException(
+        'Made-to-fit and custom-design listings must specify who supplies the fabric in attributes.madeToFit.fabricSource',
+      );
+    }
   }
 
   /**
@@ -1260,11 +1636,20 @@ export class ListingsService {
     ];
   }
 
-  /** Category must exist and its type must match the listing type. */
-  private async assertValidCategory(categoryId: string, type: ListingType) {
+  /**
+   * Category must exist, its type must match the listing type, and —
+   * unless grandfathered — it must not be deprecated. Deprecated
+   * categories stay resolvable for display but can't back NEW or
+   * CHANGED assignments.
+   */
+  private async assertValidCategory(
+    categoryId: string,
+    type: ListingType,
+    opts: { allowDeprecated?: boolean } = {},
+  ) {
     const category = await this.prisma.category.findUnique({
       where: { id: categoryId },
-      select: { id: true, type: true },
+      select: { id: true, type: true, allowsRent: true, deprecated: true },
     });
     if (!category) {
       throw new BadRequestException(
@@ -1276,7 +1661,38 @@ export class ListingsService {
         `Category type ${category.type} does not match listing type ${type}`,
       );
     }
+    if (category.deprecated && !opts.allowDeprecated) {
+      throw new BadRequestException(
+        'This category is no longer available for new listings',
+      );
+    }
     return category;
+  }
+
+  /**
+   * listingMode rules: SERVICE listings never carry a transaction mode
+   * (always SALE); PRODUCT RENT requires a category flagged allowsRent.
+   * Returns the mode to persist.
+   */
+  private assertListingMode(
+    type: ListingType,
+    mode: ListingMode,
+    allowsRent: boolean,
+  ): ListingMode {
+    if (type === ListingType.SERVICE) {
+      if (mode === ListingMode.RENT) {
+        throw new BadRequestException(
+          'Service listings cannot be offered for rent',
+        );
+      }
+      return ListingMode.SALE;
+    }
+    if (mode === ListingMode.RENT && !allowsRent) {
+      throw new BadRequestException(
+        'This category does not support rental listings',
+      );
+    }
+    return mode;
   }
 
   /** Services must not carry a product condition. */
@@ -1330,6 +1746,95 @@ export class ListingsService {
       );
     }
     this.assertServicePricingTypeAllowed(type, servicePricingType);
+  }
+
+  /** offerType/pricingType/garmentCondition are PRODUCT-only fields. */
+  private assertProductOnly(
+    field: string,
+    type: ListingType,
+    value: unknown,
+  ) {
+    if (type === ListingType.SERVICE && value != null) {
+      throw new BadRequestException(
+        `${field} is only valid for PRODUCT listings`,
+      );
+    }
+  }
+
+  private assertOfferTypeAllowed(type: ListingType, offerType: unknown) {
+    this.assertProductOnly('offerType', type, offerType);
+    if (
+      offerType != null &&
+      offerType !== ListingOfferType.READY_TO_WEAR &&
+      offerType !== ListingOfferType.MADE_TO_FIT &&
+      offerType !== ListingOfferType.FABRIC &&
+      offerType !== ListingOfferType.CUSTOM_DESIGN
+    ) {
+      throw new BadRequestException('offerType must be a valid offer type');
+    }
+  }
+
+  /** Products need an offerType to publish; services must not have one. */
+  private assertOfferTypeRequired(type: ListingType, offerType: unknown) {
+    if (type === ListingType.PRODUCT && offerType == null) {
+      throw new BadRequestException(
+        'PRODUCT listings must have an offerType to be published',
+      );
+    }
+    this.assertOfferTypeAllowed(type, offerType);
+  }
+
+  private assertPricingTypeAllowed(type: ListingType, pricingType: unknown) {
+    this.assertProductOnly('pricingType', type, pricingType);
+    if (
+      pricingType != null &&
+      pricingType !== ListingPricingType.FIXED_PRICE &&
+      pricingType !== ListingPricingType.STARTING_PRICE
+    ) {
+      throw new BadRequestException(
+        'pricingType must be FIXED_PRICE or STARTING_PRICE',
+      );
+    }
+  }
+
+  /** Products need a pricingType to publish; services must not have one. */
+  private assertPricingTypeRequired(type: ListingType, pricingType: unknown) {
+    if (type === ListingType.PRODUCT && pricingType == null) {
+      throw new BadRequestException(
+        'PRODUCT listings must have a pricingType to be published',
+      );
+    }
+    this.assertPricingTypeAllowed(type, pricingType);
+  }
+
+  /**
+   * garmentCondition is only meaningful on a PRE_OWNED product — a grade
+   * on a NEW item or a service listing is rejected outright.
+   */
+  private assertGarmentCondition(
+    type: ListingType,
+    condition: unknown,
+    garmentCondition: unknown,
+  ) {
+    this.assertProductOnly('garmentCondition', type, garmentCondition);
+    if (
+      garmentCondition != null &&
+      !(type === ListingType.PRODUCT && condition === ListingCondition.PRE_OWNED)
+    ) {
+      throw new BadRequestException(
+        'garmentCondition is only valid for PRE_OWNED product listings',
+      );
+    }
+    if (
+      garmentCondition != null &&
+      garmentCondition !== GarmentCondition.LIKE_NEW &&
+      garmentCondition !== GarmentCondition.GOOD &&
+      garmentCondition !== GarmentCondition.FAIR
+    ) {
+      throw new BadRequestException(
+        'garmentCondition must be LIKE_NEW, GOOD or FAIR',
+      );
+    }
   }
 
   /**
@@ -1407,7 +1912,13 @@ export class ListingsService {
         description: true,
         type: true,
         condition: true,
+        garmentCondition: true,
+        offerType: true,
+        pricingType: true,
+        availability: true,
+        attributes: true,
         servicePricingType: true,
+        listingMode: true,
         status: true,
         categoryId: true,
         locationId: true,

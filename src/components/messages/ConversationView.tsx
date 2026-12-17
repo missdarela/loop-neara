@@ -23,6 +23,7 @@ import {
 } from "@/lib/messages-api";
 import { usePolling } from "@/lib/use-polling";
 import { useAuth } from "@/components/auth/AuthContext";
+import { ReportDialog } from "@/components/safety/ReportDialog";
 
 const POLL_MS = 5_000;
 
@@ -68,6 +69,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
   const [sendError, setSendError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -191,15 +193,10 @@ export function ConversationView({ conversationId }: { conversationId: string })
     }
   }, [draft, sending, blocked, conversationId, detail]);
 
-  const handleReport = useCallback(async () => {
+  const handleReport = useCallback(() => {
     setMenuOpen(false);
-    try {
-      await reportConversation(conversationId, "OTHER");
-      alert("Thanks. Your report has been submitted.");
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Couldn't submit report.");
-    }
-  }, [conversationId]);
+    setReportOpen(true);
+  }, []);
 
   const handleBlock = useCallback(async () => {
     setMenuOpen(false);
@@ -309,6 +306,16 @@ export function ConversationView({ conversationId }: { conversationId: string })
           )}
         </div>
       </div>
+
+      <ReportDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        targetLabel="this conversation"
+        heading="Report conversation"
+        onSubmit={(reason, details) =>
+          reportConversation(conversationId, reason, details)
+        }
+      />
 
       {/* Messages */}
       <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-4">

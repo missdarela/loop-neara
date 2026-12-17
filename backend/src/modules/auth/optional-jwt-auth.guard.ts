@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import type { AuthenticatedUser } from './jwt.strategy';
 
 /**
  * JWT-optional variant of JwtAuthGuard: a valid Bearer token populates
@@ -12,6 +13,8 @@ import { AuthGuard } from '@nestjs/passport';
 export class OptionalJwtAuthGuard extends AuthGuard('jwt') {
   handleRequest<T>(err: unknown, user: T): T | undefined {
     if (err || !user) return undefined;
+    // Suspended accounts are treated as guests on public surfaces.
+    if ((user as unknown as AuthenticatedUser).suspendedAt) return undefined;
     return user;
   }
 }

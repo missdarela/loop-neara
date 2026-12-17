@@ -30,62 +30,70 @@
  *   (MySQL collation makes the comparison case-insensitive, so `sneakers`
  *   matches `Sneakers`, `#sneakers` does NOT — topics are stored without
  *   the # prefix by convention).
- * - Values are canonical category `slug`s from prisma/seed.js — never
- *   display names, never invented slugs. When categories are renamed in
- *   the taxonomy, update the slugs here in the same change.
+ * - Values are canonical category `slug`s from prisma/categories.data.js
+ *   — never display names, never invented slugs, never deprecated
+ *   slugs. When categories are renamed in the taxonomy, update the
+ *   slugs here in the same change.
  * - Add a line when a real creator topic should match a category;
  *   prefer the most specific (leaf/subcategory) slug so parent filters
  *   still match via the subtree expansion.
  */
 export const TOPIC_CATEGORY_MAP: Readonly<Record<string, readonly string[]>> = {
-  // Fashion
-  'sneakers': ['shoes-footwear', 'fashion'],
-  'streetwear': ['fashion', 'mens-clothing'],
-  'vintage': ['fashion', 'womens-clothing', 'mens-clothing'],
-  'thrift': ['fashion', 'womens-clothing', 'mens-clothing'],
-  'ankara': ['fashion', 'womens-clothing'],
-  'asoebi': ['fashion', 'womens-clothing'],
+  // Fashion & Clothing — fashion-niche taxonomy.
+  'streetwear': ['fashion', 'tops-shirts', 'trousers-bottoms', 'outerwear'],
+  'vintage': ['fashion'],
+  'thrift': ['fashion'],
+  'ankara': ['ankara', 'ankara-outfits', 'traditional-cultural-wear', 'fabrics', 'fashion'],
+  'asoebi': ['asoebi', 'asoebi-outfits', 'traditional-cultural-wear', 'fabrics', 'fashion'],
   'ootd': ['fashion'],
-  'handbags': ['bags-accessories', 'fashion'],
-  'jewelry': ['bags-accessories', 'fashion'],
+  'bridal': ['wedding-dresses', 'dresses-gowns', 'fashion'],
 
-  // Electronics
-  'iphone': ['phones', 'electronics'],
-  'android': ['phones', 'electronics'],
-  'smartphone': ['phones', 'electronics'],
-  'laptop': ['laptops', 'electronics', 'computers-technology'],
-  'headphones': ['audio-headphones', 'electronics'],
-  'earbuds': ['audio-headphones', 'electronics'],
-  'gadgets': ['electronics'],
+  // Fashion Accessories (restored — bags, shoes, jewellery)
+  'handbag': ['bags-accessories', 'fashion-accessories'],
+  'purse': ['bags-accessories', 'wallets-purses', 'fashion-accessories'],
+  'backpack': ['bags-accessories', 'fashion-accessories'],
+  'sneakers': ['shoes-footwear', 'fashion-accessories'],
+  'heels': ['shoes-footwear', 'fashion-accessories'],
+  'sandals': ['shoes-footwear', 'fashion-accessories'],
+  'boots': ['shoes-footwear', 'fashion-accessories'],
+  'jewelry': ['jewellery', 'fashion-accessories'],
+  'necklace': ['jewellery', 'fashion-accessories'],
+  'earrings': ['jewellery', 'fashion-accessories'],
+  'bracelet': ['jewellery', 'fashion-accessories'],
+  'ring': ['jewellery', 'fashion-accessories'],
+  'watch': ['other-accessories', 'fashion-accessories'],
+  'sunglasses': ['other-accessories', 'fashion-accessories'],
+  'belt': ['other-accessories', 'fashion-accessories'],
+  'scarf': ['other-accessories', 'fashion-accessories'],
+  'hat': ['other-accessories', 'fashion-accessories'],
 
-  // Home & Living
-  'interior': ['home-decor', 'home-living'],
-  'decor': ['home-decor', 'home-living'],
-  'cookware': ['kitchen-dining', 'home-living'],
-
-  // Beauty
-  'skincareroutine': ['skincare', 'beauty'],
-  'makeuptutorial': ['makeup', 'beauty'],
-  'braids': ['hair-care', 'beauty'],
-  'perfume': ['fragrance', 'beauty'],
-
-  // Food & Groceries
-  'foodie': ['food-groceries'],
-  'streetfood': ['fresh-produce', 'food-groceries'],
-  'baking': ['kitchen-dining', 'food-groceries'],
-
-  // Vehicles
-  'cardeals': ['cars', 'vehicles'],
-  'autoparts': ['vehicle-parts', 'vehicles'],
-
-  // Phones & accessories
-  'phonecase': ['phone-cases', 'phones-accessories'],
-  'usbc': ['chargers-cables', 'phones-accessories'],
-
-  // Sports & Fitness
-  'gym': ['gym-equipment', 'sports-fitness'],
-  'workout': ['gym-equipment', 'sports-fitness'],
-  'football': ['outdoor-sports', 'sports-fitness'],
+  // Beauty & Self-Care (5-root restructure)
+  'skincareroutine': ['skincare', 'beauty-self-care'],
+  'skincare': ['skincare', 'beauty-self-care'],
+  'makeuptutorial': ['makeup-cosmetics', 'beauty-self-care'],
+  'mua': ['makeup-artists', 'beauty-body-services', 'beauty-self-care'],
+  'braids': ['braiding-hair', 'hair-styling-braiding', 'hair-haircare', 'beauty-self-care'],
+  'wig': ['wigs', 'hair-haircare', 'beauty-self-care'],
+  'weave': ['hair-extensions', 'hair-bundles', 'hair-haircare', 'beauty-self-care'],
+  'frontal': ['frontals', 'hair-haircare', 'beauty-self-care'],
+  'closure': ['closures', 'hair-haircare', 'beauty-self-care'],
+  'humanhair': ['human-hair-extensions', 'hair-haircare', 'beauty-self-care'],
+  'futurahair': ['synthetic-hair-extensions', 'hair-haircare', 'beauty-self-care'],
+  'perfume': ['perfumes', 'fragrance', 'beauty-self-care'],
+  'fragrance': ['fragrance', 'beauty-self-care'],
+  'deodorant': ['deodorants', 'fragrance', 'beauty-self-care'],
+  'nailart': ['nail-care', 'beauty-self-care'],
+  'manicure': ['manicure', 'beauty-body-services', 'beauty-self-care'],
+  'pedicure': ['pedicure', 'beauty-body-services', 'beauty-self-care'],
+  'facial': ['facials-skincare-treatments', 'beauty-body-services', 'beauty-self-care'],
+  'hairstyle': ['hair-styling-braiding', 'beauty-body-services', 'beauty-self-care'],
+  'haircolor': ['hair-treatment', 'beauty-body-services', 'beauty-self-care'],
+  'waxing': ['waxing-hair-removal', 'beauty-body-services', 'beauty-self-care'],
+  'massage': ['body-massage', 'massage-therapy', 'beauty-body-services', 'beauty-self-care'],
+  'woodtherapy': ['wood-therapy', 'beauty-body-services', 'beauty-self-care'],
+  'bodysculpting': ['body-sculpting-treatments', 'beauty-body-services', 'beauty-self-care'],
+  'teethwhitening': ['teeth-whitening-services', 'dental-oral-care', 'beauty-self-care'],
+  'dental': ['dental-oral-care', 'beauty-self-care'],
 };
 
 /**

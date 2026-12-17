@@ -17,6 +17,7 @@ import {
   ArrowRight,
   CheckCircle,
   Images,
+  VideoCamera,
   Warning,
   X,
   XCircle,
@@ -35,19 +36,23 @@ import {
   MIN_IMAGES_PER_LISTING,
   validateListingImage,
 } from "@/lib/listing-image";
+import {
+  MAX_VIDEOS_PER_LISTING,
+  VIDEO_ACCEPT,
+  validateListingVideo,
+} from "@/lib/listing-video";
 import { getActiveStoreId, toStoreSelectionError } from "@/lib/active-store";
 import { createListingDraft } from "@/lib/listings-api";
-import { uploadListingImage, deleteListingMedia } from "@/lib/listing-media";
-import type { ListingImageDraft } from "@/types/listing";
+import {
+  uploadListingImage,
+  uploadListingVideo,
+  deleteListingMedia,
+} from "@/lib/listing-media";
+import type { ListingImageDraft, ListingVideoDraft } from "@/types/listing";
 import { useCreateListing } from "./CreateListingContext";
 import { ListingWizardShell } from "./ListingWizardShell";
 
-const STEP = 3;
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+const STEP = 4;
 
 export function ListingImageStep() {
   const router = useRouter();
@@ -57,12 +62,18 @@ export function ListingImageStep() {
     updateImage,
     removeImage,
     moveImage,
+    addVideo,
+    updateVideo,
+    removeVideo,
     setListingId,
   } = useCreateListing();
 
   const images = draft.images;
+  // Supplementary videos — optional on photo-first listings.
+  const videos = draft.videos;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   /** Image id being replaced via the file picker; null for fresh picks. */
   const replaceTargetRef = useRef<string | null>(null);
   /**
@@ -105,6 +116,8 @@ export function ListingImageStep() {
         categoryId: draft.categoryId,
         description: draft.description || undefined,
         mediaMode: "IMAGE",
+        listingMode:
+          draft.type === "PRODUCT" ? draft.listingMode : undefined,
         // Read at call time — a dashboard store switch before this draft
         // is created must pick the new store, not a stale one.
         storeId: getActiveStoreId() ?? undefined,
@@ -121,7 +134,7 @@ export function ListingImageStep() {
       // swallowing it behind a generic draft error.
       throw toStoreSelectionError(err) ?? err;
     }
-  }, [draft.listingId, draft.categoryId, draft.title, draft.type, draft.description, setListingId]);
+  }, [draft.listingId, draft.categoryId, draft.title, draft.type, draft.description, draft.listingMode, setListingId]);
 
   const doUpload = useCallback(
     async (imageId: string, file: File) => {
@@ -217,6 +230,80 @@ export function ListingImageStep() {
     }
   }
 
+  const uploadClip = useCallback(
+    async (videoId: string, file: File) => {
+      updateVideo(videoId, { uploadStatus: "uploading", uploadError: undefined });
+      try {
+        const listingId = await ensureListingId();
+        if (!listingId) {
+          throw new Error("Could not create the listing draft. Please try again.");
+        }
+        const uploaded = await uploadListingVideo(listingId, file);
+        updateVideo(videoId, {
+          uploadStatus: "uploaded",
+          uploadedVideoId: uploaded.id,
+          url: uploaded.url,
+        });
+      } catch (err) {
+        updateVideo(videoId, {
+          uploadStatus: "error",
+          uploadError:
+            err instanceof Error ? err.message : "Upload failed. Please try again.",
+        });
+      }
+    },
+    [ensureListingId, updateVideo],
+  );
+
+  async function pickVideos(files: FileList | File[]) {
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    const capacity = MAX_VIDEOS_PER_LISTING - videos.length;
+    const pickedErrors: string[] = [];
+    const valid: { file: File; durationSeconds: number | null }[] = [];
+    for (const file of list) {
+      const result = await validateListingVideo(file);
+      if (!result.valid) {
+        pickedErrors.push(`${file.name}: ${result.errors[0]}`);
+        continue;
+      }
+      valid.push({
+        file,
+        durationSeconds: result.probe?.durationSeconds ?? null,
+      });
+    }
+    const adds = valid.slice(0, Math.max(0, capacity));
+    if (valid.length > adds.length) {
+      pickedErrors.push(
+        `Only ${MAX_VIDEOS_PER_LISTING} videos are allowed. ${valid.length - adds.length} skipped.`,
+      );
+    }
+    setErrors(pickedErrors);
+    for (const { file, durationSeconds } of adds) {
+      const videoId = crypto.randomUUID();
+      addVideo({
+        id: videoId,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        durationSeconds,
+        uploadStatus: "idle",
+      });
+      void uploadClip(videoId, file);
+    }
+  }
+
+  function handleVideoPicked(event: ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = "";
+    void pickVideos(files);
+  }
+
+  async function handleRemoveVideo(video: ListingVideoDraft) {
+    removeVideo(video.id);
+    setErrors([]);
+    await deleteUploaded(video.uploadedVideoId);
+  }
+
   function handleFilePicked(event: ChangeEvent<HTMLInputElement>) {
     // Snapshot first — input.files is a live FileList that empties the
     // moment value is reset, so copying must precede the reset.
@@ -257,8 +344,8 @@ export function ListingImageStep() {
       step={STEP}
       title="Show it in photos"
       subtitle={`Add ${MIN_IMAGES_PER_LISTING}–${MAX_IMAGES_PER_LISTING} images so shoppers can see what you're offering.`}
-      backHref="/listings/new/category"
-      backLabel="Back to category selection"
+      backHref="/listings/new/options"
+      backLabel="Back to details"
       onNext={handleNext}
       nextDisabled={!canContinue}
       nextDisabledHint={
@@ -269,13 +356,23 @@ export function ListingImageStep() {
       loading={anyPending}
       loadingLabel="Uploading…"
     >
-      {/* Hidden file input — multiple allowed when not replacing */}
+      {/* Hidden file inputs — images (multiple) and supplementary videos */}
       <input
         ref={fileInputRef}
         type="file"
         accept={IMAGE_ACCEPT}
         multiple
         onChange={handleFilePicked}
+        className="sr-only"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+      <input
+        ref={videoInputRef}
+        type="file"
+        accept={VIDEO_ACCEPT}
+        multiple
+        onChange={handleVideoPicked}
         className="sr-only"
         aria-hidden="true"
         tabIndex={-1}
@@ -468,6 +565,94 @@ export function ListingImageStep() {
           </p>
         )}
       </div>
+
+      {/* Supplementary videos — optional on photo-first listings */}
+      <section className="mx-auto mt-8 w-full max-w-lg" aria-label="Videos">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <VideoCamera size={16} weight="duotone" className="text-muted" aria-hidden="true" />
+              Videos
+              <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                Optional
+              </span>
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Add up to {MAX_VIDEOS_PER_LISTING} videos — 30 sec to 3 min each.
+            </p>
+          </div>
+          {videos.length < MAX_VIDEOS_PER_LISTING && (
+            <button
+              type="button"
+              onClick={() => videoInputRef.current?.click()}
+              className="shrink-0 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Add videos
+            </button>
+          )}
+        </div>
+
+        {videos.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-2">
+            {videos.map((video, index) => {
+              const isPending =
+                video.uploadStatus === "idle" || video.uploadStatus === "uploading";
+              const isFailed = video.uploadStatus === "error";
+              return (
+                <li
+                  key={video.id}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-surface p-2"
+                >
+                  <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-lg bg-black">
+                    <video
+                      src={video.url || video.previewUrl || undefined}
+                      playsInline
+                      preload="metadata"
+                      muted
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-foreground">
+                      Video {index + 1}
+                      {video.durationSeconds != null &&
+                        ` · ${Math.floor(video.durationSeconds / 60)}:${String(Math.floor(video.durationSeconds % 60)).padStart(2, "0")}`}
+                    </p>
+                    <p
+                      className={`text-[11px] ${
+                        isFailed ? "font-medium text-danger" : "text-muted"
+                      }`}
+                    >
+                      {isPending
+                        ? "Uploading…"
+                        : isFailed
+                          ? (video.uploadError ?? "Upload failed")
+                          : "Uploaded"}
+                    </p>
+                  </div>
+                  {isFailed && video.file && (
+                    <button
+                      type="button"
+                      onClick={() => void uploadClip(video.id, video.file!)}
+                      className="shrink-0 rounded-full bg-accent px-3 py-1 text-[11px] font-semibold text-accent-foreground"
+                    >
+                      Retry
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveVideo(video)}
+                    aria-label={`Remove video ${index + 1}`}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger/10 hover:text-danger"
+                  >
+                    <X size={14} weight="bold" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </ListingWizardShell>
   );
 }

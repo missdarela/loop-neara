@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   MapPin,
   SpeakerHigh,
@@ -22,10 +23,18 @@ import {
   CaretRight,
   Tag,
   Play,
+  ChatCircle,
 } from "@phosphor-icons/react";
 import type { FeedCard as FeedCardData } from "@/lib/discovery-api";
 import type { ReactionType } from "@/lib/engagement-api";
 import { EngagementBar } from "@/components/engagement/EngagementBar";
+import {
+  VideoPlayer,
+  type VideoPlayerHandle,
+} from "@/components/media/VideoPlayer";
+import { useVisibleMedia } from "@/components/media/use-visible-media";
+import { getStoredToken } from "@/lib/token-storage";
+import { AuthPromptSheet } from "@/components/auth/AuthPromptSheet";
 
 function priceLabel(card: FeedCardData): string {
   if (card.type === "SERVICE" && card.servicePricingType === "STARTING_FROM") {
@@ -39,51 +48,35 @@ function priceLabel(card: FeedCardData): string {
 export function FeedCard({
   card,
   viewer,
+  muted: mutedProp,
+  onMutedChange,
 }: {
   card: FeedCardData;
   /** Batched viewer engagement state from /engagement/state. */
   viewer?: { reaction: ReactionType | null; saved: boolean } | null;
+  /** Controlled mute — when provided (theatre), the parent owns state
+      so mute survives item changes. Uncontrolled elsewhere. */
+  muted?: boolean;
+  onMutedChange?: (muted: boolean) => void;
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [muted, setMuted] = useState(true);
+  const router = useRouter();
+  const [chatAuthPrompt, setChatAuthPrompt] = useState(false);
+  const playerRef = useRef<VideoPlayerHandle>(null);
+  const [internalMuted, setInternalMuted] = useState(true);
+  const muted = mutedProp ?? internalMuted;
+  const handleMutedChange = (m: boolean) => {
+    setInternalMuted(m);
+    onMutedChange?.(m);
+  };
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const isImageCard = card.mediaMode === "IMAGE";
   const [imageIndex, setImageIndex] = useState(0);
-  const [cardVisible, setCardVisible] = useState(false);
-  const articleRef = useRef<HTMLElement>(null);
-
-  // Autoplay/pause on visibility — browser allows muted autoplay only.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          video.play().catch(() => setPaused(true));
-        } else {
-          video.pause();
-          setPaused(true);
-        }
-      },
-      { threshold: 0.6 },
-    );
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, []);
-
   // Image cards: track visibility to drive the auto-advance slideshow.
-  useEffect(() => {
-    if (!isImageCard) return;
-    const el = articleRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setCardVisible(entry.isIntersecting),
-      { threshold: 0.6 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [isImageCard]);
+  const [articleRef, cardVisible] = useVisibleMedia<HTMLElement>({
+    threshold: 0.6,
+    disabled: !isImageCard,
+  });
 
   // Auto-advance every 4s while the card is on screen.
   useEffect(() => {
@@ -95,15 +88,10 @@ export function FeedCard({
   }, [isImageCard, cardVisible, card.images.length]);
 
   const togglePlay = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (video.paused) {
-      video.play().catch(() => {});
-      setPaused(false);
-    } else {
-      video.pause();
-      setPaused(true);
-    }
+    const player = playerRef.current;
+    if (!player) return;
+    if (player.isPaused()) player.play();
+    else player.pause();
   };
 
   const locationLabel = card.location?.city ?? null;
@@ -174,18 +162,19 @@ export function FeedCard({
         </>
       ) : (
         <>
-          {/* Primary video — full-bleed; tap toggles play/pause. */}
+          {/* Primary video — full-bleed; tap toggles play/pause. Feed
+              coordinator guarantees this is the only playing card. */}
           {card.video && (
-            <video
-              ref={videoRef}
+            <VideoPlayer
+              ref={playerRef}
               src={card.video.url}
               poster={card.video.thumbnailUrl ?? undefined}
+              playbackId={`feed-listing-${card.id}`}
+              coordinated
               className="h-full w-full object-cover"
-              muted={muted}
-              loop
-              playsInline
-              preload="metadata"
               onClick={togglePlay}
+              onPlayingChange={(playing) => setPaused(!playing)}
+              onMutedChange={handleMutedChange}
               onTimeUpdate={(e) => {
                 const v = e.currentTarget;
                 if (v.duration) setProgress(v.currentTime / v.duration);
@@ -235,7 +224,7 @@ export function FeedCard({
       {!isImageCard && (
         <button
           type="button"
-          onClick={() => setMuted((m) => !m)}
+          onClick={() => playerRef.current?.toggleMute()}
           aria-label={muted ? "Unmute video" : "Mute video"}
           className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-colors hover:bg-black/70"
         >
@@ -259,6 +248,11 @@ export function FeedCard({
           <p className="mt-1.5 flex items-center gap-1.5 text-base font-semibold text-accent md:text-lg">
             <Tag size={16} weight="fill" className="shrink-0" />
             {priceLabel(card)}
+            {card.listingMode === "RENT" && (
+              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
+                For rent
+              </span>
+            )}
           </p>
           <p className="mt-2 flex items-center gap-1.5 text-sm text-white/75">
             <span className="font-medium text-white/90">{card.store.name}</span>
@@ -281,7 +275,37 @@ export function FeedCard({
             />
           </span>
         </Link>
+        {/* Chat Vendor — reuses existing conversation via /messages/new. */}
+        {card.store.canMessage && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!getStoredToken()) {
+                setChatAuthPrompt(true);
+                return;
+              }
+              router.push(
+                `/messages/new?storeId=${encodeURIComponent(card.store.id)}&listingId=${encodeURIComponent(card.id)}`,
+              );
+            }}
+            className="pointer-events-auto mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-white/25"
+          >
+            <ChatCircle size={16} weight="fill" />
+            Chat Vendor
+          </button>
+        )}
       </div>
+
+      {/* Auth gate — anonymous shoppers prompted to sign in before
+          messaging; returns them to this listing afterwards. */}
+      <AuthPromptSheet
+        open={chatAuthPrompt}
+        onClose={() => setChatAuthPrompt(false)}
+        action="message this shop"
+        next={`/messages/new?storeId=${encodeURIComponent(card.store.id)}&listingId=${encodeURIComponent(card.id)}`}
+      />
 
       {/* Progress bar — bottom edge (video cards only). */}
       {!isImageCard && (

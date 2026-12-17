@@ -21,6 +21,7 @@ import { CreatorPostStatus } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
+import { RequireVerifiedEmail } from '../auth/require-verified-email.decorator';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { CreatorsService } from './creators.service';
 import { CreatorPostsService } from './creator-posts.service';
@@ -88,6 +89,7 @@ export class CreatorsController {
 
   @Post('creators/activate')
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   async activate(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ActivateCreatorDto,
@@ -103,6 +105,7 @@ export class CreatorsController {
 
   @Patch('creators/me')
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   async updateMyProfile(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateCreatorProfileDto,
@@ -184,6 +187,7 @@ export class CreatorsController {
 
   @Post('creators/me/posts')
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   async createPost(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateCreatorPostDto,
@@ -244,6 +248,7 @@ export class CreatorsController {
    */
   @Post('creators/me/posts/:id/media')
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   @UseInterceptors(
     FileInterceptor('media', { limits: { fileSize: MAX_VIDEO_BYTES } }),
   )
@@ -286,6 +291,7 @@ export class CreatorsController {
 
   @Post('creators/me/posts/:id/publish')
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   async publishPost(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,

@@ -16,26 +16,24 @@ import type { GeoFilter } from './discovery.types';
 const GEO: GeoFilter = { latitude: 6.5244, longitude: 3.3792, radiusKm: 25 };
 
 describe('discoveryWhere', () => {
-  it('requires PUBLISHED status plus a valid single-format media set', () => {
+  it('requires PUBLISHED status plus a valid primary-format media set', () => {
     const where = discoveryWhere();
     expect(where.status).toBe(ListingStatus.PUBLISHED);
 
     const or = where.OR as Prisma.ListingWhereInput[];
     expect(or).toHaveLength(2);
 
-    // VIDEO (or legacy null): ≥1 video AND no images — never mixed.
+    // VIDEO (or legacy null): ≥1 video; supplementary images allowed.
     const videoBranch = (or[0] as Prisma.ListingWhereInput).AND as Prisma.ListingWhereInput[];
     expect(videoBranch).toEqual([
       { OR: [{ mediaMode: 'VIDEO' }, { mediaMode: { equals: null } }] },
       { videos: { some: {} } },
-      { images: { none: {} } },
     ]);
 
-    // IMAGE: ≥2 ordered images AND no videos.
+    // IMAGE: ≥2 ordered images; supplementary videos allowed.
     expect(or[1]).toEqual({
       mediaMode: 'IMAGE',
       images: { some: { sortOrder: { gt: 0 } } },
-      videos: { none: {} },
     });
   });
 

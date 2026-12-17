@@ -25,16 +25,14 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import {
   ArrowClockwise,
-  CaretDown,
   MagnifyingGlass,
-  MapPin,
-  Users,
   WifiSlash,
 } from "@phosphor-icons/react";
 import { getFeed, type FeedQuery } from "@/lib/discovery-api";
@@ -43,6 +41,7 @@ import {
   getUnifiedFeed,
   type UnifiedFeedPage,
 } from "@/lib/creators-api";
+import type { FeedSort, FeedTab } from "@/lib/feed-tabs";
 import { apiRequest } from "@/lib/api";
 import type { Category } from "@/lib/categories";
 import {
@@ -51,7 +50,6 @@ import {
   saveNearbyPreference,
 } from "@/lib/users-api";
 import {
-  areaLabel,
   areaToFeedQuery,
   isNearbyArea,
   loadLocalArea,
@@ -65,7 +63,23 @@ import {
   type ReactionType,
 } from "@/lib/engagement-api";
 import { appendUnique, itemKey, toUnifiedPage } from "@/lib/unified-feed";
+import { PlaybackCoordinator } from "@/components/media/PlaybackCoordinator";
+import { useMediaQuery } from "@/components/media/use-media-query";
+import { useIsDesktopShell, useIsWidePanel } from "@/components/media/use-breakpoints";
+import { useStageSize } from "@/components/media/use-stage-size";
 import { LocationPickerDialog } from "../LocationPickerDialog";
+import { InterestsPrompt } from "@/components/categories/InterestsPrompt";
+import { CommentsPanelContext, type CommentsPanelValue } from "@/components/engagement/comments-panel";
+import { DiscoveryPanel } from "./DiscoveryPanel";
+import {
+  isImmersiveFeedTab,
+  type DiscoveryTab,
+} from "@/lib/discovery-panel";
+import { FeedToolbar } from "./FeedToolbar";
+import { ShellTopBar } from "./ShellTopBar";
+import { WindowShopShell } from "./WindowShopShell";
+import { VideoTheatre } from "./VideoTheatre";
+import { NavRailContainer } from "./NavRailContainer";
 import { FeedCard as ListingFeedCard } from "./FeedCard";
 import { FeedCtaCard } from "./FeedCtaCard";
 import { FeedGridCard } from "./FeedGridCard";
@@ -73,20 +87,7 @@ import { CreatorFeedCard } from "./CreatorFeedCard";
 import { CreatorGridCard } from "./CreatorGridCard";
 import { StoresFeed } from "./StoresFeed";
 
-type FeedTab =
-  | "foryou"
-  | "nearby"
-  | "products"
-  | "services"
-  | "following"
-  | "stores";
-
-type SortMode =
-  | "recommended"
-  | "newest"
-  | "nearest"
-  | "price_asc"
-  | "price_desc";
+type SortMode = FeedSort;
 
 const BASE_TABS: { id: FeedTab; label: string }[] = [
   { id: "foryou", label: "Window Shop" },
@@ -142,14 +143,59 @@ export function WindowShopFeed({
   const { status } = useAuth();
   const isAnon = status === "unauthenticated";
   const isAuthed = status === "authenticated";
+  // Single-mount responsive layout: only the active breakpoint's tree
+  // renders, so feed videos/observers/preloads are never duplicated.
+  // SSR + first client render use the mobile layout (mobile-first);
+  // matchMedia corrects it right after hydration.
+  const isDesktop = useMediaQuery("(min-width: 768px)", false);
+  // ≥1024px mounts the desktop shell (nav rail + theatre/grid centre).
+  const isShell = useIsDesktopShell();
+  // ≥1280px adds the right discovery panel and routes the rail's
+  // comment button to it (below xl comments stay in the sheet).
+  const isWidePanel = useIsWidePanel();
+  // Theatre state — only consumed by the ≥1024px shell branch. The
+  // ref mirrors the index so keyboard/wheel navigation can compute the
+  // next position without waiting for a render.
+  const [theatreIndex, setTheatreIndex] = useState(0);
+  const theatreIndexRef = useRef(0);
+  // Set when the user navigates past the loaded tail — the index
+  // advances once the next cursor page lands (see loadMore).
+  const pendingAdvance = useRef(false);
+  // Feed-level mute, shared across theatre items — lifted here so the
+  // stage and cards agree on one value.
+  const [feedMuted, setFeedMuted] = useState(true);
+  // Discovery panel tab — the single source of truth shared by the tab
+  // buttons and the theatre card's comment button (Phase 1B).
+  const [panelTab, setPanelTab] = useState<DiscoveryTab>("fyndPicks");
+  // Chrome above the 9:16 stage at ≥lg: the global header/banner are
+  // gated off on this route, so only the shell top bar (~57px), the
+  // compact filter row (~45px) and breathing room (~18px) remain.
+  const theatreChrome = 120;
+  // The stage is also clamped against the centre column's real width:
+  // rail (280px) + discovery panel (340px at xl) + gutter reserve.
+  const stageReservedWidth =
+    280 + (isWidePanel ? 340 : 0) + 64;
+  const stageSize = useStageSize(theatreChrome, stageReservedWidth);
   const [tab, setTab] = useState<FeedTab>(
     initialTab ?? (initialGeo || initialStates ? "nearby" : "foryou"),
   );
+  // Immersive tabs render the theatre; browse tabs render grids.
+  // Both are panel-eligible at ≥xl — Fynd Picks is context-aware per
+  // tab (see lib/fynd-picks.ts), while comments/store context only
+  // exists on immersive tabs. Exception: an immersive tab whose stage
+  // is too short falls back to the grid, and the panel hides with it —
+  // its comments/store context has no theatre target there.
+  const immersiveTab = isImmersiveFeedTab(tab);
+  const theatreActive = isShell && immersiveTab && stageSize !== null;
+  const panelActive =
+    isShell && isWidePanel && (!immersiveTab || theatreActive);
   const [page, setPage] = useState<UnifiedFeedPage | null>(initialPage);
   const [error, setError] = useState<string | null>(initialError);
   const [loadingMore, setLoadingMore] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  /** New / Pre-owned condition filter — products tab only. */
+  const [condition, setCondition] = useState<"NEW" | "PRE_OWNED" | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sort, setSort] = useState<SortMode>("recommended");
   /** Viewer engagement state keyed by item id (reaction + saved). */
@@ -184,9 +230,15 @@ export function WindowShopFeed({
     return null;
   });
 
-  const tabs = isAuthed
-    ? [BASE_TABS[0], BASE_TABS[1], FOLLOWING_TAB, ...BASE_TABS.slice(2)]
-    : BASE_TABS;
+  // Memoised — FeedToolbar's scroll-fade effect depends on the array
+  // identity, so it must stay stable across unrelated re-renders.
+  const tabs = useMemo(
+    () =>
+      isAuthed
+        ? [BASE_TABS[0], BASE_TABS[1], FOLLOWING_TAB, ...BASE_TABS.slice(2)]
+        : BASE_TABS,
+    [isAuthed],
+  );
 
   // An anonymous visitor on a shared Following link falls back to Window
   // Shop once auth resolves — the tab is hidden and its feed needs a token.
@@ -280,57 +332,11 @@ export function WindowShopFeed({
   // One sentinel per layout — only the visible one can intersect.
   const sentinelMobileRef = useRef<HTMLDivElement>(null);
   const sentinelDesktopRef = useRef<HTMLDivElement>(null);
-  const tabStripRef = useRef<HTMLDivElement | null>(null);
-  const chipRowRef = useRef<HTMLDivElement | null>(null);
   const inflight = useRef(false);
   const pageRef = useRef<UnifiedFeedPage | null>(page);
   useEffect(() => {
     pageRef.current = page;
   }, [page]);
-
-  // The tab and category strips scroll horizontally on narrow screens.
-  // A soft right-edge fade signals hidden content until the strip
-  // reaches its end; it re-applies whenever the strip's contents or
-  // width change (tab switch, auth state, category load, area label).
-  useEffect(() => {
-    const update = (el: HTMLDivElement | null) => {
-      if (!el) return;
-      const overflowing = el.scrollWidth - el.clientWidth > 4;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-      const mask = overflowing && !atEnd
-        ? "linear-gradient(to right, black 78%, transparent 100%)"
-        : "";
-      el.style.maskImage = mask;
-      el.style.setProperty("-webkit-mask-image", mask);
-    };
-    const strips = [tabStripRef.current, chipRowRef.current];
-    const onScroll = (e: Event) =>
-      update(e.currentTarget as HTMLDivElement);
-    const onResize = () => strips.forEach(update);
-    for (const el of strips) {
-      if (!el) continue;
-      update(el);
-      el.addEventListener("scroll", onScroll, { passive: true });
-    }
-    window.addEventListener("resize", onResize);
-    return () => {
-      for (const el of strips) {
-        el?.removeEventListener("scroll", onScroll);
-      }
-      window.removeEventListener("resize", onResize);
-    };
-  }, [tab, categories, area, isAuthed]);
-
-  // Arrow keys scroll a focused strip horizontally — standard carousel
-  // keyboard behaviour for the pill rows.
-  const onStripKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    e.preventDefault();
-    e.currentTarget.scrollBy({
-      left: (e.key === "ArrowRight" ? 1 : -1) * e.currentTarget.clientWidth * 0.8,
-      behavior: "smooth",
-    });
-  };
 
   // Batch-fetch the viewer's reaction/save state for the loaded items —
   // one request per page change, only when signed in. Results merge
@@ -399,7 +405,10 @@ export function WindowShopFeed({
         ...areaToFeedQuery(area),
         ...(categoryId ? { categoryId } : {}),
       };
-      if (tab === "products") q.type = "PRODUCT";
+      if (tab === "products") {
+        q.type = "PRODUCT";
+        if (condition) q.condition = condition;
+      }
       if (tab === "services") q.type = "SERVICE";
       // 'nearest' only makes sense against a radius area; the sort
       // picker also disables it without one.
@@ -409,7 +418,7 @@ export function WindowShopFeed({
           : sort;
       return toUnifiedPage(await getFeed(q));
     },
-    [tab, area, categoryId, sort, isAnon],
+    [tab, area, categoryId, condition, sort, isAnon],
   );
 
   const loadFirstPage = useCallback(async () => {
@@ -417,6 +426,9 @@ export function WindowShopFeed({
     setError(null);
     // Null page renders the skeleton (screen 8) between tab switches.
     setPage(null);
+    theatreIndexRef.current = 0;
+    pendingAdvance.current = false;
+    setTheatreIndex(0);
     try {
       setPage(await fetchPage());
     } catch {
@@ -436,6 +448,13 @@ export function WindowShopFeed({
       const next = await fetchPage(current.nextCursor);
       // Dedupe by kind+id in case a row shifted position between requests.
       setPage((prev) => (prev ? appendUnique(prev, next) : next));
+      // Theatre navigation requested past the loaded tail — now that
+      // new items exist, step forward into them.
+      if (pendingAdvance.current) {
+        pendingAdvance.current = false;
+        theatreIndexRef.current += 1;
+        setTheatreIndex((i) => i + 1);
+      }
     } catch {
       // Keep loaded items; sentinel retries on next intersection.
     } finally {
@@ -444,6 +463,29 @@ export function WindowShopFeed({
     }
   }, [fetchPage]);
 
+  // Theatre navigation — step within the loaded page, or pull the next
+  // cursor page when stepping past the tail (index advances in loadMore
+  // via pendingAdvance). No-op below the first item or with no items.
+  const goTheatre = useCallback(
+    (delta: 1 | -1) => {
+      const items = pageRef.current?.items ?? [];
+      if (items.length === 0) return;
+      const next = theatreIndexRef.current + delta;
+      if (next < 0) return;
+      if (next < items.length) {
+        theatreIndexRef.current = next;
+        setTheatreIndex(next);
+        return;
+      }
+      const current = pageRef.current;
+      if (current?.nextCursor && !inflight.current) {
+        pendingAdvance.current = true;
+        void loadMore();
+      }
+    },
+    [loadMore],
+  );
+
   // Refetch when the tab, area, category or sort changes — the first
   // render's "foryou" matches the server-fetched initial page, so the
   // effect skips its first run. The Stores tab owns its own fetching.
@@ -451,7 +493,7 @@ export function WindowShopFeed({
   // When a URL area seed opens on Nearby, the first filter effect run
   // must fetch rather than skip.
   const areaKey = area ? JSON.stringify(area) : "";
-  const filterKey = `${tab}:${areaKey}:${categoryId ?? ""}:${sort}`;
+  const filterKey = `${tab}:${areaKey}:${categoryId ?? ""}:${condition ?? ""}:${sort}`;
   const filterRef = useRef(
     initialGeo || initialStates || initialTab ? "__seeded__" : filterKey,
   );
@@ -476,15 +518,45 @@ export function WindowShopFeed({
     );
     nodes.forEach((n) => observer.observe(n));
     return () => observer.disconnect();
-  }, [loadMore]);
+    // Re-subscribe whenever the mounted sentinel node changes: mobile↔
+    // desktop (isDesktop), shell mount/unmount (isShell) and theatre↔
+    // grid swaps inside the shell (theatreActive) all replace the node.
+  }, [loadMore, isDesktop, isShell, theatreActive]);
 
   const selectTab = (next: FeedTab) => setTab(next);
+
+  // ---- desktop shell + discovery panel (Phase 1A/1B) ----
+
+  // Comment-count bridge: the theatre card's EngagementBar owns the
+  // badge; the panel's CommentsBody reports counts through this map.
+  const commentCountHandlersRef = useRef(
+    new Map<string, (count: number) => void>(),
+  );
+  const commentsPanelValue = useMemo<CommentsPanelValue>(
+    () => ({
+      available: panelActive,
+      openComments: () => setPanelTab("comments"),
+      registerCountHandler: (key, fn) => {
+        commentCountHandlersRef.current.set(key, fn);
+        return () => {
+          if (commentCountHandlersRef.current.get(key) === fn) {
+            commentCountHandlersRef.current.delete(key);
+          }
+        };
+      },
+      emitCount: (key, count) => {
+        commentCountHandlersRef.current.get(key)?.(count);
+      },
+    }),
+    [panelActive],
+  );
 
   const filtersActive =
     tab !== "foryou" || area !== null || categoryId !== null;
   const clearFilters = () => {
     setTab("foryou");
     setCategoryId(null);
+    setCondition(null);
     setSort("recommended");
     applyArea(null);
   };
@@ -493,210 +565,84 @@ export function WindowShopFeed({
   const sortOptions =
     tab === "products" || tab === "services" ? LISTING_SORTS : UNIFIED_SORTS;
 
-  const tabBar = (
-    <div className="relative z-10">
-      <div
-        ref={tabStripRef}
-        onKeyDown={onStripKeyDown}
-        className="flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 py-2 no-scrollbar md:px-6"
-      >
-        {tabs.map((t) => {
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => selectTab(t.id)}
-              aria-pressed={active}
-              className={`inline-flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
-                active
-                  ? "bg-accent text-accent-foreground"
-                  : "bg-surface-muted text-muted hover:text-foreground"
-              }`}
-            >
-              {t.id === "following" && <Users size={14} weight="bold" />}
-              {t.id === "nearby" && <MapPin size={14} weight="bold" />}
-              {t.label}
-            </button>
-          );
-        })}
-
-        {/* Area picker — always visible on location-scoped tabs. Shows
-            the active area so the search scope is never ambiguous. */}
-        {tab !== "following" && (
-          <button
-            type="button"
-            onClick={() => setLocationOpen(true)}
-            aria-label={
-              area ? `Search area: ${areaLabel(area)}` : "Set location"
-            }
-            aria-haspopup="dialog"
-            className={`ml-auto inline-flex max-w-52 shrink-0 snap-start items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-              area
-                ? "bg-accent text-accent-foreground"
-                : "bg-surface-muted text-muted hover:text-foreground"
-            }`}
-          >
-            <MapPin size={15} weight={area ? "fill" : "regular"} aria-hidden />
-            <span className="truncate">{areaLabel(area)}</span>
-          </button>
-        )}
-        {/* Trailing spacer — guarantees the last pill keeps breathing
-            room even if the container's end padding is not counted in
-            the scrollable overflow. */}
-        <div className="w-2 shrink-0" aria-hidden />
-      </div>
-
-      {/* Category shortcuts + sort — the database category tree drives
-          the chips; "All" resets to the unfiltered stream. */}
-      {showFilters && (
-        <div
-          ref={chipRowRef}
-          onKeyDown={onStripKeyDown}
-          className="flex snap-x snap-proximity items-center gap-2 overflow-x-auto px-4 pb-2 no-scrollbar md:px-6"
-        >
-          <button
-            type="button"
-            onClick={() => setCategoryId(null)}
-            aria-pressed={categoryId === null}
-            className={`shrink-0 snap-start rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-              categoryId === null
-                ? "bg-foreground text-background"
-                : "bg-surface-muted text-muted hover:text-foreground"
-            }`}
-          >
-            All
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() =>
-                setCategoryId((prev) => (prev === c.id ? null : c.id))
-              }
-              aria-pressed={categoryId === c.id}
-              className={`shrink-0 snap-start rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                categoryId === c.id
-                  ? "bg-foreground text-background"
-                  : "bg-surface-muted text-muted hover:text-foreground"
-              }`}
-            >
-              {c.name}
-            </button>
-          ))}
-
-          <div className="relative ml-auto shrink-0 snap-start">
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortMode)}
-              aria-label="Sort feed"
-              className="appearance-none rounded-full bg-surface-muted py-1 pl-3 pr-7 text-xs font-semibold text-muted focus:outline-none"
-            >
-              {sortOptions.map((s) => (
-                <option
-                  key={s.id}
-                  value={s.id}
-                  disabled={s.id === "nearest" && area?.mode !== "radius"}
-                >
-                  {s.label}
-                </option>
-              ))}
-            </select>
-            <CaretDown
-              size={12}
-              weight="bold"
-              className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-          </div>
-          <div className="w-2 shrink-0" aria-hidden />
-        </div>
-      )}
-    </div>
+  // Tab strip + filter row — extracted to FeedToolbar (Phase 0). All
+  // state stays here; the toolbar is presentational. `compact` is the
+  // desktop-shell variant: the nav rail owns tab navigation, so the
+  // pill strip is dropped and only area + filter controls remain.
+  const toolbarNode = (compact: boolean) => (
+    <FeedToolbar
+      tabs={tabs}
+      tab={tab}
+      onSelectTab={selectTab}
+      area={area}
+      onOpenLocation={() => setLocationOpen(true)}
+      showFilters={showFilters}
+      categories={categories}
+      categoryId={categoryId}
+      onSelectCategory={setCategoryId}
+      condition={tab === "products" ? condition : null}
+      onConditionChange={setCondition}
+      sort={sort}
+      sortOptions={sortOptions}
+      onSortChange={setSort}
+      compact={compact}
+    />
   );
+  const tabBar = toolbarNode(false);
+  const tabBarCompact = toolbarNode(true);
 
   // ---- states (design screens 8–10) ----
+  // Non-feed states render identically in both layouts — the shell
+  // only changes the frame around them. The toolbar stays outside so
+  // the compact variant can be swapped in for the shell.
+  let stateContent: ReactNode = null;
 
   // Stores tab — the view fetches and renders itself; the listing
   // states below only apply to the content tabs.
   if (tab === "stores") {
-    return (
-      <main className="flex-1">
-        {tabBar}
-        <StoresFeed
-          geo={area?.mode === "radius"
-            ? { lat: area.lat, lng: area.lng, radiusKm: area.radiusKm }
-            : null}
-        />
-        <LocationPickerDialog
-          open={locationOpen}
-          onClose={() => setLocationOpen(false)}
-          initial={area}
-          onApply={applyArea}
-        />
-      </main>
+    stateContent = (
+      <StoresFeed
+        geo={area?.mode === "radius"
+          ? { lat: area.lat, lng: area.lng, radiusKm: area.radiusKm }
+          : null}
+      />
     );
-  }
-
-  // Screen 10 — error.
-  if (error && !page) {
-    return (
-      <main className="flex flex-1 flex-col">
-        {tabBar}
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-24 text-center">
-          <WifiSlash size={40} className="text-muted" weight="duotone" />
-          <p className="text-lg font-semibold text-foreground">{error}</p>
-          <p className="max-w-sm text-sm text-muted">
-            Please check your connection and try again.
-          </p>
-          <button
-            type="button"
-            onClick={() => void loadFirstPage()}
-            className="mt-2 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
-          >
-            <ArrowClockwise size={16} weight="bold" />
-            Try again
-          </button>
-        </div>
-        <LocationPickerDialog
-          open={locationOpen}
-          onClose={() => setLocationOpen(false)}
-          initial={area}
-          onApply={applyArea}
-        />
-      </main>
-    );
-  }
-
-  // Screen 8 — skeleton while a page is loading.
-  if (!page) {
-    return (
-      <main className="flex-1">
-        {tabBar}
-        <div
-          className="grid grid-cols-2 gap-3 px-4 pb-8 md:grid-cols-3 md:px-6 xl:grid-cols-4"
-          aria-busy="true"
-          aria-label="Loading feed"
+  } else if (error && !page) {
+    // Screen 10 — error.
+    stateContent = (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-24 text-center">
+        <WifiSlash size={40} className="text-muted" weight="duotone" />
+        <p className="text-lg font-semibold text-foreground">{error}</p>
+        <p className="max-w-sm text-sm text-muted">
+          Please check your connection and try again.
+        </p>
+        <button
+          type="button"
+          onClick={() => void loadFirstPage()}
+          className="mt-2 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
         >
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="aspect-[3/4] animate-pulse rounded-xl bg-surface-muted"
-            />
-          ))}
-        </div>
-        <LocationPickerDialog
-          open={locationOpen}
-          onClose={() => setLocationOpen(false)}
-          initial={area}
-          onApply={applyArea}
-        />
-      </main>
+          <ArrowClockwise size={16} weight="bold" />
+          Try again
+        </button>
+      </div>
     );
-  }
-
-  // Screen 9 — per-tab empty states.
-  if (page.items.length === 0) {
+  } else if (!page) {
+    // Screen 8 — skeleton while a page is loading.
+    stateContent = (
+      <div
+        className="grid grid-cols-2 gap-3 px-4 pb-8 md:grid-cols-3 md:px-6 xl:grid-cols-4"
+        aria-busy="true"
+        aria-label="Loading feed"
+      >
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div
+            key={i}
+            className="aspect-[3/4] animate-pulse rounded-xl bg-surface-muted"
+          />
+        ))}
+      </div>
+    );
+  } else if (page.items.length === 0) {
     const emptyCopy: Record<FeedTab, { title: string; body: string }> = {
       foryou: {
         title: "We're finding more interesting things for you.",
@@ -730,132 +676,207 @@ export function WindowShopFeed({
       stores: { title: "", body: "" }, // Stores tab renders earlier.
     };
     const copy = emptyCopy[tab];
-    return (
-      <main className="flex-1">
-        {tabBar}
-        <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
-          <MagnifyingGlass size={40} className="text-muted" weight="duotone" />
-          <p className="text-lg font-semibold text-foreground">{copy.title}</p>
-          <p className="max-w-sm text-sm text-muted">{copy.body}</p>
-          {tab === "nearby" ? (
+    stateContent = (
+      <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
+        <MagnifyingGlass size={40} className="text-muted" weight="duotone" />
+        <p className="text-lg font-semibold text-foreground">{copy.title}</p>
+        <p className="max-w-sm text-sm text-muted">{copy.body}</p>
+        {tab === "nearby" ? (
+          <button
+            type="button"
+            onClick={() => setLocationOpen(true)}
+            className="mt-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+          >
+            {area ? "Change search area" : "Select a location"}
+          </button>
+        ) : (
+          filtersActive &&
+          tab !== "following" && (
             <button
               type="button"
-              onClick={() => setLocationOpen(true)}
+              onClick={clearFilters}
               className="mt-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
             >
-              {area ? "Change search area" : "Select a location"}
+              Clear filters
             </button>
-          ) : (
-            filtersActive &&
-            tab !== "following" && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="mt-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
-              >
-                Clear filters
-              </button>
-            )
-          )}
-        </div>
-        <LocationPickerDialog
-          open={locationOpen}
-          onClose={() => setLocationOpen(false)}
-          initial={area}
-          onApply={applyArea}
-        />
-      </main>
+          )
+        )}
+      </div>
     );
   }
 
-  // Screens 1–2 (mobile snap feed) + 11 (desktop grid).
-  return (
-    <div className="flex-1">
-      {tabBar}
+  // ---- feed layouts ----
+  // Mobile snap feed and the desktop poster grid are extracted so the
+  // ≥1024px shell can pick theatre vs grid without duplicating markup.
+  // Both are null without a loaded page (stateContent covers that).
 
-      {/* Mobile — vertical snap feed. Height subtracts the measured
-          chrome (66px header + ~48px tab row + ~33px category row) and,
-          for anonymous shoppers, the ~55px join banner so the last card
-          is never covered. */}
-      <div
-        className={`${
-          isAnon
-            ? "h-[calc(100dvh-12.75rem)]"
-            : "h-[calc(100dvh-9.25rem)]"
-        } snap-y snap-mandatory overflow-y-scroll no-scrollbar md:hidden`}
-      >
-        {page.items.map((item) => (
-          <div key={itemKey(item)} className="h-full w-full">
-            {item.kind === "listing" ? (
-              <ListingFeedCard
+  const mobileSnap = page ? (
+    // Mobile — vertical snap feed. Height subtracts the measured
+    // chrome (66px header + ~48px tab row + ~33px category row) and,
+    // for anonymous shoppers, the ~55px join banner so the last card
+    // is never covered. Only mounted below md — the desktop grid
+    // below owns ≥md so videos never double-mount.
+    <div
+      className={`${
+        isAnon
+          ? "h-[calc(100dvh-12.75rem)]"
+          : "h-[calc(100dvh-9.25rem)]"
+      } snap-y snap-mandatory overflow-y-scroll no-scrollbar`}
+    >
+      {page.items.map((item) => (
+        <div key={itemKey(item)} className="h-full w-full">
+          {item.kind === "listing" ? (
+            <ListingFeedCard
+              card={item.card}
+              viewer={viewerState[item.id] ?? null}
+            />
+          ) : (
+            <CreatorFeedCard
+              post={item.post}
+              viewer={viewerState[item.id] ?? null}
+            />
+          )}
+        </div>
+      ))}
+      {page.nextCursor && (
+        <div
+          ref={sentinelMobileRef}
+          className="flex h-24 items-center justify-center"
+          aria-hidden
+        >
+          <p className="text-xs text-muted">
+            {loadingMore ? "Loading more…" : ""}
+          </p>
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  // Tablet/desktop — poster grid with hover-to-play. Also the shell's
+  // fallback when the 9:16 stage can't fit the viewport (short screens).
+  const desktopGrid = page ? (
+    <div>
+      <div className="grid grid-cols-3 gap-4 px-6 pb-10 xl:grid-cols-4">
+        {page.items.flatMap((item, index) => {
+          const nodes = [
+            item.kind === "listing" ? (
+              <FeedGridCard
+                key={itemKey(item)}
                 card={item.card}
                 viewer={viewerState[item.id] ?? null}
               />
             ) : (
-              <CreatorFeedCard
+              <CreatorGridCard
+                key={itemKey(item)}
                 post={item.post}
                 viewer={viewerState[item.id] ?? null}
               />
-            )}
-          </div>
-        ))}
-        {page.nextCursor && (
-          <div
-            ref={sentinelMobileRef}
-            className="flex h-24 items-center justify-center"
-            aria-hidden
-          >
-            <p className="text-xs text-muted">
-              {loadingMore ? "Loading more…" : ""}
-            </p>
-          </div>
-        )}
+            ),
+          ];
+          if (isAnon && (index + 1) % 6 === 0) {
+            nodes.push(<FeedCtaCard key={`cta-${index}`} />);
+          }
+          return nodes;
+        })}
       </div>
-
-      {/* Tablet/desktop — poster grid with hover-to-play */}
-      <div className="hidden md:block">
-        <div className="grid grid-cols-3 gap-4 px-6 pb-10 xl:grid-cols-4">
-          {page.items.flatMap((item, index) => {
-            const nodes = [
-              item.kind === "listing" ? (
-                <FeedGridCard
-                  key={itemKey(item)}
-                  card={item.card}
-                  viewer={viewerState[item.id] ?? null}
-                />
-              ) : (
-                <CreatorGridCard
-                  key={itemKey(item)}
-                  post={item.post}
-                  viewer={viewerState[item.id] ?? null}
-                />
-              ),
-            ];
-            if (isAnon && (index + 1) % 6 === 0) {
-              nodes.push(<FeedCtaCard key={`cta-${index}`} />);
-            }
-            return nodes;
-          })}
+      {page.nextCursor && (
+        <div
+          ref={sentinelDesktopRef}
+          className="flex h-24 items-center justify-center"
+          aria-hidden
+        >
+          <p className="text-xs text-muted">
+            {loadingMore ? "Loading more…" : ""}
+          </p>
         </div>
-        {page.nextCursor && (
-          <div
-            ref={sentinelDesktopRef}
-            className="flex h-24 items-center justify-center"
-            aria-hidden
+      )}
+      {!page.nextCursor && (
+        <div className="flex h-24 items-center justify-center">
+          <p className="text-xs text-muted">
+            You&rsquo;ve reached the end for now.
+          </p>
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  // Theatre shows when the shell is active AND the stage fits; a null
+  // stageSize (viewport too short) falls back to the poster grid.
+  const safeTheatreIndex = Math.min(
+    theatreIndex,
+    Math.max((page?.items.length ?? 1) - 1, 0),
+  );
+  const theatre =
+    page && stageSize && immersiveTab ? (
+      <VideoTheatre
+        items={page.items}
+        index={safeTheatreIndex}
+        hasMore={Boolean(page.nextCursor)}
+        loadingMore={loadingMore}
+        onNavigate={goTheatre}
+        viewerState={viewerState}
+        muted={feedMuted}
+        onMutedChange={setFeedMuted}
+        stageSize={stageSize}
+        chromeHeight={theatreChrome}
+      />
+    ) : null;
+
+  // Screens 1–2 (mobile snap feed) + 11 (desktop grid) + the Phase 1A
+  // theatre. The ≥1024px shell swaps the frame; below it the layout is
+  // byte-for-byte the previous one.
+  return (
+    <div className="flex-1">
+      {isShell ? (
+        <CommentsPanelContext.Provider value={commentsPanelValue}>
+          <WindowShopShell
+            rail={<NavRailContainer activeTab={tab} />}
+            header={
+              <ShellTopBar
+                area={area}
+                onOpenLocation={() => setLocationOpen(true)}
+              />
+            }
+            toolbar={tabBarCompact}
+            panel={
+              panelActive && page && page.items.length > 0 ? (
+                <DiscoveryPanel
+                  activeTab={panelTab}
+                  onSelectTab={setPanelTab}
+                  items={page.items}
+                  index={safeTheatreIndex}
+                  feedTab={tab}
+                  area={area}
+                  categoryId={categoryId}
+                  categories={categories}
+                  isAuthed={isAuthed}
+                />
+              ) : undefined
+            }
           >
-            <p className="text-xs text-muted">
-              {loadingMore ? "Loading more…" : ""}
-            </p>
-          </div>
-        )}
-        {!page.nextCursor && (
-          <div className="flex h-24 items-center justify-center">
-            <p className="text-xs text-muted">
-              You&rsquo;ve reached the end for now.
-            </p>
-          </div>
-        )}
-      </div>
+            {/* Feed playback scope — see the non-shell branch below. */}
+            <PlaybackCoordinator>
+              {stateContent ?? theatre ?? desktopGrid}
+            </PlaybackCoordinator>
+          </WindowShopShell>
+        </CommentsPanelContext.Provider>
+      ) : (
+        <>
+          {tabBar}
+          {stateContent ? (
+            <div className="flex flex-1 flex-col">{stateContent}</div>
+          ) : (
+            /* Feed playback scope — feed videos coordinate (one active
+               player) only inside this provider; detail/permalink
+               surfaces render VideoPlayer without `coordinated` and
+               stay independent. */
+            <PlaybackCoordinator>
+              {!isDesktop && mobileSnap}
+              {isDesktop && desktopGrid}
+            </PlaybackCoordinator>
+          )}
+        </>
+      )}
 
       <LocationPickerDialog
         open={locationOpen}
@@ -863,6 +884,7 @@ export function WindowShopFeed({
         initial={area}
         onApply={applyArea}
       />
+      <InterestsPrompt />
     </div>
   );
 }

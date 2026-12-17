@@ -25,7 +25,9 @@ import {
 } from "@phosphor-icons/react";
 import { ApiError } from "@/lib/api";
 import {
+  categoryOwnAllowsRent,
   fetchCategories,
+  findCategory,
   flattenCategories,
   mergeCategoryTrees,
   type Category,
@@ -38,8 +40,20 @@ import {
 import {
   archiveListing,
   updateListing,
+  type ListingConditionValue,
   type VendorListing,
 } from "@/lib/listings-api";
+import type {
+  FabricSource,
+  FabricUnit,
+  FashionAudience,
+  FashionAttributes,
+  GarmentCondition,
+  ListingAvailability,
+  ListingOfferType,
+  ListingPricingType,
+  MeasurementMethod,
+} from "@/types/listing";
 import { useVendorDashboard } from "./VendorDashboardContext";
 
 const inputClass =
@@ -47,6 +61,78 @@ const inputClass =
 const labelClass = "block text-sm font-medium text-foreground";
 
 const CURRENCIES = ["NGN", "USD", "GHS", "KES", "ZAR", "GBP", "EUR"];
+
+const CONDITION_OPTIONS: { value: ListingConditionValue; label: string }[] = [
+  { value: "NEW", label: "New" },
+  { value: "PRE_OWNED", label: "Pre-owned" },
+  { value: "USED", label: "Used (legacy)" },
+  { value: "LIKE_NEW", label: "Like new (legacy)" },
+  { value: "FAIRLY_USED", label: "Fairly used (legacy)" },
+  { value: "REFURBISHED", label: "Refurbished (legacy)" },
+];
+
+const GARMENT_CONDITION_OPTIONS: { value: GarmentCondition; label: string }[] = [
+  { value: "LIKE_NEW", label: "Like new" },
+  { value: "GOOD", label: "Good" },
+  { value: "FAIR", label: "Fair" },
+];
+
+const OFFER_TYPE_OPTIONS: { value: ListingOfferType; label: string }[] = [
+  { value: "READY_TO_WEAR", label: "Ready-to-Wear" },
+  { value: "MADE_TO_FIT", label: "Made-to-Fit" },
+  { value: "FABRIC", label: "Fabric" },
+  { value: "CUSTOM_DESIGN", label: "Custom Design" },
+];
+
+const PRICING_TYPE_OPTIONS: { value: ListingPricingType; label: string }[] = [
+  { value: "FIXED_PRICE", label: "Fixed price" },
+  { value: "STARTING_PRICE", label: "Starting price" },
+];
+
+const AVAILABILITY_OPTIONS: { value: ListingAvailability; label: string }[] = [
+  { value: "AVAILABLE", label: "Available" },
+  { value: "ON_ORDER", label: "On order" },
+  { value: "LIMITED_AVAILABILITY", label: "Limited availability" },
+  { value: "OUT_OF_STOCK", label: "Out of stock" },
+];
+
+const AUDIENCE_OPTIONS: { value: FashionAudience; label: string }[] = [
+  { value: "WOMEN", label: "Women" },
+  { value: "MEN", label: "Men" },
+  { value: "UNISEX", label: "Unisex" },
+  { value: "BABY", label: "Baby" },
+  { value: "CHILDREN", label: "Children" },
+];
+
+const FABRIC_UNIT_OPTIONS: { value: FabricUnit; label: string }[] = [
+  { value: "YARD", label: "Per yard" },
+  { value: "METRE", label: "Per metre" },
+  { value: "PIECE", label: "Per piece" },
+  { value: "CUSTOM", label: "Other unit" },
+];
+
+const FABRIC_SOURCE_OPTIONS: { value: FabricSource; label: string }[] = [
+  { value: "VENDOR", label: "Vendor supplies fabric" },
+  { value: "CUSTOMER", label: "Customer supplies fabric" },
+];
+
+const MEASUREMENT_OPTIONS: { value: MeasurementMethod; label: string }[] = [
+  { value: "IN_PERSON", label: "In person" },
+  { value: "SELF", label: "Self-measurement" },
+  { value: "VIDEO_CALL", label: "Video call" },
+  { value: "OTHER", label: "Other" },
+];
+
+function csvToList(value: string): string[] {
+  return value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+function listToCsv(values: string[] | undefined): string {
+  return (values ?? []).join(", ");
+}
 
 interface Props {
   listing: VendorListing;
@@ -68,13 +154,74 @@ export function ListingEditor({ listing }: Props) {
       : String(listing.price),
   );
   const [currency, setCurrency] = useState(listing.currency || "NGN");
-  const [condition, setCondition] = useState<"NEW" | "USED" | null>(
+  const [condition, setCondition] = useState<ListingConditionValue | null>(
     listing.condition,
+  );
+  const [garmentCondition, setGarmentCondition] =
+    useState<GarmentCondition | null>(listing.garmentCondition ?? null);
+  const [offerType, setOfferType] = useState<ListingOfferType | null>(
+    listing.offerType ?? null,
+  );
+  const [pricingType, setPricingType] = useState<ListingPricingType | null>(
+    listing.pricingType ?? null,
+  );
+  const [availability, setAvailability] = useState<ListingAvailability>(
+    listing.availability ?? "AVAILABLE",
+  );
+  const [attributes, setAttributes] = useState<FashionAttributes>(
+    listing.attributes ?? {},
+  );
+  // Free-text attribute fields — comma lists assembled at submit.
+  const [sizesText, setSizesText] = useState(
+    listToCsv(listing.attributes?.sizes),
+  );
+  const [coloursText, setColoursText] = useState(
+    listToCsv(listing.attributes?.colours),
+  );
+  const [materialsText, setMaterialsText] = useState(
+    listToCsv(listing.attributes?.materials),
+  );
+  const [fabricUnit, setFabricUnit] = useState<FabricUnit | "">(
+    listing.attributes?.fabric?.unit ?? "",
+  );
+  const [fabricUnitLabel, setFabricUnitLabel] = useState(
+    listing.attributes?.fabric?.unitLabel ?? "",
+  );
+  const [fabricMinQty, setFabricMinQty] = useState(
+    listing.attributes?.fabric?.minQuantity?.toString() ?? "",
+  );
+  const [fabricColourPattern, setFabricColourPattern] = useState(
+    listing.attributes?.fabric?.colourPattern ?? "",
+  );
+  const [fabricSource, setFabricSource] = useState<FabricSource | "">(
+    listing.attributes?.madeToFit?.fabricSource ?? "",
+  );
+  const [measurementMethod, setMeasurementMethod] = useState<
+    MeasurementMethod | ""
+  >(listing.attributes?.madeToFit?.measurementMethod ?? "");
+  const [measurementLabel, setMeasurementLabel] = useState(
+    listing.attributes?.madeToFit?.measurementMethodLabel ?? "",
+  );
+  const [turnaroundDays, setTurnaroundDays] = useState(
+    (
+      listing.attributes?.madeToFit?.turnaroundDays ??
+      listing.attributes?.service?.turnaroundDays ??
+      ""
+    ).toString(),
+  );
+  const [customisationNotes, setCustomisationNotes] = useState(
+    listing.attributes?.madeToFit?.customisationNotes ?? "",
+  );
+  const [appointmentInfo, setAppointmentInfo] = useState(
+    listing.attributes?.service?.appointmentInfo ?? "",
   );
   const [negotiable, setNegotiable] = useState(listing.negotiable);
   const [servicePricingType, setServicePricingType] = useState<
     "FIXED" | "STARTING_FROM" | null
   >(listing.servicePricingType);
+  const [listingMode, setListingMode] = useState<"SALE" | "RENT">(
+    listing.listingMode ?? "SALE",
+  );
   const [radiusKm, setRadiusKm] = useState(
     listing.discoveryRadiusKm?.toString() ?? "",
   );
@@ -107,6 +254,15 @@ export function ListingEditor({ listing }: Props) {
     [categories],
   );
 
+  // Rent eligibility uses the category's own allowsRent — NOT subtree modes.
+  // `modes` is subtree-aggregated; a parent with allowsRent=false but
+  // rent-capable children carries modes=["SALE","RENT"], which caused D1.
+  const selectedCategory = useMemo(
+    () => findCategory(categories, categoryId),
+    [categories, categoryId],
+  );
+  const categoryAllowsRent = categoryOwnAllowsRent(selectedCategory);
+
   // ── Media ──
   const [videos, setVideos] = useState(listing.videos);
   const [images, setImages] = useState(listing.images);
@@ -122,8 +278,8 @@ export function ListingEditor({ listing }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  // Media format — legacy rows (null) behave as VIDEO.
-  const isImageListing = listing.mediaMode === "IMAGE";
+  // Media format — legacy rows (null) behave as VIDEO; both media kinds
+  // may coexist regardless, so no branching is needed here.
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -134,6 +290,49 @@ export function ListingEditor({ listing }: Props) {
       return;
     }
 
+    // Assemble the canonical attributes JSON from the field states.
+    const attrs: FashionAttributes = {};
+    const audience = attributes.audience ?? [];
+    if (audience.length) attrs.audience = audience;
+    const sizes = csvToList(sizesText);
+    const colours = csvToList(coloursText);
+    const materials = csvToList(materialsText);
+    if (sizes.length) attrs.sizes = sizes;
+    if (colours.length) attrs.colours = colours;
+    if (materials.length) attrs.materials = materials;
+    if (type === "PRODUCT" && offerType === "FABRIC") {
+      const fabric: NonNullable<FashionAttributes["fabric"]> = {};
+      if (fabricUnit) fabric.unit = fabricUnit;
+      if (fabricUnitLabel.trim()) fabric.unitLabel = fabricUnitLabel.trim();
+      const qty = parseInt(fabricMinQty, 10);
+      if (Number.isInteger(qty) && qty > 0) fabric.minQuantity = qty;
+      if (fabricColourPattern.trim())
+        fabric.colourPattern = fabricColourPattern.trim();
+      if (Object.keys(fabric).length) attrs.fabric = fabric;
+    }
+    if (
+      type === "PRODUCT" &&
+      (offerType === "MADE_TO_FIT" || offerType === "CUSTOM_DESIGN")
+    ) {
+      const madeToFit: NonNullable<FashionAttributes["madeToFit"]> = {};
+      if (fabricSource) madeToFit.fabricSource = fabricSource;
+      if (measurementMethod) madeToFit.measurementMethod = measurementMethod;
+      if (measurementLabel.trim())
+        madeToFit.measurementMethodLabel = measurementLabel.trim();
+      const days = parseInt(turnaroundDays, 10);
+      if (Number.isInteger(days) && days > 0) madeToFit.turnaroundDays = days;
+      if (customisationNotes.trim())
+        madeToFit.customisationNotes = customisationNotes.trim();
+      if (Object.keys(madeToFit).length) attrs.madeToFit = madeToFit;
+    }
+    if (type === "SERVICE") {
+      const service: NonNullable<FashionAttributes["service"]> = {};
+      const days = parseInt(turnaroundDays, 10);
+      if (Number.isInteger(days) && days > 0) service.turnaroundDays = days;
+      if (appointmentInfo.trim()) service.appointmentInfo = appointmentInfo.trim();
+      if (Object.keys(service).length) attrs.service = service;
+    }
+
     const payload = {
       title: title.trim(),
       description: description.trim() || null,
@@ -142,6 +341,14 @@ export function ListingEditor({ listing }: Props) {
       price: price.trim() === "" ? null : Number(price),
       currency: currency || null,
       condition: type === "PRODUCT" ? condition : null,
+      garmentCondition:
+        type === "PRODUCT" && condition === "PRE_OWNED" ? garmentCondition : null,
+      offerType: type === "PRODUCT" ? offerType : null,
+      pricingType: type === "PRODUCT" ? pricingType : null,
+      availability,
+      attributes: Object.keys(attrs).length ? attrs : null,
+      listingMode:
+        type === "PRODUCT" && categoryAllowsRent ? listingMode : undefined,
       negotiable,
       servicePricingType:
         type === "SERVICE" ? servicePricingType : null,
@@ -166,10 +373,10 @@ export function ListingEditor({ listing }: Props) {
             ? Number(listing.location.longitude)
             : undefined,
       },
-      // Keep media order in sync — index 0 is cover/primary.
-      ...(isImageListing
-        ? { imageOrder: images.map((i) => i.id) }
-        : { videoOrder: videos.map((v) => v.id) }),
+      // Keep media order in sync — index 0 is cover/primary. Both kinds
+      // may coexist on one listing.
+      imageOrder: images.map((i) => i.id),
+      videoOrder: videos.map((v) => v.id),
     };
 
     setSubmitting(true);
@@ -428,7 +635,12 @@ export function ListingEditor({ listing }: Props) {
               <select
                 id="l-cat"
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setCategoryId(nextId);
+                  const nextCat = findCategory(categories, nextId);
+                  if (!categoryOwnAllowsRent(nextCat)) setListingMode("SALE");
+                }}
                 className={`${inputClass} mt-1`}
               >
                 <option value="">Select a category</option>
@@ -480,16 +692,104 @@ export function ListingEditor({ listing }: Props) {
                   value={condition ?? ""}
                   onChange={(e) =>
                     setCondition(
-                      e.target.value === "" ? null : (e.target.value as "NEW" | "USED"),
+                      e.target.value === "" ? null : (e.target.value as ListingConditionValue),
                     )
                   }
                   className={`${inputClass} mt-1`}
                 >
                   <option value="">Not specified</option>
-                  <option value="NEW">New</option>
-                  <option value="USED">Used</option>
+                  {CONDITION_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
                 </select>
               </div>
+              {condition === "PRE_OWNED" && (
+                <div>
+                  <label htmlFor="l-garment" className={labelClass}>
+                    Garment condition{" "}
+                    <span className="text-muted">(optional)</span>
+                  </label>
+                  <select
+                    id="l-garment"
+                    value={garmentCondition ?? ""}
+                    onChange={(e) =>
+                      setGarmentCondition(
+                        e.target.value === ""
+                          ? null
+                          : (e.target.value as GarmentCondition),
+                      )
+                    }
+                    className={`${inputClass} mt-1`}
+                  >
+                    <option value="">Not graded</option>
+                    {GARMENT_CONDITION_OPTIONS.map((g) => (
+                      <option key={g.value} value={g.value}>{g.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div>
+                <label htmlFor="l-offer" className={labelClass}>
+                  Offer type
+                </label>
+                <select
+                  id="l-offer"
+                  value={offerType ?? ""}
+                  onChange={(e) =>
+                    setOfferType(
+                      e.target.value === ""
+                        ? null
+                        : (e.target.value as ListingOfferType),
+                    )
+                  }
+                  className={`${inputClass} mt-1`}
+                >
+                  <option value="">Not specified</option>
+                  {OFFER_TYPE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="l-ptype" className={labelClass}>
+                  Price type
+                </label>
+                <select
+                  id="l-ptype"
+                  value={pricingType ?? ""}
+                  onChange={(e) =>
+                    setPricingType(
+                      e.target.value === ""
+                        ? null
+                        : (e.target.value as ListingPricingType),
+                    )
+                  }
+                  className={`${inputClass} mt-1`}
+                >
+                  <option value="">Not specified</option>
+                  {PRICING_TYPE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </select>
+              </div>
+              {categoryAllowsRent && (
+                <div>
+                  <label htmlFor="l-mode" className={labelClass}>
+                    Listing mode
+                  </label>
+                  <select
+                    id="l-mode"
+                    value={listingMode}
+                    onChange={(e) =>
+                      setListingMode(e.target.value as "SALE" | "RENT")
+                    }
+                    className={`${inputClass} mt-1`}
+                  >
+                    <option value="SALE">For sale</option>
+                    <option value="RENT">For rent</option>
+                  </select>
+                </div>
+              )}
             </>
           ) : (
             <div>
@@ -521,6 +821,291 @@ export function ListingEditor({ listing }: Props) {
             />
             <span className="text-sm text-foreground">Price negotiable</span>
           </label>
+          <div className="sm:col-span-2">
+            <label htmlFor="l-avail" className={labelClass}>
+              Availability{" "}
+              <span className="text-muted">
+                (manual — shoppers see this status)
+              </span>
+            </label>
+            <select
+              id="l-avail"
+              value={availability}
+              onChange={(e) =>
+                setAvailability(e.target.value as ListingAvailability)
+              }
+              className={`${inputClass} mt-1 sm:max-w-64`}
+            >
+              {AVAILABILITY_OPTIONS.map((a) => (
+                <option key={a.value} value={a.value}>{a.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Fashion details ── */}
+      <section className="rounded-xl border border-border bg-surface p-5">
+        <h2 className="text-sm font-semibold text-foreground">
+          Fashion details
+        </h2>
+        <p className="mt-0.5 text-xs text-muted">
+          Optional attributes shoppers can filter on. Fields shown depend on
+          the listing type and offer type.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {type === "PRODUCT" && (
+            <>
+              <fieldset className="sm:col-span-2">
+                <legend className={labelClass}>Audience</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {AUDIENCE_OPTIONS.map((a) => {
+                    const active = (attributes.audience ?? []).includes(a.value);
+                    return (
+                      <button
+                        key={a.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setAttributes({
+                            ...attributes,
+                            audience: active
+                              ? (attributes.audience ?? []).filter(
+                                  (v) => v !== a.value,
+                                )
+                              : [...(attributes.audience ?? []), a.value],
+                          })
+                        }
+                        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? "border-accent bg-accent-soft text-accent"
+                            : "border-border text-foreground hover:border-border-strong"
+                        }`}
+                      >
+                        {a.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              {offerType !== "FABRIC" && (
+                <>
+                  <div>
+                    <label htmlFor="fa-sizes" className={labelClass}>
+                      Sizes{" "}
+                      <span className="text-muted">(comma separated)</span>
+                    </label>
+                    <input
+                      id="fa-sizes"
+                      value={sizesText}
+                      onChange={(e) => setSizesText(e.target.value)}
+                      placeholder="e.g. S, M, L, XL"
+                      className={`${inputClass} mt-1`}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="fa-colours" className={labelClass}>
+                      Colours{" "}
+                      <span className="text-muted">(comma separated)</span>
+                    </label>
+                    <input
+                      id="fa-colours"
+                      value={coloursText}
+                      onChange={(e) => setColoursText(e.target.value)}
+                      placeholder="e.g. Black, Ankara print"
+                      className={`${inputClass} mt-1`}
+                    />
+                  </div>
+                </>
+              )}
+              <div className={offerType === "FABRIC" ? "sm:col-span-2" : ""}>
+                <label htmlFor="fa-materials" className={labelClass}>
+                  {offerType === "FABRIC"
+                    ? "Fabric type / material"
+                    : "Materials"}{" "}
+                  <span className="text-muted">(comma separated)</span>
+                </label>
+                <input
+                  id="fa-materials"
+                  value={materialsText}
+                  onChange={(e) => setMaterialsText(e.target.value)}
+                  placeholder={
+                    offerType === "FABRIC"
+                      ? "e.g. 100% cotton, Silk"
+                      : "e.g. Cotton, Linen"
+                  }
+                  className={`${inputClass} mt-1`}
+                />
+              </div>
+            </>
+          )}
+          {type === "PRODUCT" && offerType === "FABRIC" && (
+            <>
+              <div>
+                <label htmlFor="fa-funit" className={labelClass}>
+                  Price unit
+                </label>
+                <select
+                  id="fa-funit"
+                  value={fabricUnit}
+                  onChange={(e) => setFabricUnit(e.target.value as FabricUnit | "")}
+                  className={`${inputClass} mt-1`}
+                >
+                  <option value="">Not specified</option>
+                  {FABRIC_UNIT_OPTIONS.map((u) => (
+                    <option key={u.value} value={u.value}>{u.label}</option>
+                  ))}
+                </select>
+              </div>
+              {fabricUnit === "CUSTOM" && (
+                <div>
+                  <label htmlFor="fa-funitlabel" className={labelClass}>
+                    Custom unit
+                  </label>
+                  <input
+                    id="fa-funitlabel"
+                    value={fabricUnitLabel}
+                    onChange={(e) => setFabricUnitLabel(e.target.value)}
+                    placeholder="e.g. Per 6 yards"
+                    className={`${inputClass} mt-1`}
+                  />
+                </div>
+              )}
+              <div>
+                <label htmlFor="fa-fminqty" className={labelClass}>
+                  Minimum purchase
+                </label>
+                <input
+                  id="fa-fminqty"
+                  type="number"
+                  min={1}
+                  value={fabricMinQty}
+                  onChange={(e) => setFabricMinQty(e.target.value)}
+                  className={`${inputClass} mt-1`}
+                />
+              </div>
+              <div>
+                <label htmlFor="fa-fpattern" className={labelClass}>
+                  Colour / pattern
+                </label>
+                <input
+                  id="fa-fpattern"
+                  value={fabricColourPattern}
+                  onChange={(e) => setFabricColourPattern(e.target.value)}
+                  placeholder="e.g. Red & gold Ankara"
+                  className={`${inputClass} mt-1`}
+                />
+              </div>
+            </>
+          )}
+          {type === "PRODUCT" &&
+            (offerType === "MADE_TO_FIT" || offerType === "CUSTOM_DESIGN") && (
+              <>
+                <div>
+                  <label htmlFor="fa-fsource" className={labelClass}>
+                    Fabric source
+                  </label>
+                  <select
+                    id="fa-fsource"
+                    value={fabricSource}
+                    onChange={(e) =>
+                      setFabricSource(e.target.value as FabricSource | "")
+                    }
+                    className={`${inputClass} mt-1`}
+                  >
+                    <option value="">Not specified</option>
+                    {FABRIC_SOURCE_OPTIONS.map((s) => (
+                      <option key={s.value} value={s.value}>{s.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="fa-mmethod" className={labelClass}>
+                    Measurements
+                  </label>
+                  <select
+                    id="fa-mmethod"
+                    value={measurementMethod}
+                    onChange={(e) =>
+                      setMeasurementMethod(e.target.value as MeasurementMethod | "")
+                    }
+                    className={`${inputClass} mt-1`}
+                  >
+                    <option value="">Not specified</option>
+                    {MEASUREMENT_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>{m.label}</option>
+                    ))}
+                  </select>
+                </div>
+                {measurementMethod === "OTHER" && (
+                  <div>
+                    <label htmlFor="fa-mlabel" className={labelClass}>
+                      Measurement arrangement
+                    </label>
+                    <input
+                      id="fa-mlabel"
+                      value={measurementLabel}
+                      onChange={(e) => setMeasurementLabel(e.target.value)}
+                      className={`${inputClass} mt-1`}
+                    />
+                  </div>
+                )}
+                <div>
+                  <label htmlFor="fa-tdays" className={labelClass}>
+                    Turnaround (days)
+                  </label>
+                  <input
+                    id="fa-tdays"
+                    type="number"
+                    min={1}
+                    value={turnaroundDays}
+                    onChange={(e) => setTurnaroundDays(e.target.value)}
+                    className={`${inputClass} mt-1`}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="fa-notes" className={labelClass}>
+                    Customisation details
+                  </label>
+                  <textarea
+                    id="fa-notes"
+                    rows={2}
+                    value={customisationNotes}
+                    onChange={(e) => setCustomisationNotes(e.target.value)}
+                    className={`${inputClass} mt-1`}
+                  />
+                </div>
+              </>
+            )}
+          {type === "SERVICE" && (
+            <>
+              <div>
+                <label htmlFor="fa-sdays" className={labelClass}>
+                  Turnaround (days)
+                </label>
+                <input
+                  id="fa-sdays"
+                  type="number"
+                  min={1}
+                  value={turnaroundDays}
+                  onChange={(e) => setTurnaroundDays(e.target.value)}
+                  className={`${inputClass} mt-1`}
+                />
+              </div>
+              <div>
+                <label htmlFor="fa-appt" className={labelClass}>
+                  Appointments
+                </label>
+                <input
+                  id="fa-appt"
+                  value={appointmentInfo}
+                  onChange={(e) => setAppointmentInfo(e.target.value)}
+                  placeholder="e.g. By appointment only"
+                  className={`${inputClass} mt-1`}
+                />
+              </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -600,13 +1185,12 @@ export function ListingEditor({ listing }: Props) {
       <section className="rounded-xl border border-border bg-surface p-5">
         <h2 className="text-sm font-semibold text-foreground">Media</h2>
         <p className="mt-0.5 text-xs text-muted">
-          {isImageListing
-            ? "Images: 2–10 per listing. The first image is the cover."
-            : "Videos: 1–3 per listing, 30s–3min each. The first video is primary."}
+          Photos: up to 10 per listing — the cover on photo listings.
+          Videos: up to 3 per listing, 30s–3min each — the primary on
+          video listings. Both kinds can coexist.
         </p>
 
-        {isImageListing ? (
-        /* Images — IMAGE listings only */
+        {/* Photos — primary on IMAGE listings, supplementary on VIDEO */}
         <div className="mt-4">
           <p className={labelClass}>Photos ({images.length}/10)</p>
           <ul className="mt-2 space-y-2">
@@ -685,8 +1269,8 @@ export function ListingEditor({ listing }: Props) {
             </label>
           )}
         </div>
-        ) : (
-        /* Videos — VIDEO listings only */
+
+        {/* Videos — primary on VIDEO listings, supplementary on IMAGE */}
         <div className="mt-4">
           <p className={labelClass}>Videos ({videos.length}/3)</p>
           <ul className="mt-2 space-y-2">
@@ -761,7 +1345,6 @@ export function ListingEditor({ listing }: Props) {
             </label>
           )}
         </div>
-        )}
 
         {mediaError && (
           <p role="alert" className="mt-3 text-xs text-danger">{mediaError}</p>

@@ -33,6 +33,8 @@ import {
 import { getStoredToken } from "@/lib/token-storage";
 import { getMyVendor } from "@/lib/vendors";
 import { useAuth } from "./AuthContext";
+import { DeleteAccountSection } from "@/components/account/DeleteAccountSection";
+import { EmailVerificationSection } from "@/components/account/EmailVerificationSection";
 
 const TOTAL_STEPS = 6;
 
@@ -166,6 +168,8 @@ export function AccountPanel() {
         </Link>
       </section>
 
+      <EmailVerificationSection />
+
       {/* Experience navigation — same session, no re-login */}
       <section className="flex w-full flex-col gap-2">
         <Link href="/messages" className={linkClass}>
@@ -229,6 +233,8 @@ export function AccountPanel() {
         >
           Log out
         </button>
+
+        <DeleteAccountSection />
       </section>
     </div>
   );

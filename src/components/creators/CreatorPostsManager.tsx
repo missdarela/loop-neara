@@ -25,6 +25,7 @@ import {
   publishCreatorPost,
   type CreatorPost,
 } from "@/lib/creators-api";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
 
 type Filter = "ALL" | "PUBLISHED" | "DRAFT" | "ARCHIVED";
 
@@ -253,13 +254,10 @@ function PostCard({
   return (
     <div className="group relative aspect-square overflow-hidden rounded-xl bg-black">
       {cover?.type === "VIDEO" ? (
-        <video
+        <VideoPlayer
           src={cover.url}
           poster={cover.thumbnailUrl ?? undefined}
           className="h-full w-full object-cover"
-          muted
-          playsInline
-          preload="metadata"
         />
       ) : cover ? (
         // eslint-disable-next-line @next/next/no-img-element

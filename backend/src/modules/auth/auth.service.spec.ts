@@ -26,6 +26,7 @@ const prisma = {
   user: {
     findUnique: jest.fn(),
     create: jest.fn(),
+    update: jest.fn(),
   },
 };
 const jwtService = { sign: jest.fn().mockReturnValue('loop-neara.jwt') };
@@ -34,11 +35,17 @@ const configService = {
     key === 'GOOGLE_CLIENT_ID' ? CLIENT_ID : undefined,
   ),
 };
+const emailVerification = {
+  issueForUser: jest
+    .fn()
+    .mockResolvedValue({ expiresAt: new Date(), devToken: null }),
+};
 
 const service = new AuthService(
   prisma as never,
   jwtService as never,
   configService as never,
+  emailVerification as never,
 );
 
 const verifyIdToken = jest.fn();
@@ -103,6 +110,11 @@ function createdUser(overrides: Partial<Record<string, unknown>> = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // markEmailVerifiedIfNeeded updates unverified linked accounts —
+  // return the merged user so toPublicUser sees a full record.
+  prisma.user.update.mockImplementation(async (args: {
+    data: Record<string, unknown>;
+  }) => ({ ...existingUser(), ...args.data }));
 });
 
 describe('googleAuth — token verification', () => {
@@ -162,7 +174,7 @@ describe('googleAuth — existing accounts', () => {
       isNewUser: false,
     });
     expect(result).not.toHaveProperty('requiresIntent');
-    // Existing profile data is returned untouched — no create/update ran.
+    // Existing profile data is returned untouched — no create ran.
     expect(prisma.user.create).not.toHaveBeenCalled();
     expect((result as { user: { displayName: string } }).user.displayName).toBe(
       'Ada N.',
@@ -220,6 +232,7 @@ describe('googleAuth — new accounts', () => {
     const result = await service.googleAuth({
       idToken: 'tok',
       primaryIntent: PrimaryIntent.SHOPPER,
+      ageConfirmed: true,
     });
 
     expect(result).toMatchObject({ isNewUser: true, accessToken: 'loop-neara.jwt' });
@@ -233,6 +246,40 @@ describe('googleAuth — new accounts', () => {
       primaryIntent: PrimaryIntent.SHOPPER,
       passwordHash: null,
     });
+    // The declaration is server-stamped — never client-supplied.
+    expect(data.ageConfirmedAt).toBeInstanceOf(Date);
+    expect(data.ageDeclarationVersion).toBe('18-plus-v1');
+    // Google's verified-email claim was enforced — account starts verified.
+    expect(data.emailVerifiedAt).toBeInstanceOf(Date);
+  });
+
+  it('marks a previously-unverified linked account as verified via Google', async () => {
+    useGooglePayload(VERIFIED_PAYLOAD);
+    prisma.user.findUnique.mockResolvedValue(
+      existingUser({ emailVerifiedAt: null }),
+    );
+    prisma.user.update.mockImplementation(async (args: {
+      data: Record<string, unknown>;
+    }) => ({ ...existingUser(), ...args.data }));
+
+    await service.googleAuth({ idToken: 'tok' });
+
+    expect(prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { emailVerifiedAt: expect.any(Date) },
+      }),
+    );
+  });
+
+  it('does not touch emailVerifiedAt when already verified', async () => {
+    useGooglePayload(VERIFIED_PAYLOAD);
+    prisma.user.findUnique.mockResolvedValue(
+      existingUser({ emailVerifiedAt: new Date('2024-01-01') }),
+    );
+
+    await service.googleAuth({ idToken: 'tok' });
+
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
   it('creates a SELLER account (vendor onboarding stays in /sell)', async () => {
@@ -242,6 +289,7 @@ describe('googleAuth — new accounts', () => {
     const result = await service.googleAuth({
       idToken: 'tok',
       primaryIntent: PrimaryIntent.SELLER,
+      ageConfirmed: true,
     });
     expect(result).toMatchObject({ isNewUser: true });
     expect(prisma.user.create.mock.calls[0][0].data.primaryIntent).toBe(
@@ -257,7 +305,7 @@ describe('googleAuth — new accounts', () => {
       name: 'Ada Byron King',
     });
     prisma.user.create.mockResolvedValue(createdUser());
-    await service.googleAuth({ idToken: 'tok', primaryIntent: 'SHOPPER' });
+    await service.googleAuth({ idToken: 'tok', primaryIntent: 'SHOPPER', ageConfirmed: true });
     const data = prisma.user.create.mock.calls[0][0].data;
     expect(data.firstName).toBe('Ada');
     expect(data.lastName).toBe('Byron King');
@@ -269,7 +317,7 @@ describe('googleAuth — new accounts', () => {
       email_verified: true,
     });
     prisma.user.create.mockResolvedValue(createdUser());
-    await service.googleAuth({ idToken: 'tok', primaryIntent: 'SHOPPER' });
+    await service.googleAuth({ idToken: 'tok', primaryIntent: 'SHOPPER', ageConfirmed: true });
     const data = prisma.user.create.mock.calls[0][0].data;
     expect(data.firstName).toBe('quietuser');
     expect(data.lastName).toBe('');
@@ -278,7 +326,7 @@ describe('googleAuth — new accounts', () => {
   it('lowercases the Google email before lookup and create', async () => {
     useGooglePayload({ ...VERIFIED_PAYLOAD, email: 'Ada@Example.COM' });
     prisma.user.create.mockResolvedValue(createdUser());
-    await service.googleAuth({ idToken: 'tok', primaryIntent: 'SHOPPER' });
+    await service.googleAuth({ idToken: 'tok', primaryIntent: 'SHOPPER', ageConfirmed: true });
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
       where: { email: 'ada@example.com' },
     });
@@ -302,8 +350,107 @@ describe('googleAuth — new accounts', () => {
     const result = await service.googleAuth({
       idToken: 'tok',
       primaryIntent: PrimaryIntent.SHOPPER,
+      ageConfirmed: true,
     });
     expect(result).toMatchObject({ isNewUser: false });
     expect((result as { user: { id: string } }).user.id).toBe('user-1');
+  });
+});
+
+describe('googleAuth — 18+ declaration enforcement', () => {
+  beforeEach(() => {
+    useGooglePayload(VERIFIED_PAYLOAD);
+    prisma.user.findUnique.mockResolvedValue(null);
+  });
+
+  it('rejects a new account when ageConfirmed is missing', async () => {
+    await expect(
+      service.googleAuth({ idToken: 'tok', primaryIntent: 'SHOPPER' }),
+    ).rejects.toThrow(/18 years or older/);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(jwtService.sign).not.toHaveBeenCalled();
+  });
+
+  it('rejects a new account when ageConfirmed is false', async () => {
+    await expect(
+      service.googleAuth({
+        idToken: 'tok',
+        primaryIntent: 'SHOPPER',
+        ageConfirmed: false,
+      }),
+    ).rejects.toThrow(/18 years or older/);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('still returns requiresIntent before the age check', async () => {
+    const result = await service.googleAuth({ idToken: 'tok' });
+    expect(result).toMatchObject({ requiresIntent: true });
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('register — 18+ declaration', () => {
+  it('stamps the declaration server-side on account creation', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.create.mockResolvedValue({
+      id: 'u1',
+      email: 'new@example.com',
+      username: 'newbie',
+      firstName: 'New',
+      lastName: 'User',
+      displayName: null,
+      avatarUrl: null,
+      primaryIntent: PrimaryIntent.SHOPPER,
+      ageConfirmedAt: new Date(),
+      createdAt: new Date(),
+    });
+
+    await service.register({
+      email: 'New@Example.com',
+      username: 'newbie',
+      password: 'password123',
+      firstName: 'New',
+      lastName: 'User',
+      ageConfirmed: true,
+    } as never);
+
+    const data = prisma.user.create.mock.calls[0][0].data;
+    expect(data.ageConfirmedAt).toBeInstanceOf(Date);
+    expect(data.ageDeclarationVersion).toBe('18-plus-v1');
+    expect(data.passwordHash).toBeTruthy();
+    expect(data.passwordHash).not.toBe('password123');
+    // A verification email is issued for the new account.
+    expect(emailVerification.issueForUser).toHaveBeenCalledWith('u1');
+  });
+
+  it('still returns the session when verification delivery fails', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.create.mockResolvedValue({
+      id: 'u2',
+      email: 'two@example.com',
+      username: 'two',
+      firstName: 'Two',
+      lastName: 'User',
+      displayName: null,
+      avatarUrl: null,
+      primaryIntent: PrimaryIntent.SHOPPER,
+      ageConfirmedAt: new Date(),
+      createdAt: new Date(),
+    });
+    emailVerification.issueForUser.mockRejectedValueOnce(
+      new Error('resend down'),
+    );
+
+    const result = await service.register({
+      email: 'two@example.com',
+      username: 'two',
+      password: 'password123',
+      firstName: 'Two',
+      lastName: 'User',
+      ageConfirmed: true,
+    } as never);
+
+    expect(result.accessToken).toBe('loop-neara.jwt');
+    expect(result.user.email).toBe('two@example.com');
   });
 });

@@ -13,7 +13,9 @@ import {
 import { FyndLogo } from "../brand/FyndLogo";
 import { safeRedirectPath, useAuth } from "./AuthContext";
 import { GoogleSignInButton } from "./GoogleSignInButton";
+import { IntentPicker } from "./IntentPicker";
 import { UsernameAvailabilityHint } from "./UsernameAvailabilityHint";
+import type { PrimaryIntent } from "@/types/auth";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_MIN = 8;
@@ -26,6 +28,7 @@ interface FieldErrors {
   email?: string;
   password?: string;
   confirmPassword?: string;
+  age?: string;
 }
 
 const inputClass =
@@ -66,6 +69,13 @@ export function RegisterForm({ next }: { next?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // Google sign-up continuation: a brand-new Google account first gets
+  // requiresIntent, then re-posts the same idToken with intent + age.
+  const [googlePending, setGooglePending] = useState<{
+    idToken: string;
+    intent: PrimaryIntent | null;
+  } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -93,6 +103,8 @@ export function RegisterForm({ next }: { next?: string }) {
       errors.password = `Password must be at most ${PASSWORD_MAX} characters.`;
     if (confirmPassword !== password)
       errors.confirmPassword = "Passwords do not match.";
+    if (!ageConfirmed)
+      errors.age = "Please confirm that you are 18 years or older.";
 
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -107,7 +119,35 @@ export function RegisterForm({ next }: { next?: string }) {
     setFormError(null);
     setSubmitting(true);
     try {
-      await loginWithGoogle(idToken);
+      const result = await loginWithGoogle(idToken, undefined, ageConfirmed);
+      if ("requiresIntent" in result) {
+        // New Google account — ask SHOPPER/SELLER, then re-post.
+        setGooglePending({ idToken, intent: null });
+        return;
+      }
+      continueAfterAuth();
+    } catch (error) {
+      setFormError(
+        error instanceof ApiError
+          ? error.message
+          : "Google sign-in failed. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleGoogleIntentConfirm() {
+    if (!googlePending?.intent) return;
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      await loginWithGoogle(
+        googlePending.idToken,
+        googlePending.intent,
+        ageConfirmed,
+      );
+      setGooglePending(null);
       continueAfterAuth();
     } catch (error) {
       setFormError(
@@ -132,6 +172,7 @@ export function RegisterForm({ next }: { next?: string }) {
         username: normalizeUsername(username),
         email: email.trim(),
         password,
+        ageConfirmed: true,
       });
       continueAfterAuth();
     } catch (error) {
@@ -283,32 +324,87 @@ export function RegisterForm({ next }: { next?: string }) {
         ) : null}
       </div>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {submitting ? "Creating account…" : "Create account"}
-      </button>
+      {googlePending ? (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-base font-semibold text-foreground">
+            One more step
+          </h2>
+          <p className="text-sm text-muted">What are you here to do?</p>
+          <IntentPicker
+            value={googlePending.intent}
+            onChange={(intent) =>
+              setGooglePending((p) => (p ? { ...p, intent } : p))
+            }
+            disabled={submitting}
+          />
+          <button
+            type="button"
+            onClick={() => void handleGoogleIntentConfirm()}
+            disabled={!googlePending.intent || submitting}
+            className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? "Creating account…" : "Continue"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setGooglePending(null)}
+            disabled={submitting}
+            className="text-sm text-muted hover:text-foreground"
+          >
+            Back
+          </button>
+        </div>
+      ) : (
+        <>
+          <div>
+            <label className="flex items-start gap-3 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={ageConfirmed}
+                onChange={(event) => {
+                  setAgeConfirmed(event.target.checked);
+                  if (event.target.checked) {
+                    setFieldErrors((e) => ({ ...e, age: undefined }));
+                  }
+                }}
+                disabled={submitting}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+              />
+              <span>I confirm that I am 18 years or older.</span>
+            </label>
+            {fieldErrors.age ? (
+              <p className={errorClass}>{fieldErrors.age}</p>
+            ) : null}
+          </div>
 
-      <div className="flex items-center gap-3" aria-hidden="true">
-        <span className="h-px flex-1 bg-border" />
-        <span className="text-xs text-muted">or</span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? "Creating account…" : "Create account"}
+          </button>
 
-      <GoogleSignInButton
-        onCredential={(idToken) => void handleGoogleCredential(idToken)}
-        onError={setFormError}
-        disabled={submitting}
-      />
+          <div className="flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted">or</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
 
-      <p className="text-sm text-muted">
-        Already have an account?{" "}
-        <Link href="/login" className="text-accent hover:text-accent-hover">
-          Log in
-        </Link>
-      </p>
+          <GoogleSignInButton
+            onCredential={(idToken) => void handleGoogleCredential(idToken)}
+            onError={setFormError}
+            disabled={submitting}
+          />
+
+          <p className="text-sm text-muted">
+            Already have an account?{" "}
+            <Link href="/login" className="text-accent hover:text-accent-hover">
+              Log in
+            </Link>
+          </p>
+        </>
+      )}
     </form>
   );
 }

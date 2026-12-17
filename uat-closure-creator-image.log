@@ -1,0 +1,4 @@
+{"step":"image_uploaded","postId":"cmxnqxjm800biq18cw52antbe","type":"IMAGE","urlHost":"res.cloudinary.com","before":0,"after":1,"publicId":"loop-neara/creator-posts/cmxnqxjm800biq18cw52antbe/kwci1mojmc5an3e4cdp6"}
+{"step":"browser_render_verified","username":"pw_cr_mxnp86sl","postId":"cmxnqxjm800biq18cw52antbe","srcHost":"res.cloudinary.com"}
+{"step":"verification_complete","postId":"cmxnqxjm800biq18cw52antbe","publicId":"loop-neara/creator-posts/cmxnqxjm800biq18cw52antbe/kwci1mojmc5an3e4cdp6"}
+{"step":"cleanup_verify","deleteStatus":200,"remainingDbPosts":0,"cloudinaryImageCount":0}

@@ -20,10 +20,16 @@ import { deleteListingMedia } from "@/lib/listing-media";
 import type {
   CreateListingDraft,
   DiscoveryRadiusKm,
+  FashionAttributes,
+  GarmentCondition,
+  ListingAvailability,
   ListingCondition,
   ListingImageDraft,
   ListingLocationDraft,
   ListingMediaMode,
+  ListingMode,
+  ListingOfferType,
+  ListingPricingType,
   ListingType,
   ListingVideoDraft,
   LocationMethod,
@@ -42,8 +48,23 @@ interface CreateListingContextValue {
   /** Confirms a format switch — clears incompatible media (and revokes
       their preview URLs) then sets the mode. */
   switchMediaMode: (mode: ListingMediaMode) => void;
-  /** Stores the Screen 2 category selection (id + display name). */
-  setCategory: (categoryId: string | null, categoryName?: string | null) => void;
+  /** Stores the Screen 2 category selection (id + display name + rent capability). */
+  setCategory: (
+    categoryId: string | null,
+    categoryName?: string | null,
+    categoryAllowsRent?: boolean,
+  ) => void;
+  /** PRODUCT only — SALE or RENT; ignored for SERVICE drafts. */
+  setListingMode: (mode: ListingMode) => void;
+  /** PRODUCT only — fashion offer type (RTW / made-to-fit / fabric / custom). */
+  setOfferType: (offerType: ListingOfferType) => void;
+  /** Stores the Screen 3 fashion fields — attributes and manual status. */
+  setFashion: (fashion: {
+    garmentCondition?: GarmentCondition | null;
+    pricingType?: ListingPricingType | null;
+    availability?: ListingAvailability;
+    attributes?: FashionAttributes | null;
+  }) => void;
   /** Appends a validated video to the list (max enforced by Screen 3). */
   addVideo: (video: ListingVideoDraft) => void;
   /** Patches one video by id — revokes a replaced preview object URL. */
@@ -99,6 +120,8 @@ export function CreateListingProvider({ children }: { children: ReactNode }) {
     type: "PRODUCT",
     categoryId: null,
     categoryName: null,
+    categoryAllowsRent: false,
+    listingMode: "SALE",
     videos: [],
     mediaMode: "VIDEO",
     images: [],
@@ -108,6 +131,11 @@ export function CreateListingProvider({ children }: { children: ReactNode }) {
     price: "",
     currency: "NGN",
     condition: null,
+    garmentCondition: null,
+    offerType: null,
+    pricingType: null,
+    availability: "AVAILABLE",
+    attributes: null,
     negotiable: false,
     servicePricingType: null,
     locationMethod: null,
@@ -116,18 +144,34 @@ export function CreateListingProvider({ children }: { children: ReactNode }) {
   });
 
   const setType = useCallback((type: ListingType) => {
-    // Category validity depends on type — switching types clears it.
+    // Category validity depends on type — switching types clears it,
+    // along with the mode and fashion fields derived from that type.
     setDraft((d) =>
-      d.type === type ? d : { ...d, type, categoryId: null, categoryName: null },
+      d.type === type
+        ? d
+        : {
+            ...d,
+            type,
+            categoryId: null,
+            categoryName: null,
+            categoryAllowsRent: false,
+            listingMode: "SALE",
+            condition: null,
+            garmentCondition: null,
+            offerType: null,
+            pricingType: null,
+            attributes: null,
+          },
     );
   }, []);
 
   const setMediaMode = useCallback(
     (mode: ListingMediaMode): boolean => {
       if (draft.mediaMode === mode) return true;
+      // mediaMode is locked on the backend at listing creation — ANY
+      // existing media means switching formats discards the draft row.
       const hasBlockingMedia =
-        (mode === "IMAGE" && draft.videos.length > 0) ||
-        (mode === "VIDEO" && draft.images.length > 0);
+        draft.videos.length > 0 || draft.images.length > 0;
       if (hasBlockingMedia) return false;
       setDraft((d) => ({ ...d, mediaMode: mode }));
       return true;
@@ -136,17 +180,16 @@ export function CreateListingProvider({ children }: { children: ReactNode }) {
   );
 
   const switchMediaMode = useCallback((mode: ListingMediaMode) => {
-    // Media format is locked on the backend at listing creation — a row
-    // created as VIDEO can never accept images. If the draft was already
-    // persisted, its incompatible uploaded media is removed server-side
-    // (best-effort) and the listingId is detached so the next upload
-    // creates a fresh draft in the new mode. The abandoned row is no
-    // different from a wizard draft left mid-creation.
-    const staleVideos = mode === "IMAGE" ? draft.videos : [];
-    const staleImages = mode === "VIDEO" ? draft.images : [];
+    // mediaMode is locked on the backend at listing creation — a row
+    // created as VIDEO can never become IMAGE. If the draft was already
+    // persisted, its uploaded media is removed server-side (best-effort)
+    // and the listingId is detached so the next upload creates a fresh
+    // draft in the new mode. BOTH media kinds are cleared — uploaded ids
+    // all belong to the abandoned row. The abandoned row is no different
+    // from a wizard draft left mid-creation.
     const staleIds = [
-      ...staleVideos.map((m) => m.uploadedVideoId),
-      ...staleImages.map((m) => m.uploadedImageId),
+      ...draft.videos.map((m) => m.uploadedVideoId),
+      ...draft.images.map((m) => m.uploadedImageId),
     ].filter((id): id is string => Boolean(id));
     if (draft.listingId) {
       for (const mediaId of staleIds) {
@@ -157,24 +200,61 @@ export function CreateListingProvider({ children }: { children: ReactNode }) {
     }
     setDraft((d) => {
       if (d.mediaMode === mode) return d;
-      // Switching formats discards the incompatible side — the caller
-      // obtained confirmation first. Preview URLs are revoked here.
-      if (mode === "IMAGE") {
-        for (const v of d.videos) {
-          if (v.previewUrl) URL.revokeObjectURL(v.previewUrl);
-        }
-        return { ...d, mediaMode: mode, videos: [], listingId: null };
+      // Switching formats discards ALL media — the caller obtained
+      // confirmation first. Preview URLs are revoked here.
+      for (const v of d.videos) {
+        if (v.previewUrl) URL.revokeObjectURL(v.previewUrl);
       }
       for (const i of d.images) {
         if (i.previewUrl) URL.revokeObjectURL(i.previewUrl);
       }
-      return { ...d, mediaMode: mode, images: [], listingId: null };
+      return {
+        ...d,
+        mediaMode: mode,
+        videos: [],
+        images: [],
+        listingId: null,
+      };
     });
   }, [draft.listingId, draft.videos, draft.images]);
 
   const setCategory = useCallback(
-    (categoryId: string | null, categoryName: string | null = null) => {
-      setDraft((d) => ({ ...d, categoryId, categoryName }));
+    (
+      categoryId: string | null,
+      categoryName: string | null = null,
+      categoryAllowsRent = false,
+    ) => {
+      setDraft((d) => ({
+        ...d,
+        categoryId,
+        categoryName,
+        categoryAllowsRent,
+        // RENT only survives while the category supports it.
+        listingMode:
+          d.type === "PRODUCT" && categoryAllowsRent ? d.listingMode : "SALE",
+      }));
+    },
+    [],
+  );
+
+  const setListingMode = useCallback((mode: ListingMode) => {
+    setDraft((d) =>
+      d.type === "PRODUCT" && d.categoryAllowsRent ? { ...d, listingMode: mode } : d,
+    );
+  }, []);
+
+  const setOfferType = useCallback((offerType: ListingOfferType) => {
+    setDraft((d) => (d.type === "PRODUCT" ? { ...d, offerType } : d));
+  }, []);
+
+  const setFashion = useCallback(
+    (fashion: {
+      garmentCondition?: GarmentCondition | null;
+      pricingType?: ListingPricingType | null;
+      availability?: ListingAvailability;
+      attributes?: FashionAttributes | null;
+    }) => {
+      setDraft((d) => ({ ...d, ...fashion }));
     },
     [],
   );
@@ -337,6 +417,8 @@ export function CreateListingProvider({ children }: { children: ReactNode }) {
         type: "PRODUCT",
         categoryId: null,
         categoryName: null,
+        categoryAllowsRent: false,
+        listingMode: "SALE",
         videos: [],
         mediaMode: "VIDEO",
         images: [],
@@ -346,6 +428,11 @@ export function CreateListingProvider({ children }: { children: ReactNode }) {
         price: "",
         currency: "NGN",
         condition: null,
+        garmentCondition: null,
+        offerType: null,
+        pricingType: null,
+        availability: "AVAILABLE",
+        attributes: null,
         negotiable: false,
         servicePricingType: null,
         locationMethod: null,
@@ -363,6 +450,9 @@ export function CreateListingProvider({ children }: { children: ReactNode }) {
         setMediaMode,
         switchMediaMode,
         setCategory,
+        setListingMode,
+        setOfferType,
+        setFashion,
         addVideo,
         updateVideo,
         removeVideo,

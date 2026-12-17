@@ -9,6 +9,7 @@ import { ListingBackButton } from "@/components/listings/ListingBackButton";
 import { ContactActions } from "@/components/contact/ContactActions";
 import { EngagementBar } from "@/components/engagement/EngagementBar";
 import { FeedGridCard } from "@/components/feed/FeedGridCard";
+import { ReportButton } from "@/components/safety/ReportButton";
 
 // Listing content changes constantly — never serve a build-time snapshot.
 export const dynamic = "force-dynamic";
@@ -24,6 +25,62 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: "$",
   GBP: "£",
   EUR: "€",
+};
+
+const CONDITION_LABELS: Record<string, string> = {
+  NEW: "New",
+  PRE_OWNED: "Pre-owned",
+  USED: "Used",
+  LIKE_NEW: "Like new",
+  FAIRLY_USED: "Fairly used",
+  REFURBISHED: "Refurbished",
+};
+
+const GARMENT_CONDITION_LABELS: Record<string, string> = {
+  LIKE_NEW: "Like new",
+  GOOD: "Good",
+  FAIR: "Fair",
+};
+
+const OFFER_TYPE_LABELS: Record<string, string> = {
+  READY_TO_WEAR: "Ready-to-Wear",
+  MADE_TO_FIT: "Made-to-Fit",
+  FABRIC: "Fabric",
+  CUSTOM_DESIGN: "Custom Design",
+};
+
+const AVAILABILITY_LABELS: Record<string, string> = {
+  AVAILABLE: "Available",
+  ON_ORDER: "On order",
+  LIMITED_AVAILABILITY: "Limited availability",
+  OUT_OF_STOCK: "Out of stock",
+};
+
+const FABRIC_UNIT_LABELS: Record<string, string> = {
+  YARD: "per yard",
+  METRE: "per metre",
+  PIECE: "per piece",
+  CUSTOM: "",
+};
+
+const AUDIENCE_LABELS: Record<string, string> = {
+  WOMEN: "Women",
+  MEN: "Men",
+  UNISEX: "Unisex",
+  BABY: "Baby",
+  CHILDREN: "Children",
+};
+
+const FABRIC_SOURCE_LABELS: Record<string, string> = {
+  VENDOR: "Vendor supplies fabric",
+  CUSTOMER: "Customer supplies fabric",
+};
+
+const MEASUREMENT_LABELS: Record<string, string> = {
+  IN_PERSON: "In person",
+  SELF: "Self-measurement guide",
+  VIDEO_CALL: "Video call",
+  OTHER: "Other",
 };
 
 function formatPrice(price: string | number | null, currency: string): string {
@@ -70,6 +127,63 @@ export default async function ListingDetailPage({ params }: PageProps) {
         .join(", ") || listing.location.addressLine
     : null;
 
+  // Spec rows from the fashion attributes JSON — only non-empty values.
+  const attrs = listing.attributes ?? {};
+  const specRows: { label: string; value: string }[] = [];
+  if (attrs.audience?.length)
+    specRows.push({
+      label: "For",
+      value: attrs.audience.map((a) => AUDIENCE_LABELS[a] ?? a).join(", "),
+    });
+  if (attrs.sizes?.length)
+    specRows.push({ label: "Sizes", value: attrs.sizes.join(", ") });
+  if (attrs.colours?.length)
+    specRows.push({ label: "Colours", value: attrs.colours.join(", ") });
+  if (attrs.materials?.length)
+    specRows.push({ label: "Materials", value: attrs.materials.join(", ") });
+  if (attrs.fabric) {
+    const f = attrs.fabric;
+    const unit =
+      f.unit === "CUSTOM"
+        ? (f.unitLabel ?? "per unit")
+        : (FABRIC_UNIT_LABELS[f.unit ?? ""] ?? "");
+    if (unit) specRows.push({ label: "Sold", value: unit });
+    if (f.minQuantity != null)
+      specRows.push({ label: "Minimum order", value: String(f.minQuantity) });
+    if (f.colourPattern)
+      specRows.push({ label: "Colour / pattern", value: f.colourPattern });
+  }
+  if (attrs.madeToFit) {
+    const m = attrs.madeToFit;
+    if (m.fabricSource)
+      specRows.push({
+        label: "Fabric",
+        value: FABRIC_SOURCE_LABELS[m.fabricSource] ?? m.fabricSource,
+      });
+    if (m.measurementMethod)
+      specRows.push({
+        label: "Measurements",
+        value:
+          (MEASUREMENT_LABELS[m.measurementMethod] ?? m.measurementMethod) +
+          (m.measurementMethod === "OTHER" && m.measurementMethodLabel
+            ? ` — ${m.measurementMethodLabel}`
+            : ""),
+      });
+    if (m.turnaroundDays != null)
+      specRows.push({ label: "Turnaround", value: `${m.turnaroundDays} days` });
+    if (m.customisationNotes)
+      specRows.push({ label: "Customisation", value: m.customisationNotes });
+  }
+  if (attrs.service) {
+    if (attrs.service.turnaroundDays != null)
+      specRows.push({
+        label: "Turnaround",
+        value: `${attrs.service.turnaroundDays} days`,
+      });
+    if (attrs.service.appointmentInfo)
+      specRows.push({ label: "Appointments", value: attrs.service.appointmentInfo });
+  }
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 py-6">
       <ListingBackButton />
@@ -79,30 +193,47 @@ export default async function ListingDetailPage({ params }: PageProps) {
 
         {/* Details */}
         <div className="flex min-w-0 flex-col">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            {listing.type === "SERVICE" ? "Service" : "Product"} ·{" "}
-            {listing.category.name}
+          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted">
+            {listing.type === "SERVICE"
+              ? "Fashion service"
+              : (OFFER_TYPE_LABELS[listing.offerType ?? ""] ?? "Product")}{" "}
+            · {listing.category.name}
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">
             {listing.title}
           </h1>
 
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <p className="text-2xl font-bold">
-              {formatPrice(listing.price, listing.currency)}
+              {listing.pricingType === "STARTING_PRICE" &&
+              formatPrice(listing.price, listing.currency)
+                ? `From ${formatPrice(listing.price, listing.currency)}`
+                : formatPrice(listing.price, listing.currency)}
             </p>
             {listing.negotiable && (
               <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
                 Negotiable
               </span>
             )}
+            {listing.listingMode === "RENT" && (
+              <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
+                For rent
+              </span>
+            )}
+            {listing.availability && listing.availability !== "AVAILABLE" && (
+              <span className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-muted">
+                {AVAILABILITY_LABELS[listing.availability] ??
+                  listing.availability}
+              </span>
+            )}
           </div>
 
           <p className="mt-1 text-sm text-muted">
             {listing.type === "PRODUCT" && listing.condition
-              ? listing.condition === "NEW"
-                ? "Condition: New"
-                : "Condition: Used"
+              ? `Condition: ${CONDITION_LABELS[listing.condition] ?? listing.condition}` +
+                (listing.garmentCondition
+                  ? ` (${GARMENT_CONDITION_LABELS[listing.garmentCondition] ?? listing.garmentCondition})`
+                  : "")
               : listing.servicePricingType === "STARTING_FROM"
                 ? "Starting from this price"
                 : "Fixed price"}
@@ -121,6 +252,20 @@ export default async function ListingDetailPage({ params }: PageProps) {
             </p>
           )}
 
+          {/* Fashion attributes — sizes, colours, fabric details, … */}
+          {specRows.length > 0 && (
+            <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2">
+              {specRows.map((row) => (
+                <div key={row.label} className="flex gap-2 text-sm">
+                  <dt className="shrink-0 font-semibold text-muted">
+                    {row.label}:
+                  </dt>
+                  <dd className="min-w-0 text-foreground">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
           {/* Engagement — reactions, comments, save, share. */}
           <div className="mt-6 border-t border-border pt-4">
             <EngagementBar
@@ -131,6 +276,13 @@ export default async function ListingDetailPage({ params }: PageProps) {
               initialTotal={listing.reactionCount}
               initialCommentCount={listing.commentCount}
             />
+            <div className="mt-3">
+              <ReportButton
+                targetType="LISTING"
+                targetId={listing.id}
+                targetLabel={listing.title}
+              />
+            </div>
           </div>
 
           {/* Store — links through to the public store page; contact
@@ -159,11 +311,17 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 <p className="text-xs text-muted">View store</p>
               </div>
             </Link>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <ContactActions
                 storeId={listing.store.id}
                 listingId={listing.id}
                 contact={listing.store.contact}
+              />
+              <ReportButton
+                targetType="STORE"
+                targetId={listing.store.id}
+                targetLabel={listing.store.name}
+                label="Report store"
               />
             </div>
           </div>

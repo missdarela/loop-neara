@@ -253,7 +253,7 @@ describe('MessagesService', () => {
         id: CONV_ID,
         createdAt: new Date(),
         lastMessageAt: null,
-        store: { id: STORE_ID, name: 'S', slug: 's', logoUrl: null },
+        store: { id: STORE_ID, name: 'S', slug: 's', logoUrl: null, canMessage: true },
         listing: { id: LISTING_ID, title: 'L', slug: 'l' },
         participants: [
           { userId: SHOPPER, joinedAt: new Date(), lastReadAt: null, user: { id: SHOPPER } },

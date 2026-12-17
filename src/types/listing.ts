@@ -6,11 +6,89 @@
 
 export type ListingType = "PRODUCT" | "SERVICE";
 
+/** PRODUCT transaction mode — mirrors backend ListingMode enum. */
+export type ListingMode = "SALE" | "RENT";
+
 /** Listing media format — mirrors backend ListingMediaMode enum. */
 export type ListingMediaMode = "VIDEO" | "IMAGE";
 
-/** Product condition — mirrors backend ListingCondition enum (subset used in UI). */
-export type ListingCondition = "NEW" | "USED";
+/**
+ * Product condition — mirrors the backend ListingCondition enum.
+ * NEW and PRE_OWNED are the fashion-marketplace values; the legacy
+ * values remain for backward compatibility with older records.
+ */
+export type ListingCondition =
+  | "NEW"
+  | "PRE_OWNED"
+  | "USED"
+  | "LIKE_NEW"
+  | "FAIRLY_USED"
+  | "REFURBISHED";
+
+/** Garment grade — only meaningful on PRE_OWNED products. */
+export type GarmentCondition = "LIKE_NEW" | "GOOD" | "FAIR";
+
+/** Fashion offer type — mirrors backend ListingOfferType enum. */
+export type ListingOfferType =
+  | "READY_TO_WEAR"
+  | "MADE_TO_FIT"
+  | "FABRIC"
+  | "CUSTOM_DESIGN";
+
+/** Product pricing mode — mirrors backend ListingPricingType enum. */
+export type ListingPricingType = "FIXED_PRICE" | "STARTING_PRICE";
+
+/** Manual availability — mirrors backend ListingAvailability enum. */
+export type ListingAvailability =
+  | "AVAILABLE"
+  | "ON_ORDER"
+  | "LIMITED_AVAILABILITY"
+  | "OUT_OF_STOCK";
+
+/** Audiences a fashion listing can target. */
+export type FashionAudience = "WOMEN" | "MEN" | "UNISEX" | "BABY" | "CHILDREN";
+
+/** Fabric units for FABRIC listings. */
+export type FabricUnit = "YARD" | "METRE" | "PIECE" | "CUSTOM";
+
+/** Who supplies the fabric for made-to-fit / custom-design listings. */
+export type FabricSource = "VENDOR" | "CUSTOMER";
+
+/** Measurement arrangements for made-to-fit listings. */
+export type MeasurementMethod =
+  | "IN_PERSON"
+  | "SELF"
+  | "VIDEO_CALL"
+  | "OTHER";
+
+/**
+ * Fashion attributes stored as Listing.attributes JSON — mirrors the
+ * backend sanitizer's canonical shape (unknown keys are dropped
+ * server-side).
+ */
+export interface FashionAttributes {
+  audience?: FashionAudience[];
+  sizes?: string[];
+  colours?: string[];
+  materials?: string[];
+  fabric?: {
+    unit?: FabricUnit;
+    unitLabel?: string;
+    minQuantity?: number;
+    colourPattern?: string;
+  };
+  madeToFit?: {
+    fabricSource?: FabricSource;
+    measurementMethod?: MeasurementMethod;
+    measurementMethodLabel?: string;
+    turnaroundDays?: number;
+    customisationNotes?: string;
+  };
+  service?: {
+    turnaroundDays?: number;
+    appointmentInfo?: string;
+  };
+}
 
 /** Service pricing type — mirrors backend ServicePricingType enum. */
 export type ServicePricingType = "FIXED" | "STARTING_FROM";
@@ -97,6 +175,10 @@ export interface CreateListingDraft {
   categoryId: string | null;
   /** Selected category display name (Screen 2) — cached for the Screen 7 review. */
   categoryName: string | null;
+  /** Screen 2 — whether the selected category supports rental listings. */
+  categoryAllowsRent: boolean;
+  /** PRODUCT only — SALE (default) or RENT where the category allows it. */
+  listingMode: ListingMode;
   /** Screen 3 — 1–3 videos; index 0 is the primary/cover video. */
   videos: ListingVideoDraft[];
   /** Media format — selected on Screen 1; VIDEO or IMAGE. */
@@ -113,8 +195,18 @@ export interface CreateListingDraft {
   price: string;
   /** Screen 5 — ISO 4217 currency code, defaults to NGN. */
   currency: string;
-  /** Screen 5 — PRODUCT only: NEW or USED. */
+  /** Screen 5 — PRODUCT only: NEW or PRE_OWNED (legacy values tolerated). */
   condition: ListingCondition | null;
+  /** Screen 5 — PRE_OWNED products only: LIKE_NEW / GOOD / FAIR. */
+  garmentCondition: GarmentCondition | null;
+  /** PRODUCT only — fashion offer type chosen on Screen 1/3. */
+  offerType: ListingOfferType | null;
+  /** Screen 5 — PRODUCT only: FIXED_PRICE or STARTING_PRICE. */
+  pricingType: ListingPricingType | null;
+  /** Screen 3 — manual availability status for the listing. */
+  availability: ListingAvailability;
+  /** Screen 3 — fashion attributes (audience, sizes, fabric, …). */
+  attributes: FashionAttributes | null;
   /** Screen 5 — whether price is open to negotiation. */
   negotiable: boolean;
   /** Screen 5 — SERVICE only: FIXED or STARTING_FROM. */

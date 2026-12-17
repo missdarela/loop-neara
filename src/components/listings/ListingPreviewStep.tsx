@@ -48,7 +48,7 @@ import {
 import { useCreateListing } from "./CreateListingContext";
 import { ListingWizardShell } from "./ListingWizardShell";
 
-const STEP = 7;
+const STEP = 8;
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   NGN: "₦",
@@ -59,7 +59,36 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 
 const CONDITION_LABELS: Record<string, string> = {
   NEW: "New",
+  PRE_OWNED: "Pre-owned",
   USED: "Used",
+  LIKE_NEW: "Like new",
+  FAIRLY_USED: "Fairly used",
+  REFURBISHED: "Refurbished",
+};
+
+const GARMENT_CONDITION_LABELS: Record<string, string> = {
+  LIKE_NEW: "Like new",
+  GOOD: "Good",
+  FAIR: "Fair",
+};
+
+const OFFER_TYPE_LABELS: Record<string, string> = {
+  READY_TO_WEAR: "Ready-to-Wear",
+  MADE_TO_FIT: "Made-to-Fit",
+  FABRIC: "Fabric",
+  CUSTOM_DESIGN: "Custom Design",
+};
+
+const PRICING_TYPE_LABELS: Record<string, string> = {
+  FIXED_PRICE: "Fixed price",
+  STARTING_PRICE: "Starting price",
+};
+
+const AVAILABILITY_LABELS: Record<string, string> = {
+  AVAILABLE: "Available",
+  ON_ORDER: "On order",
+  LIMITED_AVAILABILITY: "Limited availability",
+  OUT_OF_STOCK: "Out of stock",
 };
 
 const PRICING_LABELS: Record<string, string> = {
@@ -163,8 +192,10 @@ export function ListingPreviewStep() {
     draft.location.longitude != null;
   const isImageListing = draft.mediaMode === "IMAGE";
 
-  // VIDEO listings: every video uploaded, in the 30s–3min window, ≤3 total.
+  // Primary-format requirements (mediaMode) — the OTHER kind is
+  // optional supplementary media on both formats.
   const videos = draft.videos;
+  const images = draft.images;
   const allVideosUploaded =
     videos.length > 0 &&
     videos.every(
@@ -177,10 +208,14 @@ export function ListingPreviewStep() {
       v.durationSeconds <= MAX_VIDEO_SECONDS,
   );
 
-  // IMAGE listings: 2–10 images, all uploaded.
-  const images = draft.images;
   const allImagesUploaded =
     images.length >= MIN_IMAGES_PER_LISTING &&
+    images.length <= MAX_IMAGES_PER_LISTING &&
+    images.every(
+      (i) => i.uploadStatus === "uploaded" && i.uploadedImageId && i.url,
+    );
+  // Supplementary photos on a VIDEO listing — any count 1–10, all uploaded.
+  const supplementaryImagesOk =
     images.length <= MAX_IMAGES_PER_LISTING &&
     images.every(
       (i) => i.uploadStatus === "uploaded" && i.uploadedImageId && i.url,
@@ -204,6 +239,12 @@ export function ListingPreviewStep() {
         label: "all images to finish uploading (fix or remove failures)",
         href: "/listings/new/images",
       });
+    // Supplementary videos are optional but must satisfy the same rules.
+    if (videos.length > MAX_VIDEOS_PER_LISTING || (videos.length > 0 && (!allVideosUploaded || !durationsValid)))
+      missing.push({
+        label: "supplementary videos to finish uploading or be removed",
+        href: "/listings/new/images",
+      });
   } else {
     if (videos.length === 0)
       missing.push({ label: "at least one video", href: "/listings/new/video" });
@@ -222,13 +263,35 @@ export function ListingPreviewStep() {
         label: "videos between 30 seconds and 3 minutes",
         href: "/listings/new/video",
       });
+    // Supplementary photos are optional but must satisfy the same rules.
+    if (images.length > 0 && !supplementaryImagesOk)
+      missing.push({
+        label: "supplementary photos to finish uploading or be removed",
+        href: "/listings/new/video",
+      });
   }
   if (!draft.categoryId) missing.push({ label: "a category", href: "/listings/new/category" });
   if (!draft.title.trim()) missing.push({ label: "a title", href: "/listings/new/details" });
   if (!draft.description.trim()) missing.push({ label: "a description", href: "/listings/new/details" });
+  if (isProduct && !draft.offerType)
+    missing.push({ label: "an offer type", href: "/listings/new/options" });
+  if (!draft.attributes || Object.keys(draft.attributes).length === 0) {
+    // Attributes are optional — but FABRIC needs a unit and
+    // made-to-fit/custom need a fabric source to publish.
+    if (isProduct && draft.offerType === "FABRIC" && !draft.attributes?.fabric?.unit)
+      missing.push({ label: "a fabric price unit", href: "/listings/new/options" });
+    if (
+      isProduct &&
+      (draft.offerType === "MADE_TO_FIT" || draft.offerType === "CUSTOM_DESIGN") &&
+      !draft.attributes?.madeToFit?.fabricSource
+    )
+      missing.push({ label: "who supplies the fabric", href: "/listings/new/options" });
+  }
   if (!hasValidPrice) missing.push({ label: "a price", href: "/listings/new/price" });
   if (isProduct && !draft.condition)
     missing.push({ label: "a condition", href: "/listings/new/price" });
+  if (isProduct && !draft.pricingType)
+    missing.push({ label: "a pricing type", href: "/listings/new/price" });
   if (!isProduct && !draft.servicePricingType)
     missing.push({ label: "a pricing type", href: "/listings/new/price" });
   if (!hasLocation) missing.push({ label: "a location", href: "/listings/new/location" });
@@ -265,13 +328,27 @@ export function ListingPreviewStep() {
         currency: draft.currency,
         negotiable: draft.negotiable,
         condition: isProduct ? draft.condition : null,
+        garmentCondition:
+          isProduct && draft.condition === "PRE_OWNED"
+            ? draft.garmentCondition
+            : null,
+        offerType: isProduct ? (draft.offerType ?? null) : null,
+        pricingType: isProduct ? (draft.pricingType ?? null) : null,
+        availability: draft.availability,
+        attributes: draft.attributes ?? null,
         servicePricingType: isProduct ? null : draft.servicePricingType,
         categoryId: draft.categoryId ?? undefined,
+        listingMode: isProduct ? draft.listingMode : undefined,
         discoveryRadiusKm: draft.discoveryRadiusKm,
         // Persist the wizard order — index 0 becomes cover/primary media.
-        ...(isImageListing
-          ? { imageOrder: images.map((i) => i.uploadedImageId!) }
-          : { videoOrder: videos.map((v) => v.uploadedVideoId!) }),
+        // Both kinds may coexist: videos are primary on VIDEO listings,
+        // images are primary on IMAGE listings.
+        imageOrder: images
+          .filter((i) => i.uploadedImageId)
+          .map((i) => i.uploadedImageId!),
+        videoOrder: videos
+          .filter((v) => v.uploadedVideoId)
+          .map((v) => v.uploadedVideoId!),
         status: "PUBLISHED",
       };
       if (draft.location) {
@@ -477,9 +554,10 @@ export function ListingPreviewStep() {
       )}
 
       <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,300px)_1fr]">
-        {/* Left column — media + price */}
+        {/* Left column — media + price. Both kinds may coexist:
+            images are primary on IMAGE listings, videos on VIDEO ones. */}
         <div className="flex flex-col gap-4">
-          {isImageListing ? (
+          {(isImageListing || images.length > 0) && (
             /* Images card — 2–10, first is Cover */
             <div className="rounded-2xl border border-border bg-surface p-4">
               <div className="flex items-center justify-between">
@@ -525,7 +603,8 @@ export function ListingPreviewStep() {
                 </p>
               )}
             </div>
-          ) : (
+          )}
+          {(!isImageListing || videos.length > 0) && (
           /* Videos card — 1–3, first is Primary */
           <div className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex items-center justify-between">
@@ -623,13 +702,33 @@ export function ListingPreviewStep() {
           <ReviewRow
             icon={Package}
             label="What are you offering?"
-            value={isProduct ? "Product" : "Service"}
+            value={
+              isProduct
+                ? (OFFER_TYPE_LABELS[draft.offerType ?? ""] ?? "Product")
+                : "Fashion service"
+            }
             sub={
               isProduct
-                ? "A physical item that can be bought."
+                ? draft.offerType === "FABRIC"
+                  ? "Fabric sold by unit."
+                  : draft.offerType === "MADE_TO_FIT" ||
+                      draft.offerType === "CUSTOM_DESIGN"
+                    ? "Made or customised for the customer."
+                    : "Finished pieces sold as they are."
                 : "A service that can be booked."
             }
-            editHref="/listings/new"
+            editHref="/listings/new/options"
+          />
+          <ReviewRow
+            icon={Tag}
+            label="Details & availability"
+            value={AVAILABILITY_LABELS[draft.availability] ?? draft.availability}
+            sub={
+              draft.attributes && Object.keys(draft.attributes).length > 0
+                ? "Custom details added"
+                : "Availability only"
+            }
+            editHref="/listings/new/options"
           />
           <ReviewRow
             icon={Tag}
@@ -658,11 +757,19 @@ export function ListingPreviewStep() {
               label="Condition"
               value={
                 draft.condition
-                  ? (CONDITION_LABELS[draft.condition] ?? draft.condition)
+                  ? (CONDITION_LABELS[draft.condition] ?? draft.condition) +
+                    (draft.garmentCondition
+                      ? ` · ${GARMENT_CONDITION_LABELS[draft.garmentCondition] ?? draft.garmentCondition}`
+                      : "")
                   : "Not set"
               }
+              sub={
+                draft.pricingType
+                  ? (PRICING_TYPE_LABELS[draft.pricingType] ?? draft.pricingType)
+                  : undefined
+              }
               editHref="/listings/new/price"
-              missing={!draft.condition}
+              missing={!draft.condition || !draft.pricingType}
             />
           ) : (
             <ReviewRow

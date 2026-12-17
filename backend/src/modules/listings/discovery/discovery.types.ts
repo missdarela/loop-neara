@@ -1,4 +1,12 @@
-import { ListingCondition, ListingType, ServicePricingType } from '@prisma/client';
+import {
+  GarmentCondition,
+  ListingAvailability,
+  ListingCondition,
+  ListingOfferType,
+  ListingPricingType,
+  ListingType,
+  ServicePricingType,
+} from '@prisma/client';
 
 /**
  * Shopper-supplied geographic filter for discovery queries.
@@ -15,9 +23,12 @@ export interface GeoFilter {
 
 /** Public store identity on a feed card — never contact fields. */
 export interface FeedCardStore {
+  id: string;
   name: string;
   slug: string;
   logoUrl: string | null;
+  /** Whether FYND messaging is enabled for this store. */
+  canMessage: boolean;
 }
 
 export interface FeedCardCategory {
@@ -65,8 +76,18 @@ export interface FeedCard {
   negotiable: boolean;
   /** PRODUCT listings only — null for SERVICE. */
   condition: ListingCondition | null;
+  /** PRODUCT listings only — garment grade, only set for PRE_OWNED. */
+  garmentCondition: GarmentCondition | null;
+  /** PRODUCT listings only — fashion offer type (RTW/fabric/etc). */
+  offerType: ListingOfferType | null;
+  /** PRODUCT listings only — FIXED_PRICE or STARTING_PRICE. */
+  pricingType: ListingPricingType | null;
+  /** Manually maintained stock/service status — every listing. */
+  availability: ListingAvailability;
   /** SERVICE listings only — null for PRODUCT. */
   servicePricingType: ServicePricingType | null;
+  /** PRODUCT listings only — SALE or RENT. Null for SERVICE. */
+  listingMode: 'SALE' | 'RENT' | null;
   store: FeedCardStore;
   category: FeedCardCategory;
   location: FeedCardLocation | null;

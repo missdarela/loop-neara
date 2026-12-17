@@ -18,6 +18,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RequireVerifiedEmail } from '../auth/require-verified-email.decorator';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { ListingsService } from '../listings/listings.service';
 import { BecomeVendorDto } from './dto/become-vendor.dto';
@@ -55,6 +56,7 @@ export class VendorsController {
 
   /** Become a vendor: atomically creates Vendor + first Store. */
   @Post()
+  @RequireVerifiedEmail()
   async becomeVendor(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: BecomeVendorDto,
@@ -93,6 +95,7 @@ export class VendorsController {
 
   /** POST /vendors/onboarding/draft/complete — complete onboarding atomically. */
   @Post('onboarding/draft/complete')
+  @RequireVerifiedEmail()
   async completeDraft(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CompleteDraftDto,
@@ -179,6 +182,7 @@ export class VendorsController {
 
   /** POST /vendors/me/stores — create an additional store. */
   @Post('me/stores')
+  @RequireVerifiedEmail()
   async createStore(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateStoreDto,

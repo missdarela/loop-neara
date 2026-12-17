@@ -1,4 +1,10 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 import { PrimaryIntent } from '@prisma/client';
 
 /**
@@ -23,4 +29,14 @@ export class GoogleAuthDto {
   @IsOptional()
   @IsEnum(PrimaryIntent)
   primaryIntent?: PrimaryIntent;
+
+  /**
+   * Mandatory 18+ self-declaration for NEW Google accounts — must be
+   * `true` on the call that creates the user (same rule as email
+   * registration). Ignored for existing accounts, which confirm via
+   * POST /users/me/age-confirmation if they predate the requirement.
+   */
+  @IsOptional()
+  @IsBoolean()
+  ageConfirmed?: boolean;
 }

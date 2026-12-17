@@ -227,7 +227,7 @@ export async function unpinComment(id: string): Promise<{ pinned: boolean }> {
 
 export async function reportComment(
   id: string,
-  reason: "SPAM" | "HARASSMENT" | "INAPPROPRIATE" | "OTHER",
+  reason: "SPAM" | "HARASSMENT" | "INAPPROPRIATE" | "COPYRIGHT" | "OTHER",
   description?: string,
 ): Promise<{ reported: boolean }> {
   return apiRequestAuth(`/engagement/comments/${id}/report`, {

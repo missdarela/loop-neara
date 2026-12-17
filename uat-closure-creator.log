@@ -1,0 +1,11 @@
+{"step":"start","api":"http://localhost:4000/api","web":"http://localhost:3000"}
+{"step":"creator_profile","username":"pw_cr_mxnp86sl"}
+{"step":"post_created","postId":"cmxnquxan00b8q18cehzfg0yn","status":"DRAFT"}
+{"step":"media_uploaded","mediaId":"cmxnqv1lw00baq18cwpksebkw","type":"VIDEO","durationSeconds":8,"urlHost":"res.cloudinary.com","cloudinaryBefore":0,"cloudinaryAfter":1,"publicId":"loop-neara/creator-posts/cmxnquxan00b8q18cehzfg0yn/fiv6obwxggi23wlsecrg"}
+{"step":"post_published","postId":"cmxnquxan00b8q18cehzfg0yn","status":"PUBLISHED"}
+{"step":"public_api_verified","username":"pw_cr_mxnp86sl","postId":"cmxnquxan00b8q18cehzfg0yn","mediaUrlHost":"res.cloudinary.com"}
+{"step":"cloudinary_media_access","status":206,"ok":true}
+{"step":"browser_render_verified","username":"pw_cr_mxnp86sl","postId":"cmxnquxan00b8q18cehzfg0yn","srcHost":"res.cloudinary.com"}
+{"step":"verification_complete","postId":"cmxnquxan00b8q18cehzfg0yn","mediaId":"cmxnqv1lw00baq18cwpksebkw","publicId":"loop-neara/creator-posts/cmxnquxan00b8q18cehzfg0yn/fiv6obwxggi23wlsecrg"}
+{"step":"cleanup_delete_post","status":200}
+{"step":"cleanup_verify","remainingDbPosts":0,"cloudinaryVideoCount":0}

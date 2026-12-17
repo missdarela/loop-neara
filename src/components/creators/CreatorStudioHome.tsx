@@ -26,6 +26,7 @@ import {
   type CreatorPost,
   type CreatorProfilePublic,
 } from "@/lib/creators-api";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
 
 export function CreatorStudioHome() {
   const [profile, setProfile] = useState<CreatorProfilePublic | null>(null);
@@ -184,13 +185,10 @@ export function CreatorStudioHome() {
                 className="group relative aspect-square overflow-hidden rounded-xl bg-black"
               >
                 {post.media[0]?.type === "VIDEO" ? (
-                  <video
+                  <VideoPlayer
                     src={post.media[0].url}
                     poster={post.media[0].thumbnailUrl ?? undefined}
                     className="h-full w-full object-cover"
-                    muted
-                    playsInline
-                    preload="metadata"
                   />
                 ) : post.media[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element

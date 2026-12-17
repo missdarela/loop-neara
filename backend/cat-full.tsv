@@ -1,0 +1,516 @@
+3d-interior-visualisation	3D Interior Visualisation	SERVICE	interior-design-decoration	Creating 3D representations of proposed interior designs.
+ac-repairs	Air Conditioning Repairs	SERVICE	vehicle-repairs-maintenance	Repairing and servicing vehicle air conditioning systems.
+academic-tutoring	Academic Tutoring	SERVICE	education-tutoring	
+accident-damage-repairs	Accident Damage Repairs	SERVICE	auto-body-paintwork	Repairing vehicles damaged in accidents.
+accident-vehicle-recovery	Accident Vehicle Recovery	SERVICE	towing-roadside-assistance	Recovering vehicles involved in accidents.
+accounting	Accounting	SERVICE	professional-services	
+acne-treatments	Acne Treatments	SERVICE	beauty-skin-treatments	Targeted treatments for acne-prone skin.
+acrylic-nails	Acrylic Nails	SERVICE	nails	Acrylic nail application.
+adhesives-sealants	Adhesives & Sealants	PRODUCT	home-improvement-renovation	Products used for bonding, sealing and construction finishing.
+air-conditioners	Air Conditioners	PRODUCT	home-appliances	AC units and air coolers.
+alarm-installation	Alarm Installation	SERVICE	auto-electrical-electronics	Installing vehicle security alarm systems.
+aluminium-fabrication	Aluminium Fabrication	SERVICE	building-construction-materials	Fabricating aluminium structures and fittings.
+appliance-installation	Appliance Installation	SERVICE	home-appliances	Setting up or installing appliances.
+appliance-maintenance	Appliance Maintenance	SERVICE	home-appliances	Routine servicing of appliances.
+appliance-repair	Appliance Repair	SERVICE	home-appliances	Diagnosing and fixing broken appliances.
+art-installation	Art Installation	SERVICE	home-decor-accessories	Installing paintings, artwork and decorative wall pieces.
+artificial-plants	Artificial Plants	PRODUCT	home-decor-accessories	Artificial flowers, plants and greenery.
+audio-headphones	Audio & Headphones	PRODUCT	electronics	
+audio-speakers	Audio & Speakers	BOTH	electronics-gadgets	Headphones, earbuds, speakers and microphones.
+auto-body-paintwork	Auto Body & Paintwork	SERVICE	automotive	Vehicle body repairs, accident restoration, dent removal and automotive painting services.
+auto-electrical-electronics	Auto Electrical & Electronics	BOTH	automotive	Vehicle electrical systems, electronic components, diagnostics, installation and repair services.
+auto-electrical-repairs	Auto Electrical Repairs	SERVICE	auto-electrical-electronics	Diagnosing and repairing vehicle electrical faults.
+automatic-driving-lessons	Automatic Driving Lessons	SERVICE	driving-schools-lessons	Lessons focused on automatic transmission vehicles.
+automotive	Automotive	BOTH		Discover vehicles, automotive parts, accessories, vehicle maintenance, repair services, rentals and other automotive-related products and services.
+automotive-services	Automotive Services	SERVICE		Vehicle repair, care and recovery
+bags-accessories	Bags & Accessories	PRODUCT	fashion	
+barbershop	Barbershop	SERVICE	beauty-services	
+basic-car-wash	Basic Car Wash	SERVICE	car-wash-detailing	Standard exterior vehicle washing.
+bath-accessories	Bath Accessories	PRODUCT	bedding-bath	Non-electrical accessories used in bathrooms.
+bath-body-products	Bath & Body Products	PRODUCT	fragrance-personal-care	Soaps, shower gels and bath items.
+bath-mats	Bath Mats	PRODUCT	bedding-bath	Mats designed for bathroom floors.
+bathroom-accessory-installation	Bathroom Accessory Installation	SERVICE	bedding-bath	Installing bathroom accessories and fittings.
+bathroom-fitting	Bathroom Fitting	SERVICE	plumbing-bathroom-fixtures	Installing bathroom fixtures and fittings.
+bathroom-fittings-accessories	Bathroom Fittings & Accessories	PRODUCT	plumbing-bathroom-fixtures	Bathroom fittings and accessories.
+bathtubs	Bathtubs	PRODUCT	plumbing-bathroom-fixtures	Bathtubs and bathing fixtures.
+battery-installation	Battery Installation	SERVICE	auto-electrical-electronics	Installing and replacing vehicle batteries.
+battery-jump-start	Battery Jump-Start	SERVICE	towing-roadside-assistance	Providing jump-start assistance for discharged vehicle batteries.
+battery-replacement	Battery Replacement	SERVICE	tyres-wheels-batteries	Removing and replacing vehicle batteries.
+battery-testing	Battery Testing	SERVICE	tyres-wheels-batteries	Testing vehicle battery performance.
+beans-legumes	Beans & Legumes	PRODUCT	groceries-foodstuffs	Beans, lentils, peas and other edible legumes.
+beauty	Beauty	PRODUCT		Skincare, makeup and personal care products
+beauty-personal-care	Beauty & Personal Care	BOTH		Hair, skin, makeup, nail, fragrance and body care products and services.
+beauty-services	Beauty Services	SERVICE		Salon, grooming and personal care services
+beauty-skin-treatments	Beauty & Skin Treatments	BOTH	beauty-personal-care	Skincare products and professional treatments like facials and peels.
+bedding-bath	Bedding & Bath	BOTH	furniture-home-decor-accessories	Bedroom textiles, bedding products, mattresses, bathroom textiles and household bath accessories.
+bedding-cleaning	Bedding Cleaning	SERVICE	bedding-bath	Cleaning of duvets, blankets and other bedding items.
+beds-bed-frames	Beds & Bed Frames	PRODUCT	furniture	Bed frames and bedroom furniture.
+bedsheets	Bedsheets	PRODUCT	bedding-bath	Bedsheets in different sizes, materials and designs.
+beef	Beef	PRODUCT	meat-poultry-seafood	Fresh beef and beef cuts.
+beginner-driving-lessons	Beginner Driving Lessons	SERVICE	driving-schools-lessons	Driving lessons for people learning to drive.
+beverages	Beverages	PRODUCT	food-groceries	
+blankets	Blankets	PRODUCT	bedding-bath	Blankets and bedding covers.
+blenders	Blenders	PRODUCT	home-appliances	Blenders and food processors.
+block-making	Block Making	SERVICE	building-construction-materials	Producing concrete blocks and other masonry units.
+blocks-bricks	Blocks & Bricks	PRODUCT	building-construction-materials	Building blocks, bricks and masonry units.
+body-creams-oils	Body Creams & Oils	PRODUCT	beauty-skin-treatments	Body lotions, butters and oils.
+body-massage	Body Massage	SERVICE	massage-body-therapy	General full-body massage sessions.
+body-restoration	Body Restoration	SERVICE	auto-body-paintwork	Restoring damaged or deteriorated vehicle bodywork.
+body-sculpting-treatments	Body Sculpting Treatments	SERVICE	massage-body-therapy	Non-surgical body contouring treatments.
+body-sprays	Body Sprays	PRODUCT	fragrance-personal-care	Body mists and sprays.
+body-therapy-accessories	Body Therapy Accessories	PRODUCT	massage-body-therapy	Other accessories for body therapy sessions.
+braiding-hair	Braiding Hair	PRODUCT	hair	Loose hair sold for braiding styles.
+brake-components	Brake Components	PRODUCT	spare-parts-accessories	Brake pads, discs, calipers and related components.
+brake-repairs	Brake Repairs	SERVICE	vehicle-repairs-maintenance	Inspecting and repairing braking systems.
+breakdown-recovery	Breakdown Recovery	SERVICE	towing-roadside-assistance	Recovering vehicles that cannot continue their journey.
+bridal-makeup	Bridal Makeup	SERVICE	makeup	Makeup for weddings and bridal events.
+building-construction-materials	Building & Construction Materials	BOTH	furniture-home-decor-accessories	Building supplies, construction materials and hardware used for residential and commercial construction projects.
+building-hardware-fittings	Building Hardware & Fittings	PRODUCT	building-construction-materials	Nails, screws, hinges, locks and general construction fittings.
+building-material-supply	Building Material Supply	SERVICE	building-construction-materials	Supplying construction materials for building projects.
+building-tools	Building Tools	PRODUCT	home-improvement-renovation	Tools used for construction and home improvement.
+bulbs	Bulbs	PRODUCT	lighting-electrical-fixtures	Replacement light bulbs.
+bumper-repairs	Bumper Repairs	SERVICE	auto-body-paintwork	Repairing damaged vehicle bumpers.
+bus-van-rental	Bus & Van Rental	SERVICE	vehicle-rental-hire	Renting passenger buses and vans.
+business-consulting	Business Consulting	SERVICE	professional-services	
+camera-lenses	Camera Lenses	PRODUCT	cameras-photography	Interchangeable lenses for cameras.
+cameras	Cameras	PRODUCT	cameras-photography	Digital cameras and camcorders.
+cameras-photography	Cameras & Photography Equipment	BOTH	electronics-gadgets	Cameras, lenses, tripods and lighting equipment.
+canned-packaged-foods	Canned & Packaged Foods	PRODUCT	groceries-foodstuffs	Ready-packaged and preserved food products.
+car-alarm-systems	Car Alarms & Security Systems	PRODUCT	auto-electrical-electronics	Electronic vehicle security equipment.
+car-audio-installation	Car Audio Installation	SERVICE	auto-electrical-electronics	Installing vehicle speakers and sound systems.
+car-audio-systems	Car Audio Systems	PRODUCT	auto-electrical-electronics	Speakers, stereos and vehicle sound systems.
+car-batteries	Car Batteries	PRODUCT	tyres-wheels-batteries	Replacement batteries for cars and vehicles.
+car-electronics-gadgets	Car Electronics & Gadgets	PRODUCT	spare-parts-accessories	Vehicle-compatible electronic accessories and gadgets.
+car-exterior-accessories	Car Exterior Accessories	PRODUCT	spare-parts-accessories	Exterior trims, body accessories and protective fittings.
+car-interior-accessories	Car Interior Accessories	PRODUCT	spare-parts-accessories	Seat covers, floor mats, organisers and interior accessories.
+car-polishing	Car Polishing	SERVICE	car-wash-detailing	Polishing vehicle paintwork to improve its appearance.
+car-repair	Car Repair	SERVICE	automotive-services	
+car-security-accessories	Car Security Accessories	PRODUCT	spare-parts-accessories	Vehicle alarms, locks and other security accessories.
+car-wash-detailing	Car Wash & Detailing	SERVICE	automotive	Vehicle washing, interior cleaning, polishing and professional detailing services.
+car-waxing	Car Waxing	SERVICE	car-wash-detailing	Applying protective wax to vehicle paintwork.
+carpentry	Carpentry	SERVICE	home-improvement-renovation	Woodwork, fittings and carpentry services.
+carpet-cleaning	Carpet Cleaning	SERVICE	cleaning-home-maintenance	Professional cleaning of carpets and rugs.
+cars	Cars	PRODUCT	vehicles	
+cars-vehicles	Cars & Vehicles	BOTH	automotive	New and used vehicles available for purchase, including private cars, commercial vehicles, motorcycles and other vehicle types.
+ceiling-installation	Ceiling Installation	SERVICE	home-improvement-renovation	Installing ceiling structures and finishing.
+ceiling-lights	Ceiling Lights	PRODUCT	lighting-electrical-fixtures	Lights designed for ceiling installation.
+ceiling-materials	Ceiling Materials	PRODUCT	building-construction-materials	Materials used for ceiling construction and finishing.
+cement-concrete-products	Cement & Concrete Products	PRODUCT	building-construction-materials	Cement, concrete products and related materials.
+ceramic-tiles	Ceramic Tiles	PRODUCT	flooring-tiles-wall-finishes	Ceramic tiles for floors and walls.
+cereals-breakfast-foods	Cereals & Breakfast Foods	PRODUCT	groceries-foodstuffs	Breakfast cereals, oats and similar foods.
+chairs	Chairs	PRODUCT	furniture	Individual chairs for homes, offices and other spaces.
+chandeliers	Chandeliers	PRODUCT	lighting-electrical-fixtures	Decorative ceiling-mounted lighting fixtures.
+chargers	Chargers	PRODUCT	electronics-accessories	Wall, car and wireless chargers.
+chargers-cables	Chargers & Cables	PRODUCT	phones-accessories	
+chauffeur-driven-car-hire	Chauffeur-Driven Car Hire	SERVICE	vehicle-rental-hire	Vehicle hire with a professional driver.
+chemical-peels	Chemical Peels	SERVICE	beauty-skin-treatments	Peel treatments that exfoliate and renew skin.
+chicken	Chicken	PRODUCT	meat-poultry-seafood	Fresh chicken and chicken cuts.
+childrens-furniture	Children's Furniture	PRODUCT	furniture	Beds, chairs, desks and other furniture for children.
+cleaning-home-maintenance	Cleaning & Home Maintenance	SERVICE	furniture-home-decor-accessories	Professional cleaning, property maintenance and household upkeep services.
+cleaning-services	Cleaning Services	SERVICE		Home, office and laundry cleaning
+cleansers	Cleansers	PRODUCT	beauty-skin-treatments	Face and body cleansing products.
+coffee-tables	Coffee Tables	PRODUCT	furniture	Tables designed for living rooms and lounge spaces.
+commercial-driving-training	Commercial Driving Training	SERVICE	driving-schools-lessons	Driving instruction for commercial vehicle operators.
+commercial-interior-design	Commercial Interior Design	SERVICE	interior-design-decoration	Designing offices, shops and other commercial interiors.
+commercial-vehicles	Commercial Vehicles	PRODUCT	cars-vehicles	Vehicles designed for business, logistics and commercial transportation.
+components-parts	Components & Parts	PRODUCT	computers-technology	
+computer-accessories	Computer Accessories	PRODUCT	electronics-accessories	Stands, hubs, adapters and other computer accessories.
+computer-components	Computer Components	PRODUCT	computers-laptops	RAM, drives, motherboards and other parts.
+computers-laptops	Computers & Laptops	BOTH	electronics-gadgets	Laptops, desktops, monitors and computer components.
+computers-technology	Computers & Technology	PRODUCT		Computer gear, components and software
+condiments-seasonings	Condiments & Seasonings	PRODUCT	groceries-foodstuffs	Seasoning cubes, sauces, spices and cooking condiments.
+consoles	Gaming Consoles	PRODUCT	gaming-consoles	PlayStation, Xbox and other game consoles.
+controllers	Controllers	PRODUCT	gaming-consoles	Gamepads, joysticks and controllers.
+cooking-oils-fats	Cooking Oils & Fats	PRODUCT	groceries-foodstuffs	Vegetable oils, palm oil, butter substitutes and cooking fats.
+cookware-pots	Cookware & Pots	PRODUCT	kitchen-dining	Pots, pans and other cooking equipment.
+curtain-installation	Curtain Installation	SERVICE	home-decor-accessories	Measuring and installing curtains and blinds.
+curtains-blinds	Curtains & Blinds	PRODUCT	home-decor-accessories	Window coverings for privacy, shade and decoration.
+cushions-throws	Cushions & Throws	PRODUCT	home-decor-accessories	Decorative cushions, pillow covers and furniture throws.
+custom-doors-windows-fabrication	Custom Doors & Windows Fabrication	SERVICE	building-construction-materials	Manufacturing doors and windows according to measurements.
+custom-furniture-making	Custom Furniture Making	SERVICE	furniture	Creating furniture according to a customer's design or measurements.
+custom-kitchen-design	Custom Kitchen Design	SERVICE	kitchen-dining	Designing kitchen layouts and customised kitchen spaces.
+custom-made-furniture	Custom-Made Furniture	PRODUCT	furniture	Furniture manufactured according to customer specifications.
+cutlery-utensils	Cutlery & Utensils	PRODUCT	kitchen-dining	Spoons, forks, knives and kitchen utensils.
+dash-cameras	Dash Cameras	PRODUCT	auto-electrical-electronics	Cameras designed to record vehicle journeys.
+decorative-accessories	Decorative Accessories	PRODUCT	home-decor-accessories	Other household decorative items and accessories.
+decorative-vases	Decorative Vases	PRODUCT	home-decor-accessories	Vases and decorative containers.
+deep-cleaning	Deep Cleaning	SERVICE	cleaning-home-maintenance	Detailed cleaning of rooms and household surfaces.
+deep-cleansing	Deep Cleansing	SERVICE	beauty-skin-treatments	Deep pore-cleansing facial sessions.
+deep-tissue-massage	Deep Tissue Massage	SERVICE	massage-body-therapy	Firm massage for deep muscle tension.
+defensive-driving-lessons	Defensive Driving Lessons	SERVICE	driving-schools-lessons	Training focused on safer and more responsible driving.
+dent-removal	Dent Removal	SERVICE	auto-body-paintwork	Removing dents from vehicle bodywork.
+deodorants	Deodorants	PRODUCT	fragrance-personal-care	Deodorants and antiperspirants.
+desktop-computers	Desktop Computers	PRODUCT	computers-laptops	Desktop computers and towers.
+device-repair	Device Repair	SERVICE	technology-services	
+dining-sets	Dining Sets	PRODUCT	kitchen-dining	Coordinated dining tableware and serving sets.
+dining-tables-sets	Dining Tables & Sets	PRODUCT	furniture	Dining tables and matching dining furniture.
+dj-entertainment	DJ & Entertainment	SERVICE	events-photography	
+doors-door-hardware	Doors & Door Hardware	PRODUCT	home-improvement-renovation	Doors, handles, hinges and door fittings.
+doors-windows	Doors & Windows	PRODUCT	building-construction-materials	Doors, windows and related building components.
+dreadlocks	Dreadlocks	SERVICE	hair	Starting, maintaining or styling locs.
+dried-fish	Dried Fish	PRODUCT	meat-poultry-seafood	Fish preserved through drying.
+dried-fruits	Dried Fruits	PRODUCT	fruits-vegetables	Fruits that have been dried for storage or consumption.
+driving-schools-lessons	Driving Schools & Lessons	SERVICE	automotive	Professional driving instruction, practical driving lessons and preparation for driving tests.
+driving-test-preparation	Driving Test Preparation	SERVICE	driving-schools-lessons	Instruction and practice for driving assessments.
+duvets-comforters	Duvets & Comforters	PRODUCT	bedding-bath	Bedding covers and filled comforters.
+earbuds	Earbuds	PRODUCT	audio-speakers	In-ear wired or wireless earbuds.
+education-tutoring	Education & Tutoring	SERVICE		Lessons, coaching and academic help
+eggs	Eggs	PRODUCT	meat-poultry-seafood	Eggs sold individually, in trays or in bulk.
+electric-cookers	Electric Cookers	PRODUCT	home-appliances	Rice cookers, pressure cookers and hotplates.
+electric-vehicles	Electric Vehicles	PRODUCT	cars-vehicles	Battery-powered cars and other electric vehicles.
+electrical	Electrical	SERVICE	home-services	
+electrical-fixture-installation	Electrical Fixture Installation	SERVICE	lighting-electrical-fixtures	Installing electrical switches, sockets and fixtures.
+electrical-materials	Electrical Materials	PRODUCT	building-construction-materials	Wires, cables and electrical installation materials.
+electrical-switches-sockets	Electrical Switches & Sockets	PRODUCT	lighting-electrical-fixtures	Electrical switches, outlets and sockets.
+electronic-diagnostics	Electronic Diagnostics	SERVICE	auto-electrical-electronics	Diagnosing faults in vehicle electronic systems.
+electronics	Electronics	PRODUCT		Gadgets, devices and home electronics
+electronics-accessories	Accessories	BOTH	electronics-gadgets	Cases, chargers, power banks and other device accessories.
+electronics-gadgets	Electronics & Gadgets	BOTH		Devices, accessories, appliances and their related services.
+electronics-repair	Electronics Repair	SERVICE	repairs-maintenance	
+emergency-roadside-assistance	Emergency Roadside Assistance	SERVICE	towing-roadside-assistance	Providing assistance to drivers experiencing roadside problems.
+engine-bay-cleaning	Engine Bay Cleaning	SERVICE	car-wash-detailing	Cleaning vehicle engine compartments.
+engine-parts	Engine Parts	PRODUCT	spare-parts-accessories	Replacement engine components and accessories.
+engine-repairs	Engine Repairs	SERVICE	vehicle-repairs-maintenance	Diagnosing and repairing engine problems.
+event-planning	Event Planning	SERVICE	events-photography	
+event-wedding-car-hire	Event & Wedding Car Hire	SERVICE	vehicle-rental-hire	Hiring vehicles for weddings and special events.
+events-photography	Events & Photography	SERVICE		Event planning, media and entertainment
+everyday-makeup	Everyday Makeup	SERVICE	makeup	Natural, everyday makeup application.
+extension-boxes	Extension Boxes	PRODUCT	lighting-electrical-fixtures	Electrical extension boxes and power distribution accessories.
+exterior-detailing	Exterior Detailing	SERVICE	car-wash-detailing	Detailed exterior vehicle cleaning and finishing.
+eyeshadow-palettes	Eyeshadow Palettes	PRODUCT	makeup	Eyeshadow singles and palettes.
+facials	Facials	SERVICE	beauty-skin-treatments	Facial treatments for cleansing and glow.
+fans	Fans	PRODUCT	home-appliances	Standing, ceiling and table fans.
+fashion	Fashion	PRODUCT		Clothing, shoes and accessories
+feature-phones	Feature Phones	PRODUCT	phones-tablets	Basic, non-smart mobile phones.
+filters-fluids	Filters & Fluids	PRODUCT	spare-parts-accessories	Oil filters, air filters, fuel filters and automotive fluids.
+flat-tyre-assistance	Flat Tyre Assistance	SERVICE	towing-roadside-assistance	Helping drivers with flat or damaged tyres.
+floor-accessories	Floor Accessories	PRODUCT	flooring-tiles-wall-finishes	Floor trims, underlays and related accessories.
+floor-installation	Floor Installation	SERVICE	flooring-tiles-wall-finishes	Installing different flooring materials.
+floor-polishing	Floor Polishing	SERVICE	flooring-tiles-wall-finishes	Polishing and finishing floor surfaces.
+floor-repairs	Floor Repairs	SERVICE	flooring-tiles-wall-finishes	Repairing damaged or worn flooring.
+flooring-tiles-wall-finishes	Flooring, Tiles & Wall Finishes	BOTH	furniture-home-decor-accessories	Flooring materials, wall coverings and finishing products used to improve interior and exterior surfaces.
+flour-baking-ingredients	Flour & Baking Ingredients	PRODUCT	groceries-foodstuffs	Flour and ingredients used for baking and cooking.
+food-beverages	Food & Beverages	BOTH		Discover fresh produce, groceries, meat, seafood, prepared meals, drinks, food packages and food-related services from vendors near you and beyond.
+food-containers	Food Containers	PRODUCT	kitchen-dining	Containers used for storing and preserving food.
+food-groceries	Food & Groceries	PRODUCT		Fresh food, snacks and pantry staples
+foodstuff-combos	Foodstuff Combos	PRODUCT	groceries-foodstuffs	Bundled selections of different grocery items sold together.
+foodstuff-restock-packages	Foodstuff Restock Packages	PRODUCT	groceries-foodstuffs	Collections of essential groceries designed to help households replenish their food supplies.
+foundations	Foundations	PRODUCT	makeup	Foundations and complexion base products.
+fragrance	Fragrance	PRODUCT	beauty	
+fragrance-consultation	Fragrance Consultation	SERVICE	fragrance-personal-care	Help choosing a personal fragrance.
+fragrance-personal-care	Fragrance & Personal Care	BOTH	beauty-personal-care	Perfumes, deodorants and bath products, plus fragrance consultation.
+fresh-fish	Fresh Fish	PRODUCT	meat-poultry-seafood	Fresh fish sold whole, cleaned or in portions.
+fresh-fruits	Fresh Fruits	PRODUCT	fruits-vegetables	Freshly harvested fruits sold individually or in assorted packages.
+fresh-produce	Fresh Produce	PRODUCT	food-groceries	
+fresh-vegetables	Fresh Vegetables	PRODUCT	fruits-vegetables	Fresh vegetables used for everyday cooking and meals.
+frozen-fruits-vegetables	Frozen Fruits & Vegetables	PRODUCT	fruits-vegetables	Fruits and vegetables preserved through freezing.
+fruit-baskets	Fruit Baskets	PRODUCT	fruits-vegetables	Curated assortments of fruits packaged and sold together.
+fruits-vegetables	Fruits & Vegetables	PRODUCT	food-beverages	Fresh, dried and preserved fruits, vegetables, herbs and other plant-based food ingredients.
+fuel-delivery	Fuel Delivery	SERVICE	towing-roadside-assistance	Delivering fuel to vehicles that have run out.
+full-car-wash	Full Car Wash	SERVICE	car-wash-detailing	Exterior and interior vehicle cleaning.
+full-vehicle-repainting	Full Vehicle Repainting	SERVICE	auto-body-paintwork	Repainting an entire vehicle.
+fumigation-pest-control	Fumigation & Pest Control	SERVICE	cleaning-home-maintenance	Pest management and treatment services.
+furniture	Furniture	BOTH	furniture-home-decor-accessories	Furniture for homes, offices and outdoor spaces, including ready-made and customised pieces.
+furniture-assembly	Furniture Assembly	SERVICE	furniture	Assembling furniture purchased in flat-pack or separate components.
+furniture-decor-consultation	Furniture & Décor Consultation	SERVICE	interior-design-decoration	Advising customers on furniture and decoration choices.
+furniture-home-decor-accessories	Furniture, Home Décor & Accessories	BOTH		Discover furniture, home decorations, household accessories, building materials and services for furnishing, improving and maintaining your spaces.
+furniture-installation	Furniture Installation	SERVICE	furniture	Installing furniture in a home, office or other space.
+furniture-repair	Furniture Repair	SERVICE	furniture	Repairing damaged or faulty furniture.
+furniture-restoration	Furniture Restoration	SERVICE	furniture	Restoring old or worn furniture.
+furniture-upholstery	Furniture Upholstery	SERVICE	furniture	Replacing or repairing furniture fabric, padding and coverings.
+gaming-accessories	Gaming Accessories	PRODUCT	gaming-consoles	Headsets, charging docks and gaming add-ons.
+gaming-consoles	Gaming & Consoles	BOTH	electronics-gadgets	Game consoles, controllers and gaming accessories.
+garri-cassava-products	Garri & Cassava Products	PRODUCT	groceries-foodstuffs	Garri, fufu flour and other cassava-based food products.
+gel-nails	Gel Nails	SERVICE	nails	Gel polish or gel nail application.
+general-auto-mechanic	General Auto Mechanic Services	SERVICE	vehicle-repairs-maintenance	General mechanical inspection, servicing and repairs.
+general-handyman-services	General Handyman Services	SERVICE	home-improvement-renovation	General household repairs and maintenance.
+general-maintenance	General Maintenance	SERVICE	repairs-maintenance	
+general-repairs	General Repairs	SERVICE	cleaning-home-maintenance	General household repair services.
+glass-aluminium-materials	Glass & Aluminium Materials	PRODUCT	building-construction-materials	Glass sheets, aluminium profiles and related materials.
+glass-installation	Glass Installation	SERVICE	building-construction-materials	Installing glass panels and related building components.
+goat-meat	Goat Meat	PRODUCT	meat-poultry-seafood	Goat meat sold in different cuts or quantities.
+gps-navigation-devices	GPS Navigation Devices	PRODUCT	auto-electrical-electronics	Devices used for vehicle navigation.
+groceries-foodstuffs	Groceries & Foodstuffs	PRODUCT	food-beverages	Everyday household groceries, cooking ingredients, packaged foods and foodstuff bundles.
+gym-equipment	Gym Equipment	PRODUCT	sports-fitness	
+hair	Hair	BOTH	beauty-personal-care	Wigs, extensions and hair products, plus styling and installation services.
+hair-accessories	Hair Accessories	PRODUCT	hair	Clips, bands, pins and other hair accessories.
+hair-braiding	Hair Braiding	SERVICE	hair	Braids, twists, cornrows and protective styles.
+hair-care	Hair Care	PRODUCT	beauty	
+hair-care-products	Hair Care Products	PRODUCT	hair	Shampoos, conditioners, oils and other hair care items.
+hair-installation	Hair Installation	SERVICE	hair	Fitting or installing wigs and extensions.
+hair-salon	Hair Salon	SERVICE	beauty-services	
+hair-styling	Hair Styling	SERVICE	hair	General styling such as blowouts, curls and updos.
+hair-treatment	Hair Treatment	SERVICE	hair	Repair treatments such as deep conditioning.
+haircuts	Haircuts	SERVICE	hair	Cutting or trimming hair.
+headlights-tail-lights	Headlights & Tail Lights	PRODUCT	auto-electrical-electronics	Vehicle lighting components.
+headphones	Headphones	PRODUCT	audio-speakers	Over-ear and on-ear headphones.
+herbs-spices	Herbs & Spices	PRODUCT	fruits-vegetables	Fresh or dried herbs and spices used for cooking and seasoning.
+home-appliances	Home Appliances	BOTH	electronics-gadgets	Household appliances, plus installation, repair and maintenance.
+home-cleaning	Home Cleaning	SERVICE	cleaning-services	
+home-decor	Home Décor	PRODUCT	home-living	
+home-decor-accessories	Home Décor & Accessories	BOTH	furniture-home-decor-accessories	Decorative items and accessories used to personalise and improve the appearance of indoor and outdoor spaces.
+home-decoration	Home Decoration	SERVICE	interior-design-decoration	Decorating homes using furniture, accessories and design elements.
+home-improvement-renovation	Home Improvement & Renovation	BOTH	furniture-home-decor-accessories	Products and professional services for improving, renovating and repairing residential and commercial properties.
+home-improvement-supplies	Home Improvement Supplies	PRODUCT	home-improvement-renovation	Other materials and supplies for property improvement.
+home-living	Home & Living	PRODUCT		Furniture, décor and household goods
+home-maintenance	Home Maintenance	SERVICE	cleaning-home-maintenance	Routine property maintenance and upkeep.
+home-renovation	Home Renovation	SERVICE	home-improvement-renovation	Renovating and upgrading existing properties.
+home-services	Home Services	SERVICE		Trades and work done at your home
+home-staging	Home Staging	SERVICE	home-decor-accessories	Preparing a property to improve its presentation for sale or rental.
+home-styling	Home Styling	SERVICE	home-decor-accessories	Arranging furniture and decorative elements to improve a space.
+hot-stone-massage	Hot Stone Massage	SERVICE	massage-body-therapy	Massage using heated stones.
+house-painting	House Painting	SERVICE	home-improvement-renovation	Painting interior and exterior property surfaces.
+human-hair-extensions	Human Hair Extensions	PRODUCT	hair	Natural human hair extensions and bundles.
+indoor-outdoor-lighting-setup	Indoor & Outdoor Lighting Setup	SERVICE	lighting-electrical-fixtures	Setting up lighting systems for indoor and outdoor spaces.
+interior-design-decoration	Interior Design & Decoration	SERVICE	furniture-home-decor-accessories	Professional design and decoration services for residential, commercial and other indoor spaces.
+interior-detailing	Interior Detailing	SERVICE	car-wash-detailing	Deep cleaning of vehicle interiors.
+interior-renovation	Interior Renovation	SERVICE	interior-design-decoration	Updating and improving existing interior spaces.
+irons	Irons	PRODUCT	home-appliances	Electric irons and steam presses.
+it-support	IT Support	SERVICE	technology-services	
+keyboards	Keyboards	PRODUCT	electronics-accessories	Computer keyboards.
+kitchen-accessories	Kitchen Accessories	PRODUCT	kitchen-dining	Other kitchen tools and accessories.
+kitchen-cabinet-installation	Kitchen Cabinet Installation	SERVICE	kitchen-dining	Installing kitchen cabinets and storage units.
+kitchen-dining	Kitchen & Dining	BOTH	furniture-home-decor-accessories	Kitchen equipment, cookware, dining products and accessories for food preparation, storage and serving.
+kitchen-fitting-setup	Kitchen Fitting & Setup	SERVICE	kitchen-dining	Fitting and setting up kitchen components and fixtures.
+kitchen-organisation	Kitchen Organisation	SERVICE	kitchen-dining	Arranging kitchen spaces and storage for better functionality.
+kitchen-organisers	Kitchen Organisers	PRODUCT	kitchen-dining	Products designed to organise kitchen spaces.
+kitchen-storage	Kitchen Storage	PRODUCT	kitchen-dining	Storage products for kitchen ingredients and supplies.
+language-lessons	Language Lessons	SERVICE	education-tutoring	
+laptops	Laptops	PRODUCT	computers-laptops	Laptop computers for sale.
+laundry-dry-cleaning	Laundry & Dry Cleaning	SERVICE	cleaning-services	
+leafy-vegetables	Leafy Vegetables	PRODUCT	fruits-vegetables	Fresh leafy greens and edible leaves.
+led-lighting	LED Lighting	PRODUCT	lighting-electrical-fixtures	LED bulbs, strips and lighting systems.
+legal-services	Legal Services	SERVICE	professional-services	
+lighting-electrical-fixtures	Lighting & Electrical Fixtures	BOTH	furniture-home-decor-accessories	Lighting products and electrical fixtures for residential and commercial spaces.
+lighting-equipment	Lighting Equipment	PRODUCT	cameras-photography	Studio lights, ring lights and flashes.
+lighting-installation	Lighting Installation	SERVICE	lighting-electrical-fixtures	Installing lighting fixtures and lighting systems.
+lighting-repairs	Lighting Repairs	SERVICE	lighting-electrical-fixtures	Repairing faulty lighting fixtures and systems.
+lip-products	Lip Products	PRODUCT	makeup	Lipsticks, glosses, liners and balms.
+locks-security-fittings	Locks & Security Fittings	PRODUCT	home-improvement-renovation	Locks and other physical security fittings.
+long-term-vehicle-rental	Long-Term Vehicle Rental	SERVICE	vehicle-rental-hire	Vehicle rental arrangements covering extended periods.
+luxury-car-hire	Luxury Car Hire	SERVICE	vehicle-rental-hire	Renting premium and luxury vehicles.
+lymphatic-drainage	Lymphatic Drainage	SERVICE	massage-body-therapy	Gentle massage that supports lymph flow.
+makeup	Makeup	BOTH	beauty-personal-care	Makeup products, artist services and makeup training or lessons.
+makeup-artistry	Makeup Artistry	SERVICE	beauty-services	
+makeup-brushes-kits	Makeup Brushes & Kits	PRODUCT	makeup	Brushes, sponges and makeup tool kits.
+makeup-certification-courses	Professional Makeup Certification Courses	SERVICE	makeup	Courses that award a makeup certification.
+makeup-workshops	Makeup Workshops	SERVICE	makeup	Group makeup workshops.
+manicure	Manicure	SERVICE	nails	Hand and nail grooming sessions.
+manual-driving-lessons	Manual Driving Lessons	SERVICE	driving-schools-lessons	Lessons focused on manual transmission vehicles.
+marble-granite	Marble & Granite	PRODUCT	flooring-tiles-wall-finishes	Natural stone materials for flooring and surfaces.
+masonry	Masonry	SERVICE	home-improvement-renovation	Bricklaying, blockwork and other masonry services.
+massage-body-therapy	Massage & Body Therapy	BOTH	beauty-personal-care	Massage oils and tools, plus massage and body sculpting sessions.
+massage-oils	Massage Oils	PRODUCT	massage-body-therapy	Oils for massage and aromatherapy.
+massage-tools	Massage Tools	PRODUCT	massage-body-therapy	Rollers, stones, cups and massage devices.
+material-delivery	Material Delivery	SERVICE	building-construction-materials	Transporting construction materials to specified locations.
+material-procurement	Material Procurement	SERVICE	building-construction-materials	Sourcing and purchasing construction materials on behalf of customers.
+mattress-cleaning	Mattress Cleaning	SERVICE	bedding-bath	Professional cleaning of mattresses.
+mattresses	Mattresses	PRODUCT	bedding-bath	Mattresses in different sizes and materials.
+meat-poultry-seafood	Meat, Poultry & Seafood	PRODUCT	food-beverages	Fresh, smoked, dried and other non-frozen meat, poultry, fish and seafood products.
+mens-clothing	Men's Clothing	PRODUCT	fashion	
+mice	Mice	PRODUCT	electronics-accessories	Computer mice and pointing devices.
+microphones	Microphones	PRODUCT	audio-speakers	Microphones for recording or calls.
+microwaves	Microwaves	PRODUCT	home-appliances	Microwave ovens.
+mirrors	Mirrors	PRODUCT	home-decor-accessories	Decorative and functional mirrors.
+mobile-mechanic-services	Mobile Mechanic Services	SERVICE	vehicle-repairs-maintenance	Mechanical repairs and maintenance performed at the customer's location.
+monitors	Monitors	PRODUCT	computers-laptops	Computer monitors and displays.
+motorcycle-batteries	Motorcycle Batteries	PRODUCT	tyres-wheels-batteries	Batteries for motorcycles and related vehicles.
+motorcycle-bodywork-painting	Motorcycle Bodywork & Painting	SERVICE	auto-body-paintwork	Repairing and painting motorcycle body components.
+motorcycle-parts-accessories	Motorcycle Parts & Accessories	PRODUCT	spare-parts-accessories	Replacement parts and accessories for motorcycles.
+motorcycle-recovery	Motorcycle Recovery	SERVICE	towing-roadside-assistance	Recovering broken-down motorcycles.
+motorcycle-rental	Motorcycle Rental	SERVICE	vehicle-rental-hire	Renting motorcycles for temporary use.
+motorcycle-repairs	Motorcycle Repairs	SERVICE	vehicle-repairs-maintenance	Repairing and servicing motorcycles.
+motorcycle-riding-lessons	Motorcycle Riding Lessons	SERVICE	driving-schools-lessons	Instruction for learning to ride motorcycles.
+motorcycle-wash-detailing	Motorcycle Wash & Detailing	SERVICE	car-wash-detailing	Cleaning and detailing motorcycle surfaces.
+motorcycles	Motorcycles	PRODUCT	cars-vehicles	Motorcycles available for purchase.
+move-in-move-out-cleaning	Move-In & Move-Out Cleaning	SERVICE	cleaning-home-maintenance	Preparing properties before or after occupants move.
+music-lessons	Music Lessons	SERVICE	education-tutoring	
+nail-art	Nail Art	SERVICE	nails	Decorative nail designs and art.
+nail-care	Nail Care	SERVICE	beauty-services	
+nail-care-products	Nail Care Products	PRODUCT	nails	Nail strengtheners, oils and care items.
+nail-extensions	Nail Extensions	SERVICE	nails	Adding length with tips or sculpted extensions.
+nail-polish	Nail Polish	PRODUCT	nails	Nail polishes and related products.
+nails	Nails	BOTH	beauty-personal-care	Nail polish and press-ons, plus manicure, pedicure and nail art services.
+new-cars	New Cars	PRODUCT	cars-vehicles	Brand-new cars available for purchase.
+new-tyres	New Tyres	PRODUCT	tyres-wheels-batteries	Brand-new tyres for different vehicle types.
+nuts-seeds	Nuts & Seeds	PRODUCT	groceries-foodstuffs	Edible nuts and seeds sold for cooking or consumption.
+office-cleaning	Office Cleaning	SERVICE	cleaning-services	
+office-decoration	Office Decoration	SERVICE	interior-design-decoration	Decorating office and workplace environments.
+office-furniture	Office Furniture	PRODUCT	furniture	Desks, office chairs and workplace furniture.
+oil-change-servicing	Oil Change & Servicing	SERVICE	vehicle-repairs-maintenance	Routine oil replacement and vehicle servicing.
+one-on-one-makeup-lessons	One-on-One Makeup Lessons	SERVICE	makeup	Private, in-person makeup lessons.
+online-makeup-training	Online Makeup Training & Classes	SERVICE	makeup	Makeup classes held online.
+other-automotive-parts	Other Automotive Parts	PRODUCT	spare-parts-accessories	Other replacement parts and accessories.
+other-products	Other Products	PRODUCT		Miscellaneous physical goods
+other-services	Other Services	SERVICE		Miscellaneous services
+outdoor-furniture	Outdoor Furniture	PRODUCT	furniture	Furniture designed for gardens, patios and outdoor spaces.
+outdoor-sports	Outdoor Sports	PRODUCT	sports-fitness	
+paint-accessories	Paint Accessories	PRODUCT	home-improvement-renovation	Brushes, rollers, trays and painting tools.
+paint-protection	Paint Protection	SERVICE	car-wash-detailing	Applying protective coatings to vehicle surfaces.
+painting	Painting	SERVICE	home-services	
+paints-coatings	Paints & Coatings	PRODUCT	building-construction-materials	Interior, exterior and protective paints.
+panel-beating	Panel Beating	SERVICE	auto-body-paintwork	Repairing damaged vehicle body panels.
+parking-sensors-cameras	Parking Sensors & Cameras	PRODUCT	auto-electrical-electronics	Electronic systems that assist vehicle parking.
+pasta-noodles	Pasta & Noodles	PRODUCT	groceries-foodstuffs	Spaghetti, macaroni, noodles and related products.
+pedicure	Pedicure	SERVICE	nails	Foot and toenail care sessions.
+pendant-lights	Pendant Lights	PRODUCT	lighting-electrical-fixtures	Suspended lighting fixtures.
+perfumes	Perfumes	PRODUCT	fragrance-personal-care	Perfumes and eau de parfum.
+personal-grooming	Personal Grooming	SERVICE	fragrance-personal-care	General grooming services.
+phone-cases	Phone Cases	PRODUCT	electronics-accessories	Cases and covers for phones.
+phones	Phones	PRODUCT	electronics	
+phones-accessories	Phones & Accessories	PRODUCT		Mobile phone add-ons and peripherals
+phones-tablets	Phones & Tablets	BOTH	electronics-gadgets	Smartphones, tablets and basic mobile phones.
+photography	Photography	SERVICE	events-photography	
+pillows	Pillows	PRODUCT	bedding-bath	Sleeping and decorative pillows.
+pipe-installation	Pipe Installation	SERVICE	plumbing-bathroom-fixtures	Installing water supply and drainage pipes.
+pipes-fittings	Pipes & Fittings	PRODUCT	plumbing-bathroom-fixtures	Plumbing pipes, connectors and fittings.
+plastering	Plastering	SERVICE	home-improvement-renovation	Applying plaster to walls and ceilings.
+plates-dinnerware	Plates & Dinnerware	PRODUCT	kitchen-dining	Plates, bowls and serving dishes.
+plumbing	Plumbing	SERVICE	home-services	
+plumbing-bathroom-fixtures	Plumbing & Bathroom Fixtures	BOTH	furniture-home-decor-accessories	Bathroom fixtures, plumbing products and water supply components for homes and commercial buildings.
+plumbing-installation	Plumbing Installation	SERVICE	plumbing-bathroom-fixtures	Installing plumbing systems and fixtures.
+plumbing-materials	Plumbing Materials	PRODUCT	building-construction-materials	Pipes, fittings and plumbing supplies.
+plumbing-repairs	Plumbing Repairs	SERVICE	plumbing-bathroom-fixtures	Repairing leaking pipes, faulty taps and plumbing systems.
+pop-installation	POP Installation	SERVICE	home-improvement-renovation	Installing plaster of Paris ceiling and decorative features.
+porcelain-tiles	Porcelain Tiles	PRODUCT	flooring-tiles-wall-finishes	Porcelain tiles for residential and commercial spaces.
+pork	Pork	PRODUCT	meat-poultry-seafood	Fresh pork and pork cuts.
+post-construction-cleaning	Post-Construction Cleaning	SERVICE	cleaning-home-maintenance	Cleaning properties after construction or renovation.
+power-banks	Power Banks	PRODUCT	electronics-accessories	Portable charging batteries.
+pre-purchase-inspection	Pre-Purchase Vehicle Inspection	SERVICE	vehicle-inspection-documentation	Inspecting vehicles before customers purchase them.
+press-on-nails	Press-On Nails	PRODUCT	nails	Pre-made press-on nail sets.
+preventive-maintenance	Preventive Maintenance	SERVICE	vehicle-repairs-maintenance	Scheduled maintenance to keep vehicles in good working condition.
+private-driving-lessons	Private Driving Lessons	SERVICE	driving-schools-lessons	Individual driving instruction.
+professional-makeup	Professional Makeup	SERVICE	makeup	Professional glam for events and shoots.
+professional-services	Professional Services	SERVICE		Legal, financial and business services
+project-cars	Vehicle Parts & Project Cars	PRODUCT	cars-vehicles	Complete vehicles sold for restoration, rebuilding or project use.
+refresher-driving-lessons	Refresher Driving Lessons	SERVICE	driving-schools-lessons	Lessons for drivers who want to improve or refresh their skills.
+refrigerators	Refrigerators	PRODUCT	home-appliances	Fridges and freezers.
+repairs-maintenance	Repairs & Maintenance	SERVICE		Appliance and general repair work
+residential-cleaning	Residential Cleaning	SERVICE	cleaning-home-maintenance	Routine cleaning of homes and apartments.
+residential-interior-design	Residential Interior Design	SERVICE	interior-design-decoration	Designing interior spaces in homes and apartments.
+rice-grains	Rice & Grains	PRODUCT	groceries-foodstuffs	Rice and other grains sold in different varieties and quantities.
+rims-alloy-wheels	Rims & Alloy Wheels	PRODUCT	tyres-wheels-batteries	Vehicle rims and alloy wheel products.
+roadworthiness-inspection-assistance	Roadworthiness Inspection Assistance	SERVICE	vehicle-inspection-documentation	Assistance with vehicle roadworthiness inspection processes.
+roofing-materials	Roofing Materials	PRODUCT	building-construction-materials	Roofing sheets, shingles and related roofing supplies.
+rugs-carpets	Rugs & Carpets	PRODUCT	home-decor-accessories	Rugs and carpets for different rooms and spaces.
+sand-aggregates	Sand & Aggregates	PRODUCT	building-construction-materials	Sand, gravel and other construction aggregates.
+scratch-removal	Scratch Removal	SERVICE	auto-body-paintwork	Repairing scratches and paint damage.
+screen-protectors	Screen Protectors	PRODUCT	phones-accessories	
+seafood	Seafood	PRODUCT	meat-poultry-seafood	Prawns, shrimp, crabs, lobsters and other seafood.
+self-drive-car-rental	Self-Drive Car Rental	SERVICE	vehicle-rental-hire	Renting vehicles that customers drive themselves.
+serums	Serums	PRODUCT	beauty-skin-treatments	Concentrated serums for targeted skin concerns.
+shoes-footwear	Shoes & Footwear	PRODUCT	fashion	
+shower-systems	Shower Systems	PRODUCT	plumbing-bathroom-fixtures	Shower heads, shower sets and related fittings.
+skin-consultations	Skin Consultations	SERVICE	beauty-skin-treatments	Professional skin assessment and advice.
+skin-treatments	Skin Treatments	SERVICE	beauty-skin-treatments	Other professional skin treatments.
+skincare	Skincare	PRODUCT	beauty	
+skincare-products	Skincare Products	PRODUCT	beauty-skin-treatments	Moisturizers, creams and general skincare items.
+smartphones	Smartphones	PRODUCT	phones-tablets	Smartphones for sale.
+smoked-fish	Smoked Fish	PRODUCT	meat-poultry-seafood	Fish preserved and prepared through smoking.
+snacks-packaged-food	Snacks & Packaged Food	PRODUCT	food-groceries	
+sofa-upholstery-cleaning	Sofa & Upholstery Cleaning	SERVICE	cleaning-home-maintenance	Cleaning sofas and upholstered furniture.
+sofas-couches	Sofas & Couches	PRODUCT	furniture	Sofas, couches and seating furniture for living spaces.
+software	Software	PRODUCT	computers-technology	
+space-planning	Space Planning	SERVICE	interior-design-decoration	Planning the layout and use of available interior space.
+spare-parts-accessories	Spare Parts & Accessories	PRODUCT	automotive	Replacement vehicle parts, interior and exterior accessories and automotive equipment.
+speakers	Speakers	PRODUCT	audio-speakers	Bluetooth, smart and wired speakers.
+sports-fitness	Sports & Fitness	PRODUCT		Equipment, apparel and outdoor gear
+sportswear	Sportswear	PRODUCT	sports-fitness	
+spray-painting	Spray Painting	SERVICE	auto-body-paintwork	Applying automotive paint to vehicle surfaces.
+steel-metal-products	Steel & Metal Products	PRODUCT	building-construction-materials	Steel rods, metal sheets and structural metal products.
+sunscreens	Sunscreens	PRODUCT	beauty-skin-treatments	SPF creams, lotions and sprays.
+suspension-steering-parts	Suspension & Steering Parts	PRODUCT	spare-parts-accessories	Shock absorbers, steering components and suspension parts.
+suspension-steering-repairs	Suspension & Steering Repairs	SERVICE	vehicle-repairs-maintenance	Repairing vehicle suspension and steering systems.
+suv-rental	SUV Rental	SERVICE	vehicle-rental-hire	Renting sport utility vehicles.
+suvs-crossovers	SUVs & Crossovers	PRODUCT	cars-vehicles	New and used sport utility vehicles and crossovers.
+swedish-massage	Swedish Massage	SERVICE	massage-body-therapy	Gentle, relaxing Swedish massage.
+synthetic-hair-extensions	Synthetic Hair Extensions	PRODUCT	hair	Synthetic hair extensions and bundles.
+table-floor-lamps	Table & Floor Lamps	PRODUCT	lighting-electrical-fixtures	Portable lamps for indoor spaces.
+tablets	Tablets	PRODUCT	phones-tablets	Tablets for sale.
+taps-faucets	Taps & Faucets	PRODUCT	plumbing-bathroom-fixtures	Water taps and faucets.
+technology-services	Technology Services	SERVICE		Development, support and device services
+televisions	Televisions	PRODUCT	home-appliances	TVs and smart displays.
+tile-installation	Tile Installation	SERVICE	flooring-tiles-wall-finishes	Installing ceramic, porcelain and other tiles.
+tiles-flooring	Tiles & Flooring	PRODUCT	building-construction-materials	Tiles and other floor covering materials.
+timber-wood	Timber & Wood	PRODUCT	building-construction-materials	Timber, plywood and other wood construction materials.
+toilets-water-closets	Toilets & Water Closets	PRODUCT	plumbing-bathroom-fixtures	Toilets and sanitary ware.
+towels	Towels	PRODUCT	bedding-bath	Bath towels, hand towels and related products.
+towing	Towing	SERVICE	automotive-services	
+towing-roadside-assistance	Towing & Roadside Assistance	SERVICE	automotive	Vehicle recovery, emergency roadside support and assistance for vehicles experiencing breakdowns or unexpected problems.
+tracking-system-installation	Tracking System Installation	SERVICE	auto-electrical-electronics	Installing vehicle tracking devices.
+transmission-gearbox-parts	Transmission & Gearbox Parts	PRODUCT	spare-parts-accessories	Gearbox and transmission replacement components.
+transmission-gearbox-repairs	Transmission & Gearbox Repairs	SERVICE	vehicle-repairs-maintenance	Repairing and maintaining vehicle transmission systems.
+tricycle-driving-lessons	Tricycle Driving Lessons	SERVICE	driving-schools-lessons	Instruction for learning to operate tricycles.
+tricycle-parts-accessories	Tricycle Parts & Accessories	PRODUCT	spare-parts-accessories	Replacement parts and accessories for tricycles.
+tricycle-recovery	Tricycle Recovery	SERVICE	towing-roadside-assistance	Recovering broken-down tricycles.
+tricycle-rental	Tricycle Rental	SERVICE	vehicle-rental-hire	Renting tricycles for temporary use.
+tricycle-repairs	Tricycle Repairs	SERVICE	vehicle-repairs-maintenance	Repairing and servicing tricycles.
+tricycles-keke	Tricycles (Keke)	PRODUCT	cars-vehicles	Commercial and personal-use tricycles.
+tripods	Tripods	PRODUCT	cameras-photography	Tripods, monopods and mounts.
+truck-bus-batteries	Truck & Bus Batteries	PRODUCT	tyres-wheels-batteries	Batteries designed for larger commercial vehicles.
+truck-rental	Truck Rental	SERVICE	vehicle-rental-hire	Renting commercial trucks and pickup vehicles.
+trucks-pickups	Trucks & Pickups	PRODUCT	cars-vehicles	Pickup trucks and other commercial or personal-use trucks.
+turkey	Turkey	PRODUCT	meat-poultry-seafood	Fresh turkey and turkey cuts.
+tv-stands-consoles	TV Stands & Consoles	PRODUCT	furniture	Furniture designed for televisions and entertainment equipment.
+tvs-displays	TVs & Displays	PRODUCT	electronics	
+tyre-accessories	Tyre Accessories	PRODUCT	tyres-wheels-batteries	Tyre valves, pressure gauges and related accessories.
+tyre-installation	Tyre Installation	SERVICE	tyres-wheels-batteries	Installing tyres on vehicle wheels.
+tyre-repair	Tyre Repair	SERVICE	tyres-wheels-batteries	Repairing punctures and other tyre damage.
+tyre-rotation	Tyre Rotation	SERVICE	tyres-wheels-batteries	Changing tyre positions to promote even wear.
+tyres-wheels-batteries	Tyres, Wheels & Batteries	BOTH	automotive	Vehicle tyres, wheels, rims and batteries for cars, motorcycles, trucks and other vehicles.
+used-cars	Used Cars	PRODUCT	cars-vehicles	Previously owned cars available for purchase.
+used-tyres	Used Tyres	PRODUCT	tyres-wheels-batteries	Previously used tyres available for purchase.
+vacuum-cleaners	Vacuum Cleaners	PRODUCT	home-appliances	Vacuums and floor-cleaning machines.
+vans-buses	Vans & Buses	PRODUCT	cars-vehicles	Passenger vans, minibuses and buses.
+vehicle-condition-assessment	Vehicle Condition Assessment	SERVICE	vehicle-inspection-documentation	Assessing a vehicle's physical and mechanical condition.
+vehicle-diagnostics	Vehicle Diagnostics	SERVICE	vehicle-repairs-maintenance	Identifying mechanical and electronic vehicle faults.
+vehicle-documentation-assistance	Vehicle Documentation Assistance	SERVICE	vehicle-inspection-documentation	Assistance with obtaining or organising vehicle documents.
+vehicle-history-checks	Vehicle History Checks	SERVICE	vehicle-inspection-documentation	Checking available vehicle history and records.
+vehicle-importation	Vehicle Importation	SERVICE	cars-vehicles	Sourcing and arranging the importation of vehicles for customers.
+vehicle-inspection-documentation	Vehicle Inspection & Documentation	SERVICE	automotive	Vehicle inspection, valuation and assistance with automotive documentation and compliance processes.
+vehicle-lighting	Vehicle Lighting	PRODUCT	spare-parts-accessories	Headlights, tail lights and other automotive lighting products.
+vehicle-lighting-installation	Vehicle Lighting Installation	SERVICE	auto-electrical-electronics	Installing and repairing vehicle lighting.
+vehicle-lockout-assistance	Vehicle Lockout Assistance	SERVICE	towing-roadside-assistance	Helping drivers regain access to locked vehicles.
+vehicle-ownership-transfer	Vehicle Ownership Transfer Assistance	SERVICE	vehicle-inspection-documentation	Assistance with vehicle ownership transfer procedures.
+vehicle-parts	Vehicle Parts	PRODUCT	vehicles	
+vehicle-registration-assistance	Vehicle Registration Assistance	SERVICE	vehicle-inspection-documentation	Assistance with vehicle registration procedures.
+vehicle-rental-hire	Vehicle Rental & Hire	SERVICE	automotive	Vehicles available for temporary use through rental, hire and chauffeur services.
+vehicle-repairs-maintenance	Vehicle Repairs & Maintenance	SERVICE	automotive	Professional vehicle servicing, mechanical repairs, diagnostics and routine maintenance services.
+vehicle-sales-assistance	Vehicle Sales Assistance	SERVICE	cars-vehicles	Assistance with finding and purchasing vehicles.
+vehicle-towing	Vehicle Towing	SERVICE	towing-roadside-assistance	Transporting broken-down or damaged vehicles.
+vehicle-tracking-devices	Vehicle Tracking Devices	PRODUCT	auto-electrical-electronics	Electronic devices used for vehicle tracking.
+vehicle-upholstery-cleaning	Vehicle Upholstery Cleaning	SERVICE	car-wash-detailing	Cleaning vehicle seats, carpets and interior fabrics.
+vehicle-valuation	Vehicle Valuation	SERVICE	vehicle-inspection-documentation	Estimating the market value of a vehicle.
+vehicle-wiring	Vehicle Wiring	SERVICE	auto-electrical-electronics	Installing and repairing automotive wiring systems.
+vehicles	Vehicles	PRODUCT		Cars, motorcycles and parts
+videography	Videography	SERVICE	events-photography	
+vinyl-flooring	Vinyl Flooring	PRODUCT	flooring-tiles-wall-finishes	Vinyl floor coverings and planks.
+wall-art-paintings	Wall Art & Paintings	PRODUCT	home-decor-accessories	Paintings, prints and decorative wall artwork.
+wall-clocks	Wall Clocks	PRODUCT	home-decor-accessories	Decorative and functional wall clocks.
+wall-decoration	Wall Decoration	SERVICE	home-decor-accessories	Decorating walls using artwork, decorative features and finishes.
+wall-lights	Wall Lights	PRODUCT	lighting-electrical-fixtures	Lighting fixtures mounted on walls.
+wall-panel-installation	Wall Panel Installation	SERVICE	flooring-tiles-wall-finishes	Installing decorative and functional wall panels.
+wall-panels	Wall Panels	PRODUCT	flooring-tiles-wall-finishes	Decorative and functional wall panels.
+wall-repairs	Wall Repairs	SERVICE	home-improvement-renovation	Repairing cracks, holes and damaged wall surfaces.
+wallpaper	Wallpaper	PRODUCT	flooring-tiles-wall-finishes	Decorative wallpaper for interior walls.
+wallpaper-installation	Wallpaper Installation	SERVICE	flooring-tiles-wall-finishes	Applying wallpaper to interior walls.
+wardrobes	Wardrobes	PRODUCT	furniture	Wardrobes and clothing storage furniture.
+washbasins-sinks	Washbasins & Sinks	PRODUCT	plumbing-bathroom-fixtures	Bathroom and utility sinks.
+washing-machines	Washing Machines	PRODUCT	home-appliances	Washing machines and dryers.
+water-heater-installation	Water Heater Installation	SERVICE	plumbing-bathroom-fixtures	Installing water heating systems.
+water-heaters	Water Heaters	PRODUCT	plumbing-bathroom-fixtures	Water heating products.
+water-tank-installation	Water Tank Installation	SERVICE	plumbing-bathroom-fixtures	Installing water storage tanks and their connections.
+water-tanks	Water Tanks	PRODUCT	plumbing-bathroom-fixtures	Water storage tanks.
+web-development	Web Development	SERVICE	technology-services	
+wheel-accessories	Wheel Accessories	PRODUCT	tyres-wheels-batteries	Wheel nuts, covers and related accessories.
+wheel-alignment	Wheel Alignment	SERVICE	tyres-wheels-batteries	Adjusting wheel alignment to manufacturer specifications.
+wheel-balancing	Wheel Balancing	SERVICE	tyres-wheels-batteries	Balancing wheels to improve vehicle performance.
+wig-customization	Wig Customization	SERVICE	hair	Personalizing a wig’s cut, colour or fit.
+wig-revamping	Wig Revamping	SERVICE	hair	Restoring or refreshing a worn wig.
+wigs	Wigs	PRODUCT	hair	Ready-made wigs for sale.
+window-cleaning	Window Cleaning	SERVICE	cleaning-home-maintenance	Cleaning residential and commercial windows.
+window-fittings	Window Fittings	PRODUCT	home-improvement-renovation	Window handles, hinges and related accessories.
+windscreen-glass-replacement	Windscreen & Glass Replacement	SERVICE	auto-body-paintwork	Replacing damaged vehicle glass.
+womens-clothing	Women's Clothing	PRODUCT	fashion	
+wood-therapy	Wood Therapy	SERVICE	massage-body-therapy	Body shaping with wooden massage tools.
+wooden-flooring	Wooden Flooring	PRODUCT	flooring-tiles-wall-finishes	Wooden flooring products.

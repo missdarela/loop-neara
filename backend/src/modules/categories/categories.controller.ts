@@ -29,8 +29,11 @@ export class CategoriesController {
       }),
     )
     type?: CategoryType,
+    @Query('roots') roots?: string,
   ) {
-    return { categories: await this.categoriesService.findAll(type) };
+    return {
+      categories: await this.categoriesService.findAll(type, roots === 'true'),
+    };
   }
 
   @Get(':slug')

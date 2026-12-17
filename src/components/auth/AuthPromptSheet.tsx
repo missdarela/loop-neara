@@ -3,6 +3,11 @@
 /**
  * Bottom sheet shown when an anonymous user tries a gated action
  * (like, comment). Prompts them to sign up or log in.
+ *
+ * Post-auth context: login/register accept a `?next=` target. When the
+ * caller doesn't supply one, the sheet defaults to the current URL so
+ * the shopper lands back where they were; callers with a concrete
+ * destination (e.g. "Message" → /messages/new?storeId=…) pass `next`.
  */
 
 import Link from "next/link";
@@ -13,14 +18,25 @@ interface AuthPromptSheetProps {
   onClose: () => void;
   /** Short label for what requires auth, e.g. "like listings" */
   action?: string;
+  /** Root-relative path to return to after auth. Defaults to the
+      current URL (pathname + search + hash). */
+  next?: string;
 }
 
 export function AuthPromptSheet({
   open,
   onClose,
   action = "do that",
+  next,
 }: AuthPromptSheetProps) {
   if (!open) return null;
+
+  const target =
+    next ??
+    (typeof window !== "undefined"
+      ? window.location.pathname + window.location.search + window.location.hash
+      : null);
+  const qs = target ? `?next=${encodeURIComponent(target)}` : "";
 
   return (
     <>
@@ -55,14 +71,14 @@ export function AuthPromptSheet({
 
         <div className="mt-6 flex flex-col gap-3">
           <Link
-            href="/register"
+            href={`/register${qs}`}
             onClick={onClose}
             className="flex items-center justify-center rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
           >
             Create account
           </Link>
           <Link
-            href="/login"
+            href={`/login${qs}`}
             onClick={onClose}
             className="flex items-center justify-center rounded-md border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-border-strong"
           >

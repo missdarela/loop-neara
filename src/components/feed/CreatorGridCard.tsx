@@ -6,11 +6,17 @@
  * topics and a follow action. Links through to the creator profile.
  */
 
+import { useRef } from "react";
 import Link from "next/link";
-import { MapPin, Images } from "@phosphor-icons/react";
+import { MapPin, Images, Play } from "@phosphor-icons/react";
 import type { CreatorFeedPost } from "@/lib/creators-api";
 import type { ReactionType } from "@/lib/engagement-api";
 import { EngagementBar } from "@/components/engagement/EngagementBar";
+import {
+  VideoPlayer,
+  type VideoPlayerHandle,
+} from "@/components/media/VideoPlayer";
+import { usePlaybackPrefs } from "@/components/media/playback-prefs";
 import { MediaCarousel } from "./MediaCarousel";
 import { FollowButton } from "./FollowButton";
 
@@ -24,28 +30,40 @@ export function CreatorGridCard({
 }) {
   const creatorName = post.creator.displayName || `@${post.creator.username}`;
   const cover = post.media[0];
+  const playerRef = useRef<VideoPlayerHandle>(null);
+  const prefs = usePlaybackPrefs();
+  const isVideoCover = cover?.type === "VIDEO";
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong">
       <Link
         href={`/creators/${post.creator.username}/posts/${post.id}`}
         className="relative block aspect-[3/4] bg-black"
+        onMouseEnter={() => {
+          if (prefs.autoplayAllowed) playerRef.current?.play();
+        }}
+        onMouseLeave={() => playerRef.current?.pause()}
       >
-        {cover?.type === "VIDEO" ? (
-          <video
-            src={cover.url}
-            poster={cover.thumbnailUrl ?? undefined}
-            className="h-full w-full object-cover"
-            muted
-            loop
-            playsInline
-            preload="metadata"
-          />
+        {isVideoCover ? (
+          <>
+            <VideoPlayer
+              ref={playerRef}
+              src={cover.url}
+              poster={cover.thumbnailUrl ?? undefined}
+              className="h-full w-full object-cover"
+            />
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity group-hover:opacity-0">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur">
+                <Play size={20} weight="fill" className="ml-0.5" />
+              </span>
+            </span>
+          </>
         ) : post.media.length > 1 ? (
           <MediaCarousel
             media={post.media}
             className="h-full"
             showArrows
+            hoverPlay
           />
         ) : cover ? (
           // eslint-disable-next-line @next/next/no-img-element

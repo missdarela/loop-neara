@@ -25,6 +25,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   categoryIcon,
   categoryPathName,
+  categoryOwnAllowsRent,
   fetchCategories,
   isLeaf,
   type Category,
@@ -44,7 +45,7 @@ interface SearchHit {
 
 export function ListingCategoryStep() {
   const router = useRouter();
-  const { draft, setCategory } = useCreateListing();
+  const { draft, setCategory, setListingMode } = useCreateListing();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [status, setStatus] = useState<Status>("loading");
@@ -104,7 +105,10 @@ export function ListingCategoryStep() {
 
   function pick(trail: Category[]) {
     const leaf = trail[trail.length - 1];
-    setCategory(leaf.id, categoryPathName(trail));
+    // Use the category's own allowsRent — NOT subtree-aggregated modes.
+    // A parent whose children allow rent carries modes=["SALE","RENT"] even
+    // when its own allowsRent is false; using modes here caused D1.
+    setCategory(leaf.id, categoryPathName(trail), categoryOwnAllowsRent(leaf));
   }
 
   function drillInto(node: Category) {
@@ -113,9 +117,7 @@ export function ListingCategoryStep() {
 
   function handleNext() {
     if (!draft.categoryId) return;
-    router.push(
-      draft.mediaMode === "IMAGE" ? "/listings/new/images" : "/listings/new/video",
-    );
+    router.push("/listings/new/options");
   }
 
   /** One selectable row — check when selected, arrow otherwise. */
@@ -316,6 +318,46 @@ export function ListingCategoryStep() {
               )}
             </ul>
           )}
+        </section>
+      )}
+
+      {/* Sale/Rent — only for PRODUCT categories whose subtree allows RENT.
+          SERVICE listings never see product modes. */}
+      {draft.type === "PRODUCT" && draft.categoryId && draft.categoryAllowsRent && (
+        <section aria-label="Listing mode" className="mt-6">
+          <h2 className="text-sm font-semibold">How will this be listed?</h2>
+          <div
+            role="radiogroup"
+            aria-label="Listing mode"
+            className="mt-3 grid grid-cols-2 gap-3"
+          >
+            {(["SALE", "RENT"] as const).map((mode) => {
+              const selected = draft.listingMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setListingMode(mode)}
+                  className={`rounded-2xl border px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+                    selected
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-border bg-surface text-foreground hover:border-accent/50"
+                  }`}
+                >
+                  <span className="block text-sm font-semibold">
+                    {mode === "SALE" ? "For sale" : "For rent"}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {mode === "SALE"
+                      ? "Buyers can purchase this item."
+                      : "Customers can rent this item."}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </section>
       )}
     </ListingWizardShell>

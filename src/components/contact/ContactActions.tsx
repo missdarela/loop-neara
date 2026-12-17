@@ -95,6 +95,7 @@ export function ContactActions({
         open={authPrompt}
         onClose={() => setAuthPrompt(false)}
         action="message this shop"
+        next={messageHref}
       />
     </div>
   );

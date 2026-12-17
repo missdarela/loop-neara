@@ -1,0 +1,516 @@
+cmw43bpef00j1q1jszeg0g2bv	3d-interior-visualisation	3D Interior Visualisation	SERVICE	interior-design-decoration	1
+cmw43bsep00npq1jsrn8b8dz8	ac-repairs	Air Conditioning Repairs	SERVICE	vehicle-repairs-maintenance	1
+cmuvztbwv002xq15gp8fd32wr	academic-tutoring	Academic Tutoring	SERVICE	education-tutoring	0
+cmw43bt6a00oxq1js3xilyfqo	accident-damage-repairs	Accident Damage Repairs	SERVICE	auto-body-paintwork	1
+cmw43bvvn00t5q1js6dgitthe	accident-vehicle-recovery	Accident Vehicle Recovery	SERVICE	towing-roadside-assistance	1
+cmuvztc0c003fq15g78evax5f	accounting	Accounting	SERVICE	professional-services	0
+cmvucbeiv005zq1mcuxwtqwu0	acne-treatments	Acne Treatments	SERVICE	beauty-skin-treatments	1
+cmvucbff5007pq1mcglkvighn	acrylic-nails	Acrylic Nails	SERVICE	nails	1
+cmw43bqb900kdq1js86t4j1z4	adhesives-sealants	Adhesives & Sealants	PRODUCT	home-improvement-renovation	1
+cmvucbgkx00a7q1mcgpxr2tmz	air-conditioners	Air Conditioners	PRODUCT	home-appliances	1
+cmw43btwh00pxq1jstpnccj4l	alarm-installation	Alarm Installation	SERVICE	auto-electrical-electronics	1
+cmw43bojr00htq1jsuiwoqdv1	aluminium-fabrication	Aluminium Fabrication	SERVICE	building-construction-materials	1
+cmvucbgqs00anq1mc3n4t6eoe	appliance-installation	Appliance Installation	SERVICE	home-appliances	1
+cmvucbgs600arq1mcp0pbptxt	appliance-maintenance	Appliance Maintenance	SERVICE	home-appliances	1
+cmuvztc6k004bq15gkzm8t32t	appliance-repair	Appliance Repair	SERVICE	home-appliances	1
+cmw43bm7k00efq1jsqbvb53j5	art-installation	Art Installation	SERVICE	home-decor-accessories	1
+cmw43bm1400e1q1jsaa4sg3hv	artificial-plants	Artificial Plants	PRODUCT	home-decor-accessories	1
+cmuvztbe7000hq15gll5a2x4r	audio-headphones	Audio & Headphones	PRODUCT	electronics	0
+cmvucbg7e0099q1mcljlkiavs	audio-speakers	Audio & Speakers	BOTH	electronics-gadgets	1
+cmw43bsx700olq1jsyho4w97z	auto-body-paintwork	Auto Body & Paintwork	SERVICE	automotive	1
+cmw43btej00p7q1jso91vb5zb	auto-electrical-electronics	Auto Electrical & Electronics	BOTH	automotive	1
+cmw43btno00pnq1js5n96ywrd	auto-electrical-repairs	Auto Electrical Repairs	SERVICE	auto-electrical-electronics	1
+cmw43bvel00sdq1js8k5fi5ae	automatic-driving-lessons	Automatic Driving Lessons	SERVICE	driving-schools-lessons	1
+cmw43br8u00lpq1js7vss1oxh	automotive	Automotive	BOTH		1
+cmuvztc10003jq15gic3bsu76	automotive-services	Automotive Services	SERVICE		1
+cmuvztbcj0009q15gdvc2265n	bags-accessories	Bags & Accessories	PRODUCT	fashion	0
+cmuvztbw8002tq15gcrbriygq	barbershop	Barbershop	SERVICE	beauty-services	0
+cmw43bsni00o1q1jsa2pw9qtf	basic-car-wash	Basic Car Wash	SERVICE	car-wash-detailing	1
+cmw43bn4j00fpq1jstfw2grgu	bath-accessories	Bath Accessories	PRODUCT	bedding-bath	1
+cmvucbfpb0085q1mcrivyhfzz	bath-body-products	Bath & Body Products	PRODUCT	fragrance-personal-care	1
+cmw43bn3d00fnq1js4dnv66rg	bath-mats	Bath Mats	PRODUCT	bedding-bath	1
+cmw43bn7600fvq1jsgbyjh4w3	bathroom-accessory-installation	Bathroom Accessory Installation	SERVICE	bedding-bath	1
+cmw43bp2f00inq1js40remtdk	bathroom-fitting	Bathroom Fitting	SERVICE	plumbing-bathroom-fixtures	1
+cmw43box900ifq1js8ptxo10y	bathroom-fittings-accessories	Bathroom Fittings & Accessories	PRODUCT	plumbing-bathroom-fixtures	1
+cmw43boso00i7q1jse0gjf2v9	bathtubs	Bathtubs	PRODUCT	plumbing-bathroom-fixtures	1
+cmw43btq900prq1jsg0atskhs	battery-installation	Battery Installation	SERVICE	auto-electrical-electronics	1
+cmw43bvqw00sxq1jswikhjrik	battery-jump-start	Battery Jump-Start	SERVICE	towing-roadside-assistance	1
+cmw43buxf00rjq1jsbr2w1m4c	battery-replacement	Battery Replacement	SERVICE	tyres-wheels-batteries	1
+cmw43buwd00rhq1js5ljohtgk	battery-testing	Battery Testing	SERVICE	tyres-wheels-batteries	1
+cmw43bkz900c1q1jsr707x4j9	beans-legumes	Beans & Legumes	PRODUCT	groceries-foodstuffs	1
+cmuvztbhe000vq15g77jeo16o	beauty	Beauty	PRODUCT		1
+cmvucbdqk004jq1mccbkqv981	beauty-personal-care	Beauty & Personal Care	BOTH		1
+cmuvztbuq002lq15g5ezcvtn5	beauty-services	Beauty Services	SERVICE		1
+cmvucbecc005fq1mc1egc9oa2	beauty-skin-treatments	Beauty & Skin Treatments	BOTH	beauty-personal-care	1
+cmuvztbgz000tq15g2a5ripqq	bedding-bath	Bedding & Bath	BOTH	furniture-home-decor-accessories	1
+cmw43bn6b00ftq1js708dkxaz	bedding-cleaning	Bedding Cleaning	SERVICE	bedding-bath	1
+cmw43bldz00ctq1js0tqqhswr	beds-bed-frames	Beds & Bed Frames	PRODUCT	furniture	1
+cmw43bmqi00fbq1jss2dy93s7	bedsheets	Bedsheets	PRODUCT	bedding-bath	1
+cmw43bkng00bdq1jsr1th9qdo	beef	Beef	PRODUCT	meat-poultry-seafood	1
+cmw43bvau00s5q1jsrlr5fhl7	beginner-driving-lessons	Beginner Driving Lessons	SERVICE	driving-schools-lessons	1
+cmuvztblk001bq15gjxmrnjww	beverages	Beverages	PRODUCT	food-groceries	0
+cmw43bn0w00fjq1jscw6d1i4t	blankets	Blankets	PRODUCT	bedding-bath	1
+cmvucbgmn00abq1mcho1zfb2i	blenders	Blenders	PRODUCT	home-appliances	1
+cmw43bohe00hpq1jsmqa7e819	block-making	Block Making	SERVICE	building-construction-materials	1
+cmw43bnph00gtq1jso2rfzfa9	blocks-bricks	Blocks & Bricks	PRODUCT	building-construction-materials	1
+cmvucbef8005nq1mcp2q4zxp2	body-creams-oils	Body Creams & Oils	PRODUCT	beauty-skin-treatments	1
+cmvucbemp006bq1mcz8sqnjiw	body-massage	Body Massage	SERVICE	massage-body-therapy	1
+cmw43bt9600ozq1jswzksgps6	body-restoration	Body Restoration	SERVICE	auto-body-paintwork	1
+cmvucbeqe006nq1mca0hnwdt6	body-sculpting-treatments	Body Sculpting Treatments	SERVICE	massage-body-therapy	1
+cmvucbfmv0081q1mcrl9k9aiy	body-sprays	Body Sprays	PRODUCT	fragrance-personal-care	1
+cmvucbem30069q1mcpm6rp4vp	body-therapy-accessories	Body Therapy Accessories	PRODUCT	massage-body-therapy	1
+cmvucbdwh004tq1mcaa1wp95i	braiding-hair	Braiding Hair	PRODUCT	hair	1
+cmw43brse00mlq1jsn1cdtcjb	brake-components	Brake Components	PRODUCT	spare-parts-accessories	1
+cmw43bsas00nhq1jsbk7yf9fr	brake-repairs	Brake Repairs	SERVICE	vehicle-repairs-maintenance	1
+cmw43bvou00stq1jsrl6audpb	breakdown-recovery	Breakdown Recovery	SERVICE	towing-roadside-assistance	1
+cmvucbevd006zq1mciehnifka	bridal-makeup	Bridal Makeup	SERVICE	makeup	1
+cmw43bnmk00gpq1js7bbain30	building-construction-materials	Building & Construction Materials	BOTH	furniture-home-decor-accessories	1
+cmw43bo3b00hhq1jspul38b3n	building-hardware-fittings	Building Hardware & Fittings	PRODUCT	building-construction-materials	1
+cmw43bo5f00hjq1jste7gg5ts	building-material-supply	Building Material Supply	SERVICE	building-construction-materials	1
+cmw43bqfi00khq1jswvdylyxu	building-tools	Building Tools	PRODUCT	home-improvement-renovation	1
+cmw43bne900gbq1jsi61vkh39	bulbs	Bulbs	PRODUCT	lighting-electrical-fixtures	1
+cmw43bt4o00ovq1jswu7whzp4	bumper-repairs	Bumper Repairs	SERVICE	auto-body-paintwork	1
+cmw43bubb00qdq1jslpxpr0l9	bus-van-rental	Bus & Van Rental	SERVICE	vehicle-rental-hire	1
+cmuvztc0o003hq15gado2cp2g	business-consulting	Business Consulting	SERVICE	professional-services	0
+cmvucbgcz009nq1mc51frum5w	camera-lenses	Camera Lenses	PRODUCT	cameras-photography	1
+cmvucbgbv009lq1mctmuxbdnr	cameras	Cameras	PRODUCT	cameras-photography	1
+cmvucbgb6009jq1mcbaltxh5k	cameras-photography	Cameras & Photography Equipment	BOTH	electronics-gadgets	1
+cmw43bl2w00c9q1jskats8oy5	canned-packaged-foods	Canned & Packaged Foods	PRODUCT	groceries-foodstuffs	1
+cmw43btil00pfq1jsqm19bwqn	car-alarm-systems	Car Alarms & Security Systems	PRODUCT	auto-electrical-electronics	1
+cmw43btrx00ptq1js932oxlas	car-audio-installation	Car Audio Installation	SERVICE	auto-electrical-electronics	1
+cmw43btgq00pbq1jsw5mm1rg3	car-audio-systems	Car Audio Systems	PRODUCT	auto-electrical-electronics	1
+cmw43bulz00qzq1js9f5b7h83	car-batteries	Car Batteries	PRODUCT	tyres-wheels-batteries	1
+cmw43bs0b00mxq1jsxt0km738	car-electronics-gadgets	Car Electronics & Gadgets	PRODUCT	spare-parts-accessories	1
+cmw43bryu00mvq1jsjblo6x3e	car-exterior-accessories	Car Exterior Accessories	PRODUCT	spare-parts-accessories	1
+cmw43brxk00mtq1jstnsb1o03	car-interior-accessories	Car Interior Accessories	PRODUCT	spare-parts-accessories	1
+cmw43bssn00obq1jstotdk50n	car-polishing	Car Polishing	SERVICE	car-wash-detailing	1
+cmuvztc1k003lq15gyvbcm8ps	car-repair	Car Repair	SERVICE	automotive-services	0
+cmw43bs1c00mzq1jsttk7nidb	car-security-accessories	Car Security Accessories	PRODUCT	spare-parts-accessories	1
+cmuvztc20003nq15ghbis8mv7	car-wash-detailing	Car Wash & Detailing	SERVICE	automotive	1
+cmw43bsti00odq1js9ia04ckm	car-waxing	Car Waxing	SERVICE	car-wash-detailing	1
+cmuvztbu1002hq15g2tlu30z8	carpentry	Carpentry	SERVICE	home-improvement-renovation	1
+cmw43br3100lfq1jsiwze06ko	carpet-cleaning	Carpet Cleaning	SERVICE	cleaning-home-maintenance	1
+cmuvztbme001fq15gkt3k8g35	cars	Cars	PRODUCT	vehicles	0
+cmw43br9r00lrq1jskbi8ap9c	cars-vehicles	Cars & Vehicles	BOTH	automotive	1
+cmw43bqmy00kpq1js5hro7v09	ceiling-installation	Ceiling Installation	SERVICE	home-improvement-renovation	1
+cmw43bn9n00g1q1jsq06nlmkn	ceiling-lights	Ceiling Lights	PRODUCT	lighting-electrical-fixtures	1
+cmw43bnut00h3q1js974w50s3	ceiling-materials	Ceiling Materials	PRODUCT	building-construction-materials	1
+cmw43bnns00grq1js4qdge9nq	cement-concrete-products	Cement & Concrete Products	PRODUCT	building-construction-materials	1
+cmw43bpog00jdq1js4bgxoo70	ceramic-tiles	Ceramic Tiles	PRODUCT	flooring-tiles-wall-finishes	1
+cmw43bl4r00cdq1jsuaeuafzb	cereals-breakfast-foods	Cereals & Breakfast Foods	PRODUCT	groceries-foodstuffs	1
+cmw43blhq00cxq1jslk47jpdw	chairs	Chairs	PRODUCT	furniture	1
+cmw43bn8v00fzq1jsepbbu3yn	chandeliers	Chandeliers	PRODUCT	lighting-electrical-fixtures	1
+cmvucbg0j008zq1mckkxfu8tr	chargers	Chargers	PRODUCT	electronics-accessories	1
+cmuvztboe001pq15gec842kgz	chargers-cables	Chargers & Cables	PRODUCT	phones-accessories	0
+cmw43bu8h00q7q1js3opm654f	chauffeur-driven-car-hire	Chauffeur-Driven Car Hire	SERVICE	vehicle-rental-hire	1
+cmvucbehr005vq1mcra8h7clz	chemical-peels	Chemical Peels	SERVICE	beauty-skin-treatments	1
+cmw43bkq700bjq1jstsyxn1q5	chicken	Chicken	PRODUCT	meat-poultry-seafood	1
+cmw43bloy00d9q1jsdlf6bq14	childrens-furniture	Children's Furniture	PRODUCT	furniture	1
+cmw43bqwg00l3q1jstwjjru97	cleaning-home-maintenance	Cleaning & Home Maintenance	SERVICE	furniture-home-decor-accessories	1
+cmuvztc4n0041q15gkhu17tsi	cleaning-services	Cleaning Services	SERVICE		1
+cmvucbedj005jq1mcoenigs03	cleansers	Cleansers	PRODUCT	beauty-skin-treatments	1
+cmw43blkd00d1q1jsh35dcybo	coffee-tables	Coffee Tables	PRODUCT	furniture	1
+cmw43bvhi00sjq1jsnsmgmjo1	commercial-driving-training	Commercial Driving Training	SERVICE	driving-schools-lessons	1
+cmw43bpbk00ixq1jsrul015li	commercial-interior-design	Commercial Interior Design	SERVICE	interior-design-decoration	1
+cmw43brib00m7q1jsym2axh84	commercial-vehicles	Commercial Vehicles	PRODUCT	cars-vehicles	1
+cmuvztbpz001xq15gzdp8fvow	components-parts	Components & Parts	PRODUCT	computers-technology	0
+cmuvztbpk001vq15gncqv89xe	computer-accessories	Computer Accessories	PRODUCT	electronics-accessories	1
+cmvucbfyr008tq1mctq3dp3dc	computer-components	Computer Components	PRODUCT	computers-laptops	1
+cmvucbfw9008lq1mcyu5kunoi	computers-laptops	Computers & Laptops	BOTH	electronics-gadgets	1
+cmuvztbp5001tq15gema6oouy	computers-technology	Computers & Technology	PRODUCT		1
+cmw43bl7k00chq1js6ktx9q7v	condiments-seasonings	Condiments & Seasonings	PRODUCT	groceries-foodstuffs	1
+cmvucbgge009vq1mcufu3a417	consoles	Gaming Consoles	PRODUCT	gaming-consoles	1
+cmvucbgh4009xq1mczh3ybq8v	controllers	Controllers	PRODUCT	gaming-consoles	1
+cmw43bl2100c7q1js0cw3s3q4	cooking-oils-fats	Cooking Oils & Fats	PRODUCT	groceries-foodstuffs	1
+cmw43bmai00elq1jsx0f8yhcv	cookware-pots	Cookware & Pots	PRODUCT	kitchen-dining	1
+cmw43bm6o00edq1jsz3x7siu9	curtain-installation	Curtain Installation	SERVICE	home-decor-accessories	1
+cmw43blys00dvq1jssbtjl5eu	curtains-blinds	Curtains & Blinds	PRODUCT	home-decor-accessories	1
+cmw43bm2m00e5q1jsfxu24com	cushions-throws	Cushions & Throws	PRODUCT	home-decor-accessories	1
+cmw43boiu00hrq1jsngfo442h	custom-doors-windows-fabrication	Custom Doors & Windows Fabrication	SERVICE	building-construction-materials	1
+cmw43blqs00ddq1jshom1v021	custom-furniture-making	Custom Furniture Making	SERVICE	furniture	1
+cmw43bmmi00f7q1jsvknfay8c	custom-kitchen-design	Custom Kitchen Design	SERVICE	kitchen-dining	1
+cmw43blpw00dbq1jsezoa1jn0	custom-made-furniture	Custom-Made Furniture	PRODUCT	furniture	1
+cmw43bmca00epq1jsu4ho968d	cutlery-utensils	Cutlery & Utensils	PRODUCT	kitchen-dining	1
+cmw43btjw00phq1js2lpuz330	dash-cameras	Dash Cameras	PRODUCT	auto-electrical-electronics	1
+cmw43bm3d00e7q1jsd9yar8cy	decorative-accessories	Decorative Accessories	PRODUCT	home-decor-accessories	1
+cmw43bm0800dzq1js6xw6ihd6	decorative-vases	Decorative Vases	PRODUCT	home-decor-accessories	1
+cmw43bqyg00l7q1js40cog4ji	deep-cleaning	Deep Cleaning	SERVICE	cleaning-home-maintenance	1
+cmvucbeh2005tq1mcfm3kda08	deep-cleansing	Deep Cleansing	SERVICE	beauty-skin-treatments	1
+cmvucbenu006fq1mc4xurgegh	deep-tissue-massage	Deep Tissue Massage	SERVICE	massage-body-therapy	1
+cmw43bvgo00shq1js2p1wnflr	defensive-driving-lessons	Defensive Driving Lessons	SERVICE	driving-schools-lessons	1
+cmw43bt0c00opq1jsjrk6137w	dent-removal	Dent Removal	SERVICE	auto-body-paintwork	1
+cmvucbfo40083q1mc5viy85tu	deodorants	Deodorants	PRODUCT	fragrance-personal-care	1
+cmvucbfxk008pq1mc07icjqic	desktop-computers	Desktop Computers	PRODUCT	computers-laptops	1
+cmuvztbz70039q15g40ehzlig	device-repair	Device Repair	SERVICE	technology-services	0
+cmw43bmfz00exq1jso9z1ik4z	dining-sets	Dining Sets	PRODUCT	kitchen-dining	1
+cmw43blj500czq1jsv0av15g0	dining-tables-sets	Dining Tables & Sets	PRODUCT	furniture	1
+cmuvztc4a003zq15glidbsbe0	dj-entertainment	DJ & Entertainment	SERVICE	events-photography	0
+cmw43bq7j00k7q1jsqy9ckdqx	doors-door-hardware	Doors & Door Hardware	PRODUCT	home-improvement-renovation	1
+cmw43bnte00h1q1jsx42xlhgu	doors-windows	Doors & Windows	PRODUCT	building-construction-materials	1
+cmvucbeah0059q1mclskeamlq	dreadlocks	Dreadlocks	SERVICE	hair	1
+cmw43bkug00brq1js2glugcdu	dried-fish	Dried Fish	PRODUCT	meat-poultry-seafood	1
+cmw43bkj200b5q1jsfyk5it6h	dried-fruits	Dried Fruits	PRODUCT	fruits-vegetables	1
+cmw43bv9p00s3q1jsy5taf8w3	driving-schools-lessons	Driving Schools & Lessons	SERVICE	automotive	1
+cmw43bvfh00sfq1js1j5t1quo	driving-test-preparation	Driving Test Preparation	SERVICE	driving-schools-lessons	1
+cmw43bmup00fdq1jspv00yypk	duvets-comforters	Duvets & Comforters	PRODUCT	bedding-bath	1
+cmvucbg91009dq1mcozjp4d40	earbuds	Earbuds	PRODUCT	audio-speakers	1
+cmuvztbwj002vq15g5fvaqbzg	education-tutoring	Education & Tutoring	SERVICE		1
+cmw43bkwo00bvq1jsl8v17vpd	eggs	Eggs	PRODUCT	meat-poultry-seafood	1
+cmvucbgn900adq1mcm4aemuhu	electric-cookers	Electric Cookers	PRODUCT	home-appliances	1
+cmw43brj900m9q1jsq2vz0hcl	electric-vehicles	Electric Vehicles	PRODUCT	cars-vehicles	1
+cmuvztbtm002fq15gp1ck9tws	electrical	Electrical	SERVICE	home-services	0
+cmw43bnhu00gjq1js2rb7wvbr	electrical-fixture-installation	Electrical Fixture Installation	SERVICE	lighting-electrical-fixtures	1
+cmw43bnyx00h9q1jseompmbfc	electrical-materials	Electrical Materials	PRODUCT	building-construction-materials	1
+cmw43bnf200gdq1js6vk2smed	electrical-switches-sockets	Electrical Switches & Sockets	PRODUCT	lighting-electrical-fixtures	1
+cmw43bu5g00q1q1jsndhgqxrr	electronic-diagnostics	Electronic Diagnostics	SERVICE	auto-electrical-electronics	1
+cmuvztbcx000bq15gsm89jq2u	electronics	Electronics	PRODUCT		1
+cmvucbfza008vq1mcyeagz8hv	electronics-accessories	Accessories	BOTH	electronics-gadgets	1
+cmvucbfs4008bq1mcqgev96qs	electronics-gadgets	Electronics & Gadgets	BOTH		1
+cmuvztc6x004dq15gsn5ohenx	electronics-repair	Electronics Repair	SERVICE	repairs-maintenance	0
+cmw43bvpp00svq1jsudx2u9m5	emergency-roadside-assistance	Emergency Roadside Assistance	SERVICE	towing-roadside-assistance	1
+cmw43bsrk00o9q1jsudjgtgpg	engine-bay-cleaning	Engine Bay Cleaning	SERVICE	car-wash-detailing	1
+cmw43brpt00mjq1jsuokd8ygn	engine-parts	Engine Parts	PRODUCT	spare-parts-accessories	1
+cmw43bs9300ndq1jsikfuyzz5	engine-repairs	Engine Repairs	SERVICE	vehicle-repairs-maintenance	1
+cmuvztc3w003xq15gc2uni6x2	event-planning	Event Planning	SERVICE	events-photography	0
+cmw43bufy00qnq1js652vclup	event-wedding-car-hire	Event & Wedding Car Hire	SERVICE	vehicle-rental-hire	1
+cmuvztc2r003rq15g2x3fzso8	events-photography	Events & Photography	SERVICE		1
+cmvucbf2i0073q1mczf4z479i	everyday-makeup	Everyday Makeup	SERVICE	makeup	1
+cmw43bnfo00gfq1js27sct5al	extension-boxes	Extension Boxes	PRODUCT	lighting-electrical-fixtures	1
+cmw43bsqn00o7q1js7cjsduxf	exterior-detailing	Exterior Detailing	SERVICE	car-wash-detailing	1
+cmvucbeta006vq1mckq7x4lzf	eyeshadow-palettes	Eyeshadow Palettes	PRODUCT	makeup	1
+cmvucbegi005rq1mcv4nm38pm	facials	Facials	SERVICE	beauty-skin-treatments	1
+cmvucbgom00ahq1mcqeb5qmfw	fans	Fans	PRODUCT	home-appliances	1
+cmuvztb9w0001q15go0n1ehh1	fashion	Fashion	PRODUCT		1
+cmvucbfva008jq1mcvs51gr7i	feature-phones	Feature Phones	PRODUCT	phones-tablets	1
+cmw43brw700mrq1js0oezyshf	filters-fluids	Filters & Fluids	PRODUCT	spare-parts-accessories	1
+cmw43bvs000szq1jszsadgf4s	flat-tyre-assistance	Flat Tyre Assistance	SERVICE	towing-roadside-assistance	1
+cmw43bpyb00jrq1js0jt46zab	floor-accessories	Floor Accessories	PRODUCT	flooring-tiles-wall-finishes	1
+cmw43bq0l00jvq1jsdihhe2el	floor-installation	Floor Installation	SERVICE	flooring-tiles-wall-finishes	1
+cmw43bq2900jxq1js4kdhjpve	floor-polishing	Floor Polishing	SERVICE	flooring-tiles-wall-finishes	1
+cmw43bq5d00k3q1jsb3w9n6hn	floor-repairs	Floor Repairs	SERVICE	flooring-tiles-wall-finishes	1
+cmw43bpmt00jbq1jsqbff7j5l	flooring-tiles-wall-finishes	Flooring, Tiles & Wall Finishes	BOTH	furniture-home-decor-accessories	1
+cmw43bl1200c5q1js2h6e9dxr	flour-baking-ingredients	Flour & Baking Ingredients	PRODUCT	groceries-foodstuffs	1
+cmw43bka700atq1jsjny8vwz9	food-beverages	Food & Beverages	BOTH		1
+cmw43bme400etq1js20ua45h9	food-containers	Food Containers	PRODUCT	kitchen-dining	1
+cmuvztbjy0015q15gkga1ai1w	food-groceries	Food & Groceries	PRODUCT		1
+cmw43bl9c00cjq1jsf21ie5kf	foodstuff-combos	Foodstuff Combos	PRODUCT	groceries-foodstuffs	1
+cmw43blap00clq1jspp82muer	foodstuff-restock-packages	Foodstuff Restock Packages	PRODUCT	groceries-foodstuffs	1
+cmvucberq006rq1mc5qkd5zck	foundations	Foundations	PRODUCT	makeup	1
+cmuvztbjj0013q15ge7i9z0iu	fragrance	Fragrance	PRODUCT	beauty	0
+cmvucbfqa0087q1mcets11g6d	fragrance-consultation	Fragrance Consultation	SERVICE	fragrance-personal-care	1
+cmvucbfju007xq1mcgozsep96	fragrance-personal-care	Fragrance & Personal Care	BOTH	beauty-personal-care	1
+cmw43bks800bnq1jsopy67pu0	fresh-fish	Fresh Fish	PRODUCT	meat-poultry-seafood	1
+cmw43bkcn00axq1jshbqxebtm	fresh-fruits	Fresh Fruits	PRODUCT	fruits-vegetables	1
+cmuvztbkf0017q15gnv7po0mp	fresh-produce	Fresh Produce	PRODUCT	food-groceries	0
+cmw43bker00azq1jsoxcxwht3	fresh-vegetables	Fresh Vegetables	PRODUCT	fruits-vegetables	1
+cmw43bkkl00b7q1js7l3ua3n0	frozen-fruits-vegetables	Frozen Fruits & Vegetables	PRODUCT	fruits-vegetables	1
+cmw43bklp00b9q1js74oh5990	fruit-baskets	Fruit Baskets	PRODUCT	fruits-vegetables	1
+cmw43bkba00avq1jsslozw5rk	fruits-vegetables	Fruits & Vegetables	PRODUCT	food-beverages	1
+cmw43bvt900t1q1jsi0gdtk42	fuel-delivery	Fuel Delivery	SERVICE	towing-roadside-assistance	1
+cmw43bsos00o3q1jsyw8jya7j	full-car-wash	Full Car Wash	SERVICE	car-wash-detailing	1
+cmw43bt2q00otq1jseqlvegd0	full-vehicle-repainting	Full Vehicle Repainting	SERVICE	auto-body-paintwork	1
+cmw43br5f00ljq1js896x3s9r	fumigation-pest-control	Fumigation & Pest Control	SERVICE	cleaning-home-maintenance	1
+cmuvztbfi000nq15g6v5ad9d8	furniture	Furniture	BOTH	furniture-home-decor-accessories	1
+cmw43blrw00dfq1jsff6greho	furniture-assembly	Furniture Assembly	SERVICE	furniture	1
+cmw43bpkt00j9q1js8xlz8fou	furniture-decor-consultation	Furniture & Décor Consultation	SERVICE	interior-design-decoration	1
+cmw43blbk00cnq1jsc1lu2796	furniture-home-decor-accessories	Furniture, Home Décor & Accessories	BOTH		1
+cmw43blsr00dhq1js6dijy6yn	furniture-installation	Furniture Installation	SERVICE	furniture	1
+cmw43blti00djq1jsqti6hny6	furniture-repair	Furniture Repair	SERVICE	furniture	1
+cmw43blue00dlq1jsxrp94jck	furniture-restoration	Furniture Restoration	SERVICE	furniture	1
+cmw43blvd00dnq1js95j8rg4r	furniture-upholstery	Furniture Upholstery	SERVICE	furniture	1
+cmvucbghq009zq1mcm39zb1yg	gaming-accessories	Gaming Accessories	PRODUCT	gaming-consoles	1
+cmvucbgfj009tq1mcfdy70vvp	gaming-consoles	Gaming & Consoles	BOTH	electronics-gadgets	1
+cmw43bl0600c3q1jsriiayy2q	garri-cassava-products	Garri & Cassava Products	PRODUCT	groceries-foodstuffs	1
+cmvucbfgf007rq1mc8hnnysyw	gel-nails	Gel Nails	SERVICE	nails	1
+cmw43bs8600nbq1jscds8w5ei	general-auto-mechanic	General Auto Mechanic Services	SERVICE	vehicle-repairs-maintenance	1
+cmw43bqut00l1q1jshwy92lvc	general-handyman-services	General Handyman Services	SERVICE	home-improvement-renovation	1
+cmuvztc7a004fq15gg09bs6u4	general-maintenance	General Maintenance	SERVICE	repairs-maintenance	0
+cmw43br7j00lnq1jsdnsi5gtr	general-repairs	General Repairs	SERVICE	cleaning-home-maintenance	1
+cmw43bo2a00hfq1jspgey7if3	glass-aluminium-materials	Glass & Aluminium Materials	PRODUCT	building-construction-materials	1
+cmw43bolo00hvq1jssyva7wr6	glass-installation	Glass Installation	SERVICE	building-construction-materials	1
+cmw43bkoh00bfq1jsp5e70x4s	goat-meat	Goat Meat	PRODUCT	meat-poultry-seafood	1
+cmw43btmm00plq1jsx4vijuev	gps-navigation-devices	GPS Navigation Devices	PRODUCT	auto-electrical-electronics	1
+cmw43bkxm00bxq1jshsqbw3g7	groceries-foodstuffs	Groceries & Foodstuffs	PRODUCT	food-beverages	1
+cmuvztbr80023q15gq3jez99f	gym-equipment	Gym Equipment	PRODUCT	sports-fitness	0
+cmvucbdrn004lq1mcybtsiziy	hair	Hair	BOTH	beauty-personal-care	1
+cmvucbe0e004xq1mccpngp2yi	hair-accessories	Hair Accessories	PRODUCT	hair	1
+cmvucbe710051q1mck4no3fpe	hair-braiding	Hair Braiding	SERVICE	hair	1
+cmuvztbj00011q15grb1xiicb	hair-care	Hair Care	PRODUCT	beauty	0
+cmvucbdyc004vq1mceq5eg9l8	hair-care-products	Hair Care Products	PRODUCT	hair	1
+cmvucbe4y004zq1mck8gn7dkf	hair-installation	Hair Installation	SERVICE	hair	1
+cmuvztbv3002nq15g5d0t3bs7	hair-salon	Hair Salon	SERVICE	beauty-services	0
+cmvucbe7x0053q1mcm5qfl8az	hair-styling	Hair Styling	SERVICE	hair	1
+cmvucbebn005dq1mcqamt0zp7	hair-treatment	Hair Treatment	SERVICE	hair	1
+cmvucbeb3005bq1mcmhi33wbd	haircuts	Haircuts	SERVICE	hair	1
+cmw43btfo00p9q1jsc2wk9fml	headlights-tail-lights	Headlights & Tail Lights	PRODUCT	auto-electrical-electronics	1
+cmvucbg8a009bq1mc6rl26kx1	headphones	Headphones	PRODUCT	audio-speakers	1
+cmw43bkh300b3q1jsybr3dxc8	herbs-spices	Herbs & Spices	PRODUCT	fruits-vegetables	1
+cmvucbgim00a1q1mc2b7ch1av	home-appliances	Home Appliances	BOTH	electronics-gadgets	1
+cmuvztc500043q15g1q7b5xnc	home-cleaning	Home Cleaning	SERVICE	cleaning-services	0
+cmuvztbgi000rq15gi3f8rkpk	home-decor	Home Décor	PRODUCT	home-living	0
+cmw43blw500dpq1jsbp7jpwt6	home-decor-accessories	Home Décor & Accessories	BOTH	furniture-home-decor-accessories	1
+cmw43bpfq00j3q1js5nebps0f	home-decoration	Home Decoration	SERVICE	interior-design-decoration	1
+cmw43bq6j00k5q1jsgtkbek8t	home-improvement-renovation	Home Improvement & Renovation	BOTH	furniture-home-decor-accessories	1
+cmw43bqi400kjq1jstn2lldbt	home-improvement-supplies	Home Improvement Supplies	PRODUCT	home-improvement-renovation	1
+cmuvztbez000lq15gsvgf14k0	home-living	Home & Living	PRODUCT		1
+cmw43br6p00llq1js6mtxbrou	home-maintenance	Home Maintenance	SERVICE	cleaning-home-maintenance	1
+cmw43bqk800klq1js7e16vl5s	home-renovation	Home Renovation	SERVICE	home-improvement-renovation	1
+cmuvztbsn002bq15gcdeir9js	home-services	Home Services	SERVICE		1
+cmw43bm8i00ehq1jsld4htl3n	home-staging	Home Staging	SERVICE	home-decor-accessories	1
+cmw43bm4e00e9q1js0vv4w8ue	home-styling	Home Styling	SERVICE	home-decor-accessories	1
+cmvucbeoe006hq1mcy1z1f8gf	hot-stone-massage	Hot Stone Massage	SERVICE	massage-body-therapy	1
+cmw43bqle00knq1jsbllbcvjt	house-painting	House Painting	SERVICE	home-improvement-renovation	1
+cmvucbdtj004pq1mcv861wfsp	human-hair-extensions	Human Hair Extensions	PRODUCT	hair	1
+cmw43bnlk00gnq1jsvu5hvrsl	indoor-outdoor-lighting-setup	Indoor & Outdoor Lighting Setup	SERVICE	lighting-electrical-fixtures	1
+cmw43bp8c00itq1jsw5jcf9km	interior-design-decoration	Interior Design & Decoration	SERVICE	furniture-home-decor-accessories	1
+cmw43bspr00o5q1jsc160g2hz	interior-detailing	Interior Detailing	SERVICE	car-wash-detailing	1
+cmw43bpig00j7q1jsyjt8pzp4	interior-renovation	Interior Renovation	SERVICE	interior-design-decoration	1
+cmvucbgq300alq1mcex54ghta	irons	Irons	PRODUCT	home-appliances	1
+cmuvztbys0037q15gwegm7a6l	it-support	IT Support	SERVICE	technology-services	0
+cmvucbg3v0093q1mcfokgjw1p	keyboards	Keyboards	PRODUCT	electronics-accessories	1
+cmw43bmhb00ezq1js8asbh1px	kitchen-accessories	Kitchen Accessories	PRODUCT	kitchen-dining	1
+cmw43bmk400f3q1js6wyoppp1	kitchen-cabinet-installation	Kitchen Cabinet Installation	SERVICE	kitchen-dining	1
+cmuvztbfz000pq15ga9g44wdz	kitchen-dining	Kitchen & Dining	BOTH	furniture-home-decor-accessories	1
+cmw43bmlg00f5q1js89tag28f	kitchen-fitting-setup	Kitchen Fitting & Setup	SERVICE	kitchen-dining	1
+cmw43bmia00f1q1jstekc2d89	kitchen-organisation	Kitchen Organisation	SERVICE	kitchen-dining	1
+cmw43bmf100evq1jsdyc6il4f	kitchen-organisers	Kitchen Organisers	PRODUCT	kitchen-dining	1
+cmw43bmdd00erq1js87zuydfr	kitchen-storage	Kitchen Storage	PRODUCT	kitchen-dining	1
+cmuvztbx9002zq15gmrtkdv7k	language-lessons	Language Lessons	SERVICE	education-tutoring	0
+cmuvztbds000fq15gjgxsfjyn	laptops	Laptops	PRODUCT	computers-laptops	1
+cmuvztc5r0047q15gno579n28	laundry-dry-cleaning	Laundry & Dry Cleaning	SERVICE	cleaning-services	0
+cmw43bkfp00b1q1jsxznbzj81	leafy-vegetables	Leafy Vegetables	PRODUCT	fruits-vegetables	1
+cmw43bndc00g9q1jsb1dak7rb	led-lighting	LED Lighting	PRODUCT	lighting-electrical-fixtures	1
+cmuvztbzy003dq15gckrf4iyx	legal-services	Legal Services	SERVICE	professional-services	0
+cmw43bn8400fxq1js8cr4zsij	lighting-electrical-fixtures	Lighting & Electrical Fixtures	BOTH	furniture-home-decor-accessories	1
+cmvucbgeo009rq1mciea3xz5g	lighting-equipment	Lighting Equipment	PRODUCT	cameras-photography	1
+cmw43bngi00ghq1js6yfhec73	lighting-installation	Lighting Installation	SERVICE	lighting-electrical-fixtures	1
+cmw43bnjk00glq1jsm6p9tr9q	lighting-repairs	Lighting Repairs	SERVICE	lighting-electrical-fixtures	1
+cmvucbesm006tq1mc1rrk7zin	lip-products	Lip Products	PRODUCT	makeup	1
+cmw43bq8r00k9q1js7fyq6usi	locks-security-fittings	Locks & Security Fittings	PRODUCT	home-improvement-renovation	1
+cmw43buf400qlq1js2dmg7f0x	long-term-vehicle-rental	Long-Term Vehicle Rental	SERVICE	vehicle-rental-hire	1
+cmw43bu9e00q9q1jsfrrg6c6p	luxury-car-hire	Luxury Car Hire	SERVICE	vehicle-rental-hire	1
+cmvucbepp006lq1mcm2sl3otr	lymphatic-drainage	Lymphatic Drainage	SERVICE	massage-body-therapy	1
+cmuvztbie000zq15gfbpf28jz	makeup	Makeup	BOTH	beauty-personal-care	1
+cmuvztbvh002pq15gzx23y2ng	makeup-artistry	Makeup Artistry	SERVICE	beauty-services	0
+cmvucbeub006xq1mc7rshvf2h	makeup-brushes-kits	Makeup Brushes & Kits	PRODUCT	makeup	1
+cmvucbfa9007bq1mcl5qgyssa	makeup-certification-courses	Professional Makeup Certification Courses	SERVICE	makeup	1
+cmvucbf9o0079q1mcn5ac7j0n	makeup-workshops	Makeup Workshops	SERVICE	makeup	1
+cmvucbfdr007lq1mcs8jsb26c	manicure	Manicure	SERVICE	nails	1
+cmw43bvdn00sbq1jsgmq37zan	manual-driving-lessons	Manual Driving Lessons	SERVICE	driving-schools-lessons	1
+cmw43bpsy00jhq1js2t6jdzic	marble-granite	Marble & Granite	PRODUCT	flooring-tiles-wall-finishes	1
+cmw43bqty00kzq1jski7uh4uj	masonry	Masonry	SERVICE	home-improvement-renovation	1
+cmvucbeka0063q1mchnddi0w5	massage-body-therapy	Massage & Body Therapy	BOTH	beauty-personal-care	1
+cmvucbeku0065q1mctyqb8wnu	massage-oils	Massage Oils	PRODUCT	massage-body-therapy	1
+cmvucbeli0067q1mc5l6h8pty	massage-tools	Massage Tools	PRODUCT	massage-body-therapy	1
+cmw43bofb00hnq1js20992fq8	material-delivery	Material Delivery	SERVICE	building-construction-materials	1
+cmw43bobg00hlq1js8nihrmjn	material-procurement	Material Procurement	SERVICE	building-construction-materials	1
+cmw43bn5e00frq1jsht44c210	mattress-cleaning	Mattress Cleaning	SERVICE	bedding-bath	1
+cmw43bmzv00fhq1jsbmrd9k3o	mattresses	Mattresses	PRODUCT	bedding-bath	1
+cmw43bkmk00bbq1jsi4qzmcwq	meat-poultry-seafood	Meat, Poultry & Seafood	PRODUCT	food-beverages	1
+cmuvztbbn0005q15gyxhrnmd1	mens-clothing	Men's Clothing	PRODUCT	fashion	0
+cmvucbg4n0095q1mcejby691h	mice	Mice	PRODUCT	electronics-accessories	1
+cmvucbgah009hq1mcaqfyry83	microphones	Microphones	PRODUCT	audio-speakers	1
+cmvucbglp00a9q1mc10mah47c	microwaves	Microwaves	PRODUCT	home-appliances	1
+cmw43blzj00dxq1js9w28klht	mirrors	Mirrors	PRODUCT	home-decor-accessories	1
+cmw43bsio00nxq1js9w32zszd	mobile-mechanic-services	Mobile Mechanic Services	SERVICE	vehicle-repairs-maintenance	1
+cmvucbfy6008rq1mcbtuxakdh	monitors	Monitors	PRODUCT	computers-laptops	1
+cmw43buoq00r3q1jsvmiwh9dx	motorcycle-batteries	Motorcycle Batteries	PRODUCT	tyres-wheels-batteries	1
+cmw43btd100p5q1jstaw8u7d2	motorcycle-bodywork-painting	Motorcycle Bodywork & Painting	SERVICE	auto-body-paintwork	1
+cmw43bs4400n3q1js48gutyj8	motorcycle-parts-accessories	Motorcycle Parts & Accessories	PRODUCT	spare-parts-accessories	1
+cmw43bvzh00t7q1jsdshbgq6v	motorcycle-recovery	Motorcycle Recovery	SERVICE	towing-roadside-assistance	1
+cmw43bud900qhq1jsmca94gek	motorcycle-rental	Motorcycle Rental	SERVICE	vehicle-rental-hire	1
+cmw43bsfo00nrq1jsnpbqx44k	motorcycle-repairs	Motorcycle Repairs	SERVICE	vehicle-repairs-maintenance	1
+cmw43bvie00slq1jswr4pkddj	motorcycle-riding-lessons	Motorcycle Riding Lessons	SERVICE	driving-schools-lessons	1
+cmw43bswa00ojq1jsrh3cfbqr	motorcycle-wash-detailing	Motorcycle Wash & Detailing	SERVICE	car-wash-detailing	1
+cmuvztbms001hq15gp7qqp9bk	motorcycles	Motorcycles	PRODUCT	cars-vehicles	1
+cmw43br1100lbq1js1ae4mvtd	move-in-move-out-cleaning	Move-In & Move-Out Cleaning	SERVICE	cleaning-home-maintenance	1
+cmuvztbxn0031q15gh9lrlgqm	music-lessons	Music Lessons	SERVICE	education-tutoring	0
+cmvucbfit007vq1mclyomhln3	nail-art	Nail Art	SERVICE	nails	1
+cmuvztbvv002rq15gyk716dvn	nail-care	Nail Care	SERVICE	beauty-services	0
+cmvucbfd2007jq1mc0txj0nz3	nail-care-products	Nail Care Products	PRODUCT	nails	1
+cmvucbfhm007tq1mc7rp8bznu	nail-extensions	Nail Extensions	SERVICE	nails	1
+cmvucbfbo007fq1mct33r8a5z	nail-polish	Nail Polish	PRODUCT	nails	1
+cmvucbfb2007dq1mcwo3ufgrm	nails	Nails	BOTH	beauty-personal-care	1
+cmw43brap00ltq1jsa62clevy	new-cars	New Cars	PRODUCT	cars-vehicles	1
+cmw43bui100qrq1jsugl23x4d	new-tyres	New Tyres	PRODUCT	tyres-wheels-batteries	1
+cmw43bl6700cfq1jsj3xxaiib	nuts-seeds	Nuts & Seeds	PRODUCT	groceries-foodstuffs	1
+cmuvztc5c0045q15gqpk61rta	office-cleaning	Office Cleaning	SERVICE	cleaning-services	0
+cmw43bphi00j5q1jsok1wt7jd	office-decoration	Office Decoration	SERVICE	interior-design-decoration	1
+cmw43bln000d5q1jsn7v5vra4	office-furniture	Office Furniture	PRODUCT	furniture	1
+cmw43bscx00nlq1jscxtg8nxu	oil-change-servicing	Oil Change & Servicing	SERVICE	vehicle-repairs-maintenance	1
+cmvucbf8k0077q1mc80sy9gjh	one-on-one-makeup-lessons	One-on-One Makeup Lessons	SERVICE	makeup	1
+cmvucbf4y0075q1mc06wvvnpt	online-makeup-training	Online Makeup Training & Classes	SERVICE	makeup	1
+cmw43bs6d00n7q1jsd4qz5twm	other-automotive-parts	Other Automotive Parts	PRODUCT	spare-parts-accessories	1
+cmuvztbsa0029q15gi8snvgao	other-products	Other Products	PRODUCT		1
+cmuvztc7j004hq15gwsg4g61k	other-services	Other Services	SERVICE		1
+cmw43blo200d7q1jsb2sufqoj	outdoor-furniture	Outdoor Furniture	PRODUCT	furniture	1
+cmuvztbrm0025q15gl9g4g2lw	outdoor-sports	Outdoor Sports	PRODUCT	sports-fitness	0
+cmw43bqdn00kfq1jsvg9pwvvv	paint-accessories	Paint Accessories	PRODUCT	home-improvement-renovation	1
+cmw43bsud00ofq1jswq2uhlbq	paint-protection	Paint Protection	SERVICE	car-wash-detailing	1
+cmuvztbug002jq15gbw38j6fj	painting	Painting	SERVICE	home-services	0
+cmw43bnwg00h5q1jsp2k80yrm	paints-coatings	Paints & Coatings	PRODUCT	building-construction-materials	1
+cmw43bsye00onq1jspza6dedw	panel-beating	Panel Beating	SERVICE	auto-body-paintwork	1
+cmw43btl800pjq1jsqk5600il	parking-sensors-cameras	Parking Sensors & Cameras	PRODUCT	auto-electrical-electronics	1
+cmw43bl3p00cbq1jsnytv39kk	pasta-noodles	Pasta & Noodles	PRODUCT	groceries-foodstuffs	1
+cmvucbfef007nq1mc6x6s1e5v	pedicure	Pedicure	SERVICE	nails	1
+cmw43bnag00g3q1jsjoequkgc	pendant-lights	Pendant Lights	PRODUCT	lighting-electrical-fixtures	1
+cmvucbfkt007zq1mcsefm26a3	perfumes	Perfumes	PRODUCT	fragrance-personal-care	1
+cmvucbfre0089q1mciek9pt3d	personal-grooming	Personal Grooming	SERVICE	fragrance-personal-care	1
+cmuvztbo0001nq15gzhh8san2	phone-cases	Phone Cases	PRODUCT	electronics-accessories	1
+cmuvztbdc000dq15gn05dtgif	phones	Phones	PRODUCT	electronics	0
+cmuvztbnk001lq15g7ok5q0qw	phones-accessories	Phones & Accessories	PRODUCT		1
+cmvucbfsz008dq1mc5cgmlky2	phones-tablets	Phones & Tablets	BOTH	electronics-gadgets	1
+cmuvztc34003tq15gnfxye232	photography	Photography	SERVICE	events-photography	0
+cmw43bmxm00ffq1jsg4fkeiw8	pillows	Pillows	PRODUCT	bedding-bath	1
+cmw43bp1200ilq1jstvi3fugb	pipe-installation	Pipe Installation	SERVICE	plumbing-bathroom-fixtures	1
+cmw43bov100ibq1jsxrdjeoiv	pipes-fittings	Pipes & Fittings	PRODUCT	plumbing-bathroom-fixtures	1
+cmw43bqpm00ktq1js9m1w2bea	plastering	Plastering	SERVICE	home-improvement-renovation	1
+cmw43bmbd00enq1js6eibz51b	plates-dinnerware	Plates & Dinnerware	PRODUCT	kitchen-dining	1
+cmuvztbt6002dq15gfm96ofxs	plumbing	Plumbing	SERVICE	home-services	0
+cmw43bon100hxq1js5sdgtr2y	plumbing-bathroom-fixtures	Plumbing & Bathroom Fixtures	BOTH	furniture-home-decor-accessories	1
+cmw43boy800ihq1jss4ypvp6m	plumbing-installation	Plumbing Installation	SERVICE	plumbing-bathroom-fixtures	1
+cmw43bnxf00h7q1jsf17clbze	plumbing-materials	Plumbing Materials	PRODUCT	building-construction-materials	1
+cmw43boz800ijq1jsh7ng5z5w	plumbing-repairs	Plumbing Repairs	SERVICE	plumbing-bathroom-fixtures	1
+cmw43bqo700krq1jspqzpw1hn	pop-installation	POP Installation	SERVICE	home-improvement-renovation	1
+cmw43bpqw00jfq1jss06l1dj2	porcelain-tiles	Porcelain Tiles	PRODUCT	flooring-tiles-wall-finishes	1
+cmw43bkpc00bhq1js0zcxs51r	pork	Pork	PRODUCT	meat-poultry-seafood	1
+cmw43bqzy00l9q1jsmnzkokmd	post-construction-cleaning	Post-Construction Cleaning	SERVICE	cleaning-home-maintenance	1
+cmvucbg280091q1mcnb2q0f8a	power-banks	Power Banks	PRODUCT	electronics-accessories	1
+cmw43buzb00rnq1jso9lb2b8s	pre-purchase-inspection	Pre-Purchase Vehicle Inspection	SERVICE	vehicle-inspection-documentation	1
+cmvucbfci007hq1mctt9t4nys	press-on-nails	Press-On Nails	PRODUCT	nails	1
+cmw43bshq00nvq1jsp2sxu7pd	preventive-maintenance	Preventive Maintenance	SERVICE	vehicle-repairs-maintenance	1
+cmw43bvbu00s7q1jsam7li6zi	private-driving-lessons	Private Driving Lessons	SERVICE	driving-schools-lessons	1
+cmvucbey30071q1mc6uibebfm	professional-makeup	Professional Makeup	SERVICE	makeup	1
+cmuvztbzk003bq15g6vfz59pl	professional-services	Professional Services	SERVICE		1
+cmw43brk300mbq1jss6jshu80	project-cars	Vehicle Parts & Project Cars	PRODUCT	cars-vehicles	1
+cmw43bvcq00s9q1jsf8s8plk8	refresher-driving-lessons	Refresher Driving Lessons	SERVICE	driving-schools-lessons	1
+cmvucbgjh00a3q1mccsr8umyu	refrigerators	Refrigerators	PRODUCT	home-appliances	1
+cmuvztc640049q15gs8mo2bqf	repairs-maintenance	Repairs & Maintenance	SERVICE		1
+cmw43bqxh00l5q1jsvg1f0isy	residential-cleaning	Residential Cleaning	SERVICE	cleaning-home-maintenance	1
+cmw43bpa800ivq1jsh2pmi8bn	residential-interior-design	Residential Interior Design	SERVICE	interior-design-decoration	1
+cmw43bkyg00bzq1jstb2bjbyx	rice-grains	Rice & Grains	PRODUCT	groceries-foodstuffs	1
+cmw43bujt00qvq1jste30vygt	rims-alloy-wheels	Rims & Alloy Wheels	PRODUCT	tyres-wheels-batteries	1
+cmw43bv3b00rtq1jsz2lw2fot	roadworthiness-inspection-assistance	Roadworthiness Inspection Assistance	SERVICE	vehicle-inspection-documentation	1
+cmw43bnri00gxq1js7e6xjhux	roofing-materials	Roofing Materials	PRODUCT	building-construction-materials	1
+cmw43blxw00dtq1js2i2ucbqf	rugs-carpets	Rugs & Carpets	PRODUCT	home-decor-accessories	1
+cmw43bnqp00gvq1jsg8e2osij	sand-aggregates	Sand & Aggregates	PRODUCT	building-construction-materials	1
+cmw43bta500p1q1jsee7064fw	scratch-removal	Scratch Removal	SERVICE	auto-body-paintwork	1
+cmuvztbot001rq15ghly75xzc	screen-protectors	Screen Protectors	PRODUCT	phones-accessories	0
+cmw43bkvj00btq1jsofp5m6m4	seafood	Seafood	PRODUCT	meat-poultry-seafood	1
+cmw43bu7p00q5q1js3bahu8c9	self-drive-car-rental	Self-Drive Car Rental	SERVICE	vehicle-rental-hire	1
+cmvucbeeo005lq1mc24b2c0jd	serums	Serums	PRODUCT	beauty-skin-treatments	1
+cmuvztbc20007q15ga7cctwrk	shoes-footwear	Shoes & Footwear	PRODUCT	fashion	0
+cmw43borj00i5q1jsqjxdsuag	shower-systems	Shower Systems	PRODUCT	plumbing-bathroom-fixtures	1
+cmvucbejh0061q1mc6mqy5thm	skin-consultations	Skin Consultations	SERVICE	beauty-skin-treatments	1
+cmvucbeic005xq1mcnn4o3a26	skin-treatments	Skin Treatments	SERVICE	beauty-skin-treatments	1
+cmuvztbhx000xq15gjtwl54ke	skincare	Skincare	PRODUCT	beauty	0
+cmvucbed0005hq1mc16m496ah	skincare-products	Skincare Products	PRODUCT	beauty-skin-treatments	1
+cmvucbfts008fq1mck1jpmn0d	smartphones	Smartphones	PRODUCT	phones-tablets	1
+cmw43bktd00bpq1js5rwq13gi	smoked-fish	Smoked Fish	PRODUCT	meat-poultry-seafood	1
+cmuvztbkv0019q15g7mmew5d2	snacks-packaged-food	Snacks & Packaged Food	PRODUCT	food-groceries	0
+cmw43br2200ldq1jse941cpky	sofa-upholstery-cleaning	Sofa & Upholstery Cleaning	SERVICE	cleaning-home-maintenance	1
+cmw43bld300crq1jsyyvm3rhz	sofas-couches	Sofas & Couches	PRODUCT	furniture	1
+cmuvztbqf001zq15gaiudhu2e	software	Software	PRODUCT	computers-technology	0
+cmw43bpd400izq1jsqzce672i	space-planning	Space Planning	SERVICE	interior-design-decoration	1
+cmw43brog00mhq1js4xwc351d	spare-parts-accessories	Spare Parts & Accessories	PRODUCT	automotive	1
+cmvucbg9s009fq1mcql3w833h	speakers	Speakers	PRODUCT	audio-speakers	1
+cmuvztbqs0021q15gh6o0fm1a	sports-fitness	Sports & Fitness	PRODUCT		1
+cmuvztbs00027q15g119sictd	sportswear	Sportswear	PRODUCT	sports-fitness	0
+cmw43bt1h00orq1jsz984qy2x	spray-painting	Spray Painting	SERVICE	auto-body-paintwork	1
+cmw43bo0900hbq1jsur5fnzvg	steel-metal-products	Steel & Metal Products	PRODUCT	building-construction-materials	1
+cmvucbefu005pq1mci6r90jq0	sunscreens	Sunscreens	PRODUCT	beauty-skin-treatments	1
+cmw43brti00mnq1jsxr6g1vbz	suspension-steering-parts	Suspension & Steering Parts	PRODUCT	spare-parts-accessories	1
+cmw43bsby00njq1jsc7yhovz6	suspension-steering-repairs	Suspension & Steering Repairs	SERVICE	vehicle-repairs-maintenance	1
+cmw43buad00qbq1js45zvcypi	suv-rental	SUV Rental	SERVICE	vehicle-rental-hire	1
+cmw43brd300lxq1jslpt0cwgg	suvs-crossovers	SUVs & Crossovers	PRODUCT	cars-vehicles	1
+cmvucben9006dq1mc0zivz8sd	swedish-massage	Swedish Massage	SERVICE	massage-body-therapy	1
+cmvucbdur004rq1mcncm5bsae	synthetic-hair-extensions	Synthetic Hair Extensions	PRODUCT	hair	1
+cmw43bnba00g5q1jsviuorcak	table-floor-lamps	Table & Floor Lamps	PRODUCT	lighting-electrical-fixtures	1
+cmvucbfun008hq1mcvcpy1d1q	tablets	Tablets	PRODUCT	phones-tablets	1
+cmw43boqe00i3q1js1lekg5mr	taps-faucets	Taps & Faucets	PRODUCT	plumbing-bathroom-fixtures	1
+cmuvztbxx0033q15gyhor6ade	technology-services	Technology Services	SERVICE		1
+cmvucbgnx00afq1mclfged7ku	televisions	Televisions	PRODUCT	home-appliances	1
+cmw43bpza00jtq1jslrub8a1l	tile-installation	Tile Installation	SERVICE	flooring-tiles-wall-finishes	1
+cmw43bnsf00gzq1jsjgy8ygw2	tiles-flooring	Tiles & Flooring	PRODUCT	building-construction-materials	1
+cmw43bo1b00hdq1js0iirbhef	timber-wood	Timber & Wood	PRODUCT	building-construction-materials	1
+cmw43boo400hzq1jsss3vs3p8	toilets-water-closets	Toilets & Water Closets	PRODUCT	plumbing-bathroom-fixtures	1
+cmw43bn2200flq1jsth0cd5y3	towels	Towels	PRODUCT	bedding-bath	1
+cmuvztc2e003pq15grpfssyli	towing	Towing	SERVICE	automotive-services	0
+cmw43bvm200spq1jsd3je3cet	towing-roadside-assistance	Towing & Roadside Assistance	SERVICE	automotive	1
+cmw43btto00pvq1jsfhw09pxn	tracking-system-installation	Tracking System Installation	SERVICE	auto-electrical-electronics	1
+cmw43bruo00mpq1js8603b8fj	transmission-gearbox-parts	Transmission & Gearbox Parts	PRODUCT	spare-parts-accessories	1
+cmw43bs9z00nfq1jsqga17bxu	transmission-gearbox-repairs	Transmission & Gearbox Repairs	SERVICE	vehicle-repairs-maintenance	1
+cmw43bvjo00snq1jsnk8ffpi8	tricycle-driving-lessons	Tricycle Driving Lessons	SERVICE	driving-schools-lessons	1
+cmw43bs5000n5q1jszu1qscg6	tricycle-parts-accessories	Tricycle Parts & Accessories	PRODUCT	spare-parts-accessories	1
+cmw43bw7a00t9q1jslnzl5hcq	tricycle-recovery	Tricycle Recovery	SERVICE	towing-roadside-assistance	1
+cmw43bue100qjq1json3febdz	tricycle-rental	Tricycle Rental	SERVICE	vehicle-rental-hire	1
+cmw43bsgn00ntq1jsokwjxa1a	tricycle-repairs	Tricycle Repairs	SERVICE	vehicle-repairs-maintenance	1
+cmw43brhf00m5q1js49vbgntc	tricycles-keke	Tricycles (Keke)	PRODUCT	cars-vehicles	1
+cmvucbgdu009pq1mcjtr98sh9	tripods	Tripods	PRODUCT	cameras-photography	1
+cmw43bun600r1q1jsj2h57qef	truck-bus-batteries	Truck & Bus Batteries	PRODUCT	tyres-wheels-batteries	1
+cmw43buc900qfq1js1jns8uwa	truck-rental	Truck Rental	SERVICE	vehicle-rental-hire	1
+cmw43bre700lzq1jstfq0rrrm	trucks-pickups	Trucks & Pickups	PRODUCT	cars-vehicles	1
+cmw43bkr700blq1jsdpabt182	turkey	Turkey	PRODUCT	meat-poultry-seafood	1
+cmw43bllr00d3q1jsb9cu8yil	tv-stands-consoles	TV Stands & Consoles	PRODUCT	furniture	1
+cmuvztbem000jq15gqhz19918	tvs-displays	TVs & Displays	PRODUCT	electronics	0
+cmw43bupq00r5q1jsedqdmvb2	tyre-accessories	Tyre Accessories	PRODUCT	tyres-wheels-batteries	1
+cmw43buqk00r7q1jsxsqzhul7	tyre-installation	Tyre Installation	SERVICE	tyres-wheels-batteries	1
+cmw43bus700r9q1jst6sqv8eo	tyre-repair	Tyre Repair	SERVICE	tyres-wheels-batteries	1
+cmw43buv600rfq1jsw5scalqi	tyre-rotation	Tyre Rotation	SERVICE	tyres-wheels-batteries	1
+cmw43bugs00qpq1jsv6flbzpv	tyres-wheels-batteries	Tyres, Wheels & Batteries	BOTH	automotive	1
+cmw43brbu00lvq1js2mpe3wk5	used-cars	Used Cars	PRODUCT	cars-vehicles	1
+cmw43buiv00qtq1jsqxfaw8l7	used-tyres	Used Tyres	PRODUCT	tyres-wheels-batteries	1
+cmvucbgpd00ajq1mcxwymb4af	vacuum-cleaners	Vacuum Cleaners	PRODUCT	home-appliances	1
+cmw43brfc00m1q1js2jyac7xr	vans-buses	Vans & Buses	PRODUCT	cars-vehicles	1
+cmw43bv2400rrq1js9wmw9m9f	vehicle-condition-assessment	Vehicle Condition Assessment	SERVICE	vehicle-inspection-documentation	1
+cmw43bsdu00nnq1jspxrod0x0	vehicle-diagnostics	Vehicle Diagnostics	SERVICE	vehicle-repairs-maintenance	1
+cmw43bv6g00rxq1jsqpmtsf7m	vehicle-documentation-assistance	Vehicle Documentation Assistance	SERVICE	vehicle-inspection-documentation	1
+cmw43bv8u00s1q1js3iskw3f6	vehicle-history-checks	Vehicle History Checks	SERVICE	vehicle-inspection-documentation	1
+cmw43brmj00mfq1jsdcptljlr	vehicle-importation	Vehicle Importation	SERVICE	cars-vehicles	1
+cmw43buyd00rlq1jsky3ynjuu	vehicle-inspection-documentation	Vehicle Inspection & Documentation	SERVICE	automotive	1
+cmw43bs2b00n1q1jsrr8ehmxv	vehicle-lighting	Vehicle Lighting	PRODUCT	spare-parts-accessories	1
+cmw43bu1g00pzq1jsnuma15vw	vehicle-lighting-installation	Vehicle Lighting Installation	SERVICE	auto-electrical-electronics	1
+cmw43bvub00t3q1js7hfvzsnq	vehicle-lockout-assistance	Vehicle Lockout Assistance	SERVICE	towing-roadside-assistance	1
+cmw43bv7m00rzq1js6ln7xsvs	vehicle-ownership-transfer	Vehicle Ownership Transfer Assistance	SERVICE	vehicle-inspection-documentation	1
+cmuvztbn7001jq15gwjawqnbr	vehicle-parts	Vehicle Parts	PRODUCT	vehicles	0
+cmw43bv5900rvq1jsvj4mnj2u	vehicle-registration-assistance	Vehicle Registration Assistance	SERVICE	vehicle-inspection-documentation	1
+cmw43bu6m00q3q1jsko45c8aw	vehicle-rental-hire	Vehicle Rental & Hire	SERVICE	automotive	1
+cmw43bs7900n9q1js89tcv2g4	vehicle-repairs-maintenance	Vehicle Repairs & Maintenance	SERVICE	automotive	1
+cmw43brl100mdq1jspv86vc1c	vehicle-sales-assistance	Vehicle Sales Assistance	SERVICE	cars-vehicles	1
+cmw43bvn900srq1jsnv6na8hd	vehicle-towing	Vehicle Towing	SERVICE	towing-roadside-assistance	1
+cmw43bthp00pdq1js02fy92v2	vehicle-tracking-devices	Vehicle Tracking Devices	PRODUCT	auto-electrical-electronics	1
+cmw43bsvd00ohq1jsdef2maz1	vehicle-upholstery-cleaning	Vehicle Upholstery Cleaning	SERVICE	car-wash-detailing	1
+cmw43bv0x00rpq1js180o4jww	vehicle-valuation	Vehicle Valuation	SERVICE	vehicle-inspection-documentation	1
+cmw43btoz00ppq1js1aob3vdc	vehicle-wiring	Vehicle Wiring	SERVICE	auto-electrical-electronics	1
+cmuvztblx001dq15g63g2k0dy	vehicles	Vehicles	PRODUCT		1
+cmuvztc3k003vq15gznyaxusn	videography	Videography	SERVICE	events-photography	0
+cmw43bpuf00jjq1jsl3px4pw3	vinyl-flooring	Vinyl Flooring	PRODUCT	flooring-tiles-wall-finishes	1
+cmw43blx000drq1js6gow7hud	wall-art-paintings	Wall Art & Paintings	PRODUCT	home-decor-accessories	1
+cmw43bm1z00e3q1js70b5iqg9	wall-clocks	Wall Clocks	PRODUCT	home-decor-accessories	1
+cmw43bm5n00ebq1js463b14xq	wall-decoration	Wall Decoration	SERVICE	home-decor-accessories	1
+cmw43bncf00g7q1jsd5gbg981	wall-lights	Wall Lights	PRODUCT	lighting-electrical-fixtures	1
+cmw43bq3j00jzq1jst56b4e1x	wall-panel-installation	Wall Panel Installation	SERVICE	flooring-tiles-wall-finishes	1
+cmw43bpwg00jnq1jsqrwzc1fj	wall-panels	Wall Panels	PRODUCT	flooring-tiles-wall-finishes	1
+cmw43bqr300kvq1js7e0kttfx	wall-repairs	Wall Repairs	SERVICE	home-improvement-renovation	1
+cmw43bpxf00jpq1jskv9hwu82	wallpaper	Wallpaper	PRODUCT	flooring-tiles-wall-finishes	1
+cmw43bq4e00k1q1jsnjlz7ga3	wallpaper-installation	Wallpaper Installation	SERVICE	flooring-tiles-wall-finishes	1
+cmw43blfw00cvq1js6dwqjpuw	wardrobes	Wardrobes	PRODUCT	furniture	1
+cmw43bop000i1q1jsa541jcbw	washbasins-sinks	Washbasins & Sinks	PRODUCT	plumbing-bathroom-fixtures	1
+cmvucbgk600a5q1mcikzlzjr6	washing-machines	Washing Machines	PRODUCT	home-appliances	1
+cmw43bp4800ipq1js24i4uz04	water-heater-installation	Water Heater Installation	SERVICE	plumbing-bathroom-fixtures	1
+cmw43botp00i9q1jsemje8t7u	water-heaters	Water Heaters	PRODUCT	plumbing-bathroom-fixtures	1
+cmw43bp6a00irq1jskykmb6er	water-tank-installation	Water Tank Installation	SERVICE	plumbing-bathroom-fixtures	1
+cmw43bowd00idq1jscxshn91s	water-tanks	Water Tanks	PRODUCT	plumbing-bathroom-fixtures	1
+cmuvztbyb0035q15gw4gukw7v	web-development	Web Development	SERVICE	technology-services	0
+cmw43bukx00qxq1js189no9d9	wheel-accessories	Wheel Accessories	PRODUCT	tyres-wheels-batteries	1
+cmw43buu700rdq1jslsfokgde	wheel-alignment	Wheel Alignment	SERVICE	tyres-wheels-batteries	1
+cmw43buta00rbq1jsugwunttj	wheel-balancing	Wheel Balancing	SERVICE	tyres-wheels-batteries	1
+cmvucbe9m0057q1mcppfludzl	wig-customization	Wig Customization	SERVICE	hair	1
+cmvucbe8x0055q1mcqbpdhbg2	wig-revamping	Wig Revamping	SERVICE	hair	1
+cmvucbdsj004nq1mcuvn08mmr	wigs	Wigs	PRODUCT	hair	1
+cmw43br4900lhq1jsm77l28my	window-cleaning	Window Cleaning	SERVICE	cleaning-home-maintenance	1
+cmw43bqaa00kbq1js7ql81h9m	window-fittings	Window Fittings	PRODUCT	home-improvement-renovation	1
+cmw43btbi00p3q1js354p3sh1	windscreen-glass-replacement	Windscreen & Glass Replacement	SERVICE	auto-body-paintwork	1
+cmuvztbb50003q15gtniwjdtm	womens-clothing	Women's Clothing	PRODUCT	fashion	0
+cmvucbep0006jq1mcn3znuhhb	wood-therapy	Wood Therapy	SERVICE	massage-body-therapy	1
+cmw43bpvh00jlq1js844ujgzc	wooden-flooring	Wooden Flooring	PRODUCT	flooring-tiles-wall-finishes	1

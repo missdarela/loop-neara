@@ -13,6 +13,11 @@ import { Images, MapPin, Play } from "@phosphor-icons/react";
 import type { FeedCard as FeedCardData } from "@/lib/discovery-api";
 import type { ReactionType } from "@/lib/engagement-api";
 import { EngagementBar } from "@/components/engagement/EngagementBar";
+import {
+  VideoPlayer,
+  type VideoPlayerHandle,
+} from "@/components/media/VideoPlayer";
+import { usePlaybackPrefs } from "@/components/media/playback-prefs";
 
 function priceLabel(card: FeedCardData): string {
   if (card.type === "SERVICE" && card.servicePricingType === "STARTING_FROM") {
@@ -33,13 +38,16 @@ export function FeedGridCard({
   /** Batched viewer engagement state from /engagement/state. */
   viewer?: { reaction: ReactionType | null; saved: boolean } | null;
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const playerRef = useRef<VideoPlayerHandle>(null);
+  const prefs = usePlaybackPrefs();
 
   return (
     <div
       className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong"
-      onMouseEnter={() => videoRef.current?.play().catch(() => {})}
-      onMouseLeave={() => videoRef.current?.pause()}
+      onMouseEnter={() => {
+        if (prefs.autoplayAllowed) playerRef.current?.play();
+      }}
+      onMouseLeave={() => playerRef.current?.pause()}
     >
       <Link
         href={`/listings/${card.slug}`}
@@ -60,15 +68,11 @@ export function FeedGridCard({
           </>
         ) : card.video ? (
           <>
-            <video
-              ref={videoRef}
+            <VideoPlayer
+              ref={playerRef}
               src={card.video.url}
               poster={card.video.thumbnailUrl ?? undefined}
               className="h-full w-full object-cover"
-              muted
-              loop
-              playsInline
-              preload="metadata"
             />
             <span className="pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity group-hover:opacity-0">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur">
@@ -91,6 +95,11 @@ export function FeedGridCard({
           </h3>
           <p className="text-sm font-semibold text-accent">
             {priceLabel(card)}
+            {card.listingMode === "RENT" && (
+              <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-accent">
+                Rent
+              </span>
+            )}
           </p>
         </Link>
         <p className="text-xs text-muted">

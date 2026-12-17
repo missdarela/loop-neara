@@ -1,0 +1,30 @@
+[e2e fixtures] C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\.fixtures.json
+
+Running 24 tests using 1 worker
+
+  ok  1 [desktop] › e2e\uat\discovery-integration.spec.ts:155:3 › UAT-H: Listing and discovery integration › UAT-H-01: parent category feed filter includes child-category SALE and RENT fixtures exactly once (193ms)
+  ok  2 [desktop] › e2e\uat\discovery-integration.spec.ts:166:3 › UAT-H: Listing and discovery integration › UAT-H-02: search category filter returns the same child-category fixtures (131ms)
+  ok  3 [desktop] › e2e\uat\discovery-integration.spec.ts:177:3 › UAT-H: Listing and discovery integration › UAT-H-03: PRODUCT+RENT filter returns RENT items only (71ms)
+  ok  4 [desktop] › e2e\uat\discovery-integration.spec.ts:190:3 › UAT-H: Listing and discovery integration › UAT-H-04: PRODUCT+SALE filter returns SALE items only (146ms)
+  ok  5 [desktop] › e2e\uat\discovery-integration.spec.ts:203:3 › UAT-H: Listing and discovery integration › UAT-H-05: SERVICE filter returns service items with no Sale/Rent label (65ms)
+  ok  6 [desktop] › e2e\uat\discovery-integration.spec.ts:214:3 › UAT-H: Listing and discovery integration › UAT-H-06: public store listing feed contains all UAT fixtures once (69ms)
+  ok  7 [desktop] › e2e\uat\discovery-integration.spec.ts:222:3 › UAT-H: Listing and discovery integration › UAT-H-07: vendor dashboard listing list contains all UAT fixtures once (53ms)
+  ok  8 [desktop] › e2e\uat\discovery-integration.spec.ts:232:3 › UAT-H: Listing and discovery integration › UAT-H-08: SERVICE subtree category filter includes the service fixture (104ms)
+  ok  9 [tablet] › e2e\uat\discovery-integration.spec.ts:155:3 › UAT-H: Listing and discovery integration › UAT-H-01: parent category feed filter includes child-category SALE and RENT fixtures exactly once (87ms)
+  ok 10 [tablet] › e2e\uat\discovery-integration.spec.ts:166:3 › UAT-H: Listing and discovery integration › UAT-H-02: search category filter returns the same child-category fixtures (88ms)
+  ok 11 [tablet] › e2e\uat\discovery-integration.spec.ts:177:3 › UAT-H: Listing and discovery integration › UAT-H-03: PRODUCT+RENT filter returns RENT items only (53ms)
+  ok 12 [tablet] › e2e\uat\discovery-integration.spec.ts:190:3 › UAT-H: Listing and discovery integration › UAT-H-04: PRODUCT+SALE filter returns SALE items only (69ms)
+  ok 13 [tablet] › e2e\uat\discovery-integration.spec.ts:203:3 › UAT-H: Listing and discovery integration › UAT-H-05: SERVICE filter returns service items with no Sale/Rent label (37ms)
+  ok 14 [tablet] › e2e\uat\discovery-integration.spec.ts:214:3 › UAT-H: Listing and discovery integration › UAT-H-06: public store listing feed contains all UAT fixtures once (40ms)
+  ok 15 [tablet] › e2e\uat\discovery-integration.spec.ts:222:3 › UAT-H: Listing and discovery integration › UAT-H-07: vendor dashboard listing list contains all UAT fixtures once (37ms)
+  ok 16 [tablet] › e2e\uat\discovery-integration.spec.ts:232:3 › UAT-H: Listing and discovery integration › UAT-H-08: SERVICE subtree category filter includes the service fixture (57ms)
+  ok 17 [mobile] › e2e\uat\discovery-integration.spec.ts:155:3 › UAT-H: Listing and discovery integration › UAT-H-01: parent category feed filter includes child-category SALE and RENT fixtures exactly once (74ms)
+  ok 18 [mobile] › e2e\uat\discovery-integration.spec.ts:166:3 › UAT-H: Listing and discovery integration › UAT-H-02: search category filter returns the same child-category fixtures (68ms)
+  ok 19 [mobile] › e2e\uat\discovery-integration.spec.ts:177:3 › UAT-H: Listing and discovery integration › UAT-H-03: PRODUCT+RENT filter returns RENT items only (45ms)
+  ok 20 [mobile] › e2e\uat\discovery-integration.spec.ts:190:3 › UAT-H: Listing and discovery integration › UAT-H-04: PRODUCT+SALE filter returns SALE items only (73ms)
+  ok 21 [mobile] › e2e\uat\discovery-integration.spec.ts:203:3 › UAT-H: Listing and discovery integration › UAT-H-05: SERVICE filter returns service items with no Sale/Rent label (35ms)
+  ok 22 [mobile] › e2e\uat\discovery-integration.spec.ts:214:3 › UAT-H: Listing and discovery integration › UAT-H-06: public store listing feed contains all UAT fixtures once (39ms)
+  ok 23 [mobile] › e2e\uat\discovery-integration.spec.ts:222:3 › UAT-H: Listing and discovery integration › UAT-H-07: vendor dashboard listing list contains all UAT fixtures once (37ms)
+  ok 24 [mobile] › e2e\uat\discovery-integration.spec.ts:232:3 › UAT-H: Listing and discovery integration › UAT-H-08: SERVICE subtree category filter includes the service fixture (57ms)
+
+  24 passed (24.8s)

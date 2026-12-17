@@ -1,0 +1,527 @@
+[e2e fixtures] C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\.fixtures.json
+
+Running 111 tests using 1 worker
+
+  ok   1 [desktop] › e2e\day4-batchA.spec.ts:144:3 › F-02 — multi-store listing creation › explicit storeId targets that store (A and B) (529ms)
+  ok   2 [desktop] › e2e\day4-batchA.spec.ts:156:3 › F-02 — multi-store listing creation › omitted storeId falls back to the primary ACTIVE store (427ms)
+  ok   3 [desktop] › e2e\day4-batchA.spec.ts:163:3 › F-02 — multi-store listing creation › store owned by another vendor → 404 (466ms)
+  ok   4 [desktop] › e2e\day4-batchA.spec.ts:173:3 › F-02 — multi-store listing creation › non-existent store id → 404 (359ms)
+  ok   5 [desktop] › e2e\day4-batchA.spec.ts:181:3 › F-02 — multi-store listing creation › inactive (deactivated) store → 400, reactivated store works again (756ms)
+  ok   6 [desktop] › e2e\day4-batchA.spec.ts:204:3 › F-02 — multi-store listing creation › suspended store → 400 (status set via Prisma, restored after) (667ms)
+  ok   7 [desktop] › e2e\day4-batchA.spec.ts:318:3 › F-01 — published listings cannot be edited invalid › PATCH description '' → 400, listing keeps its text (384ms)
+  ok   8 [desktop] › e2e\day4-batchA.spec.ts:337:3 › F-01 — published listings cannot be edited invalid › PATCH location: null → 400 (cannot strip required coordinates) (294ms)
+  ok   9 [desktop] › e2e\day4-batchA.spec.ts:345:3 › F-01 — published listings cannot be edited invalid › PATCH location without coordinates → 400 (324ms)
+  ok  10 [desktop] › e2e\day4-batchA.spec.ts:353:3 › F-01 — published listings cannot be edited invalid › PATCH condition: null on a PRODUCT → 400 (373ms)
+  ok  11 [desktop] › e2e\day4-batchA.spec.ts:361:3 › F-01 — published listings cannot be edited invalid › PATCH servicePricingType: null on a SERVICE → 400 (377ms)
+  ok  12 [desktop] › e2e\day4-batchA.spec.ts:369:3 › F-01 — published listings cannot be edited invalid › valid description + location edits still succeed (564ms)
+  ok  13 [desktop] › e2e\day4-batchA.spec.ts:382:3 › F-01 — published listings cannot be edited invalid › unpublishing (→ ARCHIVED) bypasses the gate and succeeds (485ms)
+  ok  14 [desktop] › e2e\day4-batchA.spec.ts:391:3 › F-01 — published listings cannot be edited invalid › a DRAFT can still be saved incomplete (498ms)
+  x   15 [desktop] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation (4.1s)
+  x   16 [desktop] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback (6.3s)
+  x   17 [desktop] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow (3.5s)
+  x   18 [desktop] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow (5.3s)
+  ok  19 [desktop] › e2e\email-verification.spec.ts:58:3 › email verification › register issues a verification token and starts unverified (1.1s)
+  ok  20 [desktop] › e2e\email-verification.spec.ts:68:3 › email verification › confirm rejects an invalid token generically (195ms)
+  ok  21 [desktop] › e2e\email-verification.spec.ts:76:3 › email verification › confirm with the issued token verifies once, then rejects reuse (1.0s)
+  ok  22 [desktop] › e2e\email-verification.spec.ts:93:3 › email verification › resend rotates the token — the older link stops working (1.0s)
+  ok  23 [desktop] › e2e\email-verification.spec.ts:119:3 › email verification › resend requires authentication (22ms)
+  ok  24 [desktop] › e2e\email-verification.spec.ts:124:3 › email verification › publishing endpoints reject unverified users, accept after verify (3.5s)
+  ok  25 [desktop] › e2e\p0-data-protection.spec.ts:45:3 › 18+ age declaration › register rejects a request without the declaration (13ms)
+  ok  26 [desktop] › e2e\p0-data-protection.spec.ts:59:3 › 18+ age declaration › register rejects ageConfirmed: false (13ms)
+  ok  27 [desktop] › e2e\p0-data-protection.spec.ts:68:3 › 18+ age declaration › register with the declaration succeeds and returns a server stamp (1.6s)
+  ok  28 [desktop] › e2e\p0-data-protection.spec.ts:83:3 › 18+ age declaration › register page shows an unchecked declaration checkbox (4.2s)
+  ok  29 [desktop] › e2e\p0-data-protection.spec.ts:96:3 › account deletion › unauthenticated deletion is rejected (21ms)
+  ok  30 [desktop] › e2e\p0-data-protection.spec.ts:103:3 › account deletion › wrong email confirmation is rejected (949ms)
+  ok  31 [desktop] › e2e\p0-data-protection.spec.ts:119:3 › account deletion › password account without the password is rejected (1.3s)
+  ok  32 [desktop] › e2e\p0-data-protection.spec.ts:135:3 › account deletion › successful deletion kills the session and protected access (3.1s)
+  ok  33 [desktop] › e2e\p0-data-protection.spec.ts:180:3 › pre-existing account without a declaration › restricted routes 403 until the declaration is recorded (1.1s)
+  ok  34 [desktop] › e2e\phase2-categories.spec.ts:51:3 › CategoryBrowser on Search › idle state browses categories and selection filters results (5.0s)
+  ok  35 [desktop] › e2e\phase2-categories.spec.ts:99:3 › CategoryBrowser on Search › category search with no match shows a graceful empty state (2.9s)
+  ok  36 [desktop] › e2e\phase2-categories.spec.ts:115:3 › Guest auth gating › anonymous like attempt opens the auth prompt with a return path (4.0s)
+  ok  37 [desktop] › e2e\phase2-categories.spec.ts:143:3 › Shopper interests › prompt appears for a shopper with no interests and can be skipped (7.1s)
+  ok  38 [tablet] › e2e\day4-batchA.spec.ts:144:3 › F-02 — multi-store listing creation › explicit storeId targets that store (A and B) (800ms)
+  ok  39 [tablet] › e2e\day4-batchA.spec.ts:156:3 › F-02 — multi-store listing creation › omitted storeId falls back to the primary ACTIVE store (386ms)
+  ok  40 [tablet] › e2e\day4-batchA.spec.ts:163:3 › F-02 — multi-store listing creation › store owned by another vendor → 404 (628ms)
+  ok  41 [tablet] › e2e\day4-batchA.spec.ts:173:3 › F-02 — multi-store listing creation › non-existent store id → 404 (331ms)
+  ok  42 [tablet] › e2e\day4-batchA.spec.ts:181:3 › F-02 — multi-store listing creation › inactive (deactivated) store → 400, reactivated store works again (587ms)
+  ok  43 [tablet] › e2e\day4-batchA.spec.ts:204:3 › F-02 — multi-store listing creation › suspended store → 400 (status set via Prisma, restored after) (577ms)
+  ok  44 [tablet] › e2e\day4-batchA.spec.ts:318:3 › F-01 — published listings cannot be edited invalid › PATCH description '' → 400, listing keeps its text (430ms)
+  ok  45 [tablet] › e2e\day4-batchA.spec.ts:337:3 › F-01 — published listings cannot be edited invalid › PATCH location: null → 400 (cannot strip required coordinates) (397ms)
+  ok  46 [tablet] › e2e\day4-batchA.spec.ts:345:3 › F-01 — published listings cannot be edited invalid › PATCH location without coordinates → 400 (342ms)
+  ok  47 [tablet] › e2e\day4-batchA.spec.ts:353:3 › F-01 — published listings cannot be edited invalid › PATCH condition: null on a PRODUCT → 400 (369ms)
+  ok  48 [tablet] › e2e\day4-batchA.spec.ts:361:3 › F-01 — published listings cannot be edited invalid › PATCH servicePricingType: null on a SERVICE → 400 (395ms)
+  ok  49 [tablet] › e2e\day4-batchA.spec.ts:369:3 › F-01 — published listings cannot be edited invalid › valid description + location edits still succeed (371ms)
+  ok  50 [tablet] › e2e\day4-batchA.spec.ts:382:3 › F-01 — published listings cannot be edited invalid › unpublishing (→ ARCHIVED) bypasses the gate and succeeds (333ms)
+  ok  51 [tablet] › e2e\day4-batchA.spec.ts:391:3 › F-01 — published listings cannot be edited invalid › a DRAFT can still be saved incomplete (528ms)
+  x   52 [tablet] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation (4.2s)
+  x   53 [tablet] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback (4.8s)
+  x   54 [tablet] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow (4.2s)
+  x   55 [tablet] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow (4.5s)
+  ok  56 [tablet] › e2e\email-verification.spec.ts:58:3 › email verification › register issues a verification token and starts unverified (1.2s)
+  ok  57 [tablet] › e2e\email-verification.spec.ts:68:3 › email verification › confirm rejects an invalid token generically (40ms)
+  ok  58 [tablet] › e2e\email-verification.spec.ts:76:3 › email verification › confirm with the issued token verifies once, then rejects reuse (1.3s)
+  ok  59 [tablet] › e2e\email-verification.spec.ts:93:3 › email verification › resend rotates the token — the older link stops working (1.4s)
+  ok  60 [tablet] › e2e\email-verification.spec.ts:119:3 › email verification › resend requires authentication (24ms)
+  ok  61 [tablet] › e2e\email-verification.spec.ts:124:3 › email verification › publishing endpoints reject unverified users, accept after verify (2.8s)
+  ok  62 [tablet] › e2e\p0-data-protection.spec.ts:45:3 › 18+ age declaration › register rejects a request without the declaration (16ms)
+  ok  63 [tablet] › e2e\p0-data-protection.spec.ts:59:3 › 18+ age declaration › register rejects ageConfirmed: false (7ms)
+  ok  64 [tablet] › e2e\p0-data-protection.spec.ts:68:3 › 18+ age declaration › register with the declaration succeeds and returns a server stamp (1.1s)
+  ok  65 [tablet] › e2e\p0-data-protection.spec.ts:83:3 › 18+ age declaration › register page shows an unchecked declaration checkbox (2.7s)
+  ok  66 [tablet] › e2e\p0-data-protection.spec.ts:96:3 › account deletion › unauthenticated deletion is rejected (85ms)
+  ok  67 [tablet] › e2e\p0-data-protection.spec.ts:103:3 › account deletion › wrong email confirmation is rejected (1.1s)
+  ok  68 [tablet] › e2e\p0-data-protection.spec.ts:119:3 › account deletion › password account without the password is rejected (1.1s)
+  ok  69 [tablet] › e2e\p0-data-protection.spec.ts:135:3 › account deletion › successful deletion kills the session and protected access (3.5s)
+  ok  70 [tablet] › e2e\p0-data-protection.spec.ts:180:3 › pre-existing account without a declaration › restricted routes 403 until the declaration is recorded (1.1s)
+  ok  71 [tablet] › e2e\phase2-categories.spec.ts:51:3 › CategoryBrowser on Search › idle state browses categories and selection filters results (3.3s)
+  ok  72 [tablet] › e2e\phase2-categories.spec.ts:99:3 › CategoryBrowser on Search › category search with no match shows a graceful empty state (2.6s)
+  ok  73 [tablet] › e2e\phase2-categories.spec.ts:115:3 › Guest auth gating › anonymous like attempt opens the auth prompt with a return path (4.1s)
+  ok  74 [tablet] › e2e\phase2-categories.spec.ts:143:3 › Shopper interests › prompt appears for a shopper with no interests and can be skipped (6.9s)
+  ok  75 [mobile] › e2e\day4-batchA.spec.ts:144:3 › F-02 — multi-store listing creation › explicit storeId targets that store (A and B) (834ms)
+  ok  76 [mobile] › e2e\day4-batchA.spec.ts:156:3 › F-02 — multi-store listing creation › omitted storeId falls back to the primary ACTIVE store (555ms)
+  ok  77 [mobile] › e2e\day4-batchA.spec.ts:163:3 › F-02 — multi-store listing creation › store owned by another vendor → 404 (485ms)
+  ok  78 [mobile] › e2e\day4-batchA.spec.ts:173:3 › F-02 — multi-store listing creation › non-existent store id → 404 (490ms)
+  ok  79 [mobile] › e2e\day4-batchA.spec.ts:181:3 › F-02 — multi-store listing creation › inactive (deactivated) store → 400, reactivated store works again (768ms)
+  ok  80 [mobile] › e2e\day4-batchA.spec.ts:204:3 › F-02 — multi-store listing creation › suspended store → 400 (status set via Prisma, restored after) (1.0s)
+  ok  81 [mobile] › e2e\day4-batchA.spec.ts:318:3 › F-01 — published listings cannot be edited invalid › PATCH description '' → 400, listing keeps its text (631ms)
+  ok  82 [mobile] › e2e\day4-batchA.spec.ts:337:3 › F-01 — published listings cannot be edited invalid › PATCH location: null → 400 (cannot strip required coordinates) (442ms)
+  ok  83 [mobile] › e2e\day4-batchA.spec.ts:345:3 › F-01 — published listings cannot be edited invalid › PATCH location without coordinates → 400 (553ms)
+  ok  84 [mobile] › e2e\day4-batchA.spec.ts:353:3 › F-01 — published listings cannot be edited invalid › PATCH condition: null on a PRODUCT → 400 (463ms)
+  ok  85 [mobile] › e2e\day4-batchA.spec.ts:361:3 › F-01 — published listings cannot be edited invalid › PATCH servicePricingType: null on a SERVICE → 400 (492ms)
+  ok  86 [mobile] › e2e\day4-batchA.spec.ts:369:3 › F-01 — published listings cannot be edited invalid › valid description + location edits still succeed (489ms)
+  ok  87 [mobile] › e2e\day4-batchA.spec.ts:382:3 › F-01 — published listings cannot be edited invalid › unpublishing (→ ARCHIVED) bypasses the gate and succeeds (452ms)
+  ok  88 [mobile] › e2e\day4-batchA.spec.ts:391:3 › F-01 — published listings cannot be edited invalid › a DRAFT can still be saved incomplete (658ms)
+  x   89 [mobile] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation (4.8s)
+  x   90 [mobile] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback (4.9s)
+  x   91 [mobile] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow (4.9s)
+  x   92 [mobile] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow (4.7s)
+  ok  93 [mobile] › e2e\email-verification.spec.ts:58:3 › email verification › register issues a verification token and starts unverified (1.2s)
+  ok  94 [mobile] › e2e\email-verification.spec.ts:68:3 › email verification › confirm rejects an invalid token generically (28ms)
+  ok  95 [mobile] › e2e\email-verification.spec.ts:76:3 › email verification › confirm with the issued token verifies once, then rejects reuse (1.3s)
+  ok  96 [mobile] › e2e\email-verification.spec.ts:93:3 › email verification › resend rotates the token — the older link stops working (1.2s)
+  ok  97 [mobile] › e2e\email-verification.spec.ts:119:3 › email verification › resend requires authentication (15ms)
+  ok  98 [mobile] › e2e\email-verification.spec.ts:124:3 › email verification › publishing endpoints reject unverified users, accept after verify (2.5s)
+  ok  99 [mobile] › e2e\p0-data-protection.spec.ts:45:3 › 18+ age declaration › register rejects a request without the declaration (15ms)
+  ok 100 [mobile] › e2e\p0-data-protection.spec.ts:59:3 › 18+ age declaration › register rejects ageConfirmed: false (16ms)
+  ok 101 [mobile] › e2e\p0-data-protection.spec.ts:68:3 › 18+ age declaration › register with the declaration succeeds and returns a server stamp (1.4s)
+  ok 102 [mobile] › e2e\p0-data-protection.spec.ts:83:3 › 18+ age declaration › register page shows an unchecked declaration checkbox (2.9s)
+  ok 103 [mobile] › e2e\p0-data-protection.spec.ts:96:3 › account deletion › unauthenticated deletion is rejected (16ms)
+  ok 104 [mobile] › e2e\p0-data-protection.spec.ts:103:3 › account deletion › wrong email confirmation is rejected (825ms)
+  ok 105 [mobile] › e2e\p0-data-protection.spec.ts:119:3 › account deletion › password account without the password is rejected (1.1s)
+  ok 106 [mobile] › e2e\p0-data-protection.spec.ts:135:3 › account deletion › successful deletion kills the session and protected access (3.8s)
+  ok 107 [mobile] › e2e\p0-data-protection.spec.ts:180:3 › pre-existing account without a declaration › restricted routes 403 until the declaration is recorded (810ms)
+  ok 108 [mobile] › e2e\phase2-categories.spec.ts:51:3 › CategoryBrowser on Search › idle state browses categories and selection filters results (3.9s)
+  ok 109 [mobile] › e2e\phase2-categories.spec.ts:99:3 › CategoryBrowser on Search › category search with no match shows a graceful empty state (3.1s)
+  ok 110 [mobile] › e2e\phase2-categories.spec.ts:115:3 › Guest auth gating › anonymous like attempt opens the auth prompt with a return path (3.0s)
+  ok 111 [mobile] › e2e\phase2-categories.spec.ts:143:3 › Shopper interests › prompt appears for a shopper with no interests and can be skipped (7.0s)
+
+
+  1) [desktop] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      455 |     await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      456 |     await imageRadio.click();
+    > 457 |     await page.getByRole("button", { name: "Next" }).click();
+          |                                                      ^
+      458 |     // Step 2 — category: drill until a selection enables Next.
+      459 |     await expect(page).toHaveURL(/\/listings\/new\/category/);
+      460 |     const next = page.getByRole("button", { name: "Next" });
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:457:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      525 |   await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      526 |   await imageRadio.click();
+    > 527 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      528 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      529 |   const next = page.getByRole("button", { name: "Next" });
+      530 |   for (let i = 0; i < 4 && !(await next.isEnabled()); i++) {
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:527:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [desktop] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      564 |   const videoRadio = page.getByRole("radio", { name: /video listing/i });
+      565 |   await expect(videoRadio).toBeVisible({ timeout: 15000 });
+    > 566 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      567 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      568 | });
+      569 |
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:566:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [desktop] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      579 |   await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      580 |   await imageRadio.click();
+    > 581 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      582 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      583 | });
+      584 |
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:581:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [tablet] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      455 |     await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      456 |     await imageRadio.click();
+    > 457 |     await page.getByRole("button", { name: "Next" }).click();
+          |                                                      ^
+      458 |     // Step 2 — category: drill until a selection enables Next.
+      459 |     await expect(page).toHaveURL(/\/listings\/new\/category/);
+      460 |     const next = page.getByRole("button", { name: "Next" });
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:457:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-tablet\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-tablet\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-tablet\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-tablet\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [tablet] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      525 |   await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      526 |   await imageRadio.click();
+    > 527 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      528 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      529 |   const next = page.getByRole("button", { name: "Next" });
+      530 |   for (let i = 0; i < 4 && !(await next.isEnabled()); i++) {
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:527:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-tablet\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-tablet\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-tablet\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-tablet\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [tablet] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow ─
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      564 |   const videoRadio = page.getByRole("radio", { name: /video listing/i });
+      565 |   await expect(videoRadio).toBeVisible({ timeout: 15000 });
+    > 566 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      567 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      568 | });
+      569 |
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:566:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-tablet\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-tablet\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-tablet\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-tablet\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [tablet] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow ─
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      579 |   await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      580 |   await imageRadio.click();
+    > 581 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      582 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      583 | });
+      584 |
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:581:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-tablet\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-tablet\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-tablet\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-tablet\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [mobile] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      455 |     await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      456 |     await imageRadio.click();
+    > 457 |     await page.getByRole("button", { name: "Next" }).click();
+          |                                                      ^
+      458 |     // Step 2 — category: drill until a selection enables Next.
+      459 |     await expect(page).toHaveURL(/\/listings\/new\/category/);
+      460 |     const next = page.getByRole("button", { name: "Next" });
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:457:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-mobile\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-mobile\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-listing-wizard-fa2df-ted-store-on-draft-creation-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [mobile] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      525 |   await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      526 |   await imageRadio.click();
+    > 527 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      528 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      529 |   const next = page.getByRole("button", { name: "Next" });
+      530 |   for (let i = 0; i < 4 && !(await next.isEnabled()); i++) {
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:527:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-mobile\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-mobile\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-stale-persiste-a1984--error-—-no-silent-fallback-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  11) [mobile] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      564 |   const videoRadio = page.getByRole("radio", { name: /video listing/i });
+      565 |   await expect(videoRadio).toBeVisible({ timeout: 15000 });
+    > 566 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      567 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      568 | });
+      569 |
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:566:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-mobile\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-mobile\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-d881c-a-normal-click-—-VIDEO-flow-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12) [mobile] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Next' }) resolved to 2 elements:
+        1) <button type="button" aria-disabled="false" class="flex w-full items-center justify-center gap-2 rounded-full py-4 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent bg-accent text-accent-foreground hover:bg-accent-hover">…</button> aka getByRole('button', { name: 'Next', exact: true })
+        2) <button id="next-logo" aria-haspopup="menu" data-next-mark="true" aria-expanded="false" aria-label="Open Next.js Dev Tools" data-nextjs-dev-tools-button="true" aria-controls="nextjs-dev-tools-menu">…</button> aka getByRole('button', { name: 'Open Next.js Dev Tools' })
+
+    Call log:
+      - waiting for getByRole('button', { name: 'Next' })
+
+
+      579 |   await expect(imageRadio).toBeVisible({ timeout: 15000 });
+      580 |   await imageRadio.click();
+    > 581 |   await page.getByRole("button", { name: "Next" }).click();
+          |                                                    ^
+      582 |   await expect(page).toHaveURL(/\/listings\/new\/category/);
+      583 | });
+      584 |
+        at C:\Users\HP\OneDrive\Desktop\websites\Near\loop-neara\e2e\day4-batchA.spec.ts:581:52
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-mobile\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-mobile\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\..\..\..\AppData\Local\Temp\fynd-regression-e2e\day4-batchA-Next-button-wo-83eb0-a-normal-click-—-IMAGE-flow-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12 failed
+    [desktop] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation 
+    [desktop] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback 
+    [desktop] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow ─
+    [desktop] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow ─
+    [tablet] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation 
+    [tablet] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback 
+    [tablet] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow ──
+    [tablet] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow ──
+    [mobile] › e2e\day4-batchA.spec.ts:410:1 › listing wizard sends the dashboard-selected store on draft creation 
+    [mobile] › e2e\day4-batchA.spec.ts:495:1 › stale persisted store id surfaces an actionable error — no silent fallback 
+    [mobile] › e2e\day4-batchA.spec.ts:555:1 › Next button works with a normal click — VIDEO flow ──
+    [mobile] › e2e\day4-batchA.spec.ts:570:1 › Next button works with a normal click — IMAGE flow ──
+  99 passed (4.5m)

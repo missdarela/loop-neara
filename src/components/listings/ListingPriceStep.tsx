@@ -17,11 +17,22 @@ import {
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, type ChangeEvent } from "react";
-import type { ListingCondition, ServicePricingType } from "@/types/listing";
+import type {
+  GarmentCondition,
+  ListingCondition,
+  ListingPricingType,
+  ServicePricingType,
+} from "@/types/listing";
 import { useCreateListing } from "./CreateListingContext";
 import { ListingWizardShell } from "./ListingWizardShell";
 
-const STEP = 5;
+const STEP = 6;
+
+const GARMENT_CONDITIONS: { value: GarmentCondition; label: string; hint: string }[] = [
+  { value: "LIKE_NEW", label: "Like new", hint: "Worn once or twice, no flaws" },
+  { value: "GOOD", label: "Good", hint: "Light wear, still looks great" },
+  { value: "FAIR", label: "Fair", hint: "Visible wear — priced accordingly" },
+];
 
 const CURRENCIES = [
   { code: "NGN", symbol: "₦", name: "Nigerian Naira" },
@@ -47,7 +58,7 @@ function parsePrice(value: string): string {
 
 export function ListingPriceStep() {
   const router = useRouter();
-  const { draft, setPricing } = useCreateListing();
+  const { draft, setPricing, setFashion } = useCreateListing();
   const isProduct = draft.type === "PRODUCT";
 
   // Local state for form fields
@@ -55,6 +66,11 @@ export function ListingPriceStep() {
   const [currency, setCurrency] = useState(draft.currency || "NGN");
   const [condition, setCondition] = useState<ListingCondition | null>(
     draft.condition,
+  );
+  const [garmentCondition, setGarmentCondition] =
+    useState<GarmentCondition | null>(draft.garmentCondition);
+  const [pricingType, setPricingType] = useState<ListingPricingType | null>(
+    draft.pricingType,
   );
   const [negotiable, setNegotiable] = useState(draft.negotiable);
   const [servicePricingType, setServicePricingType] =
@@ -64,6 +80,7 @@ export function ListingPriceStep() {
   const [touched, setTouched] = useState({
     price: false,
     condition: false,
+    pricingType: false,
     servicePricingType: false,
   });
 
@@ -78,6 +95,15 @@ export function ListingPriceStep() {
     });
   }, [price, currency, condition, negotiable, servicePricingType, isProduct, setPricing]);
 
+  // garmentCondition only survives on PRE_OWNED products.
+  useEffect(() => {
+    setFashion({
+      garmentCondition:
+        isProduct && condition === "PRE_OWNED" ? garmentCondition : null,
+      pricingType: isProduct ? pricingType : null,
+    });
+  }, [isProduct, condition, garmentCondition, pricingType, setFashion]);
+
   // Validation
   const priceNum = parseFloat(parsePrice(price));
   const priceError =
@@ -89,6 +115,10 @@ export function ListingPriceStep() {
       ? "Select a condition."
       : null;
   const pricingTypeError =
+    isProduct && touched.pricingType && !pricingType
+      ? "Choose how your price works."
+      : null;
+  const servicePricingTypeError =
     !isProduct && touched.servicePricingType && !servicePricingType
       ? "Select how you charge."
       : null;
@@ -97,7 +127,9 @@ export function ListingPriceStep() {
     price.trim() &&
     !isNaN(priceNum) &&
     priceNum > 0 &&
-    (isProduct ? condition !== null : servicePricingType !== null);
+    (isProduct
+      ? condition !== null && pricingType !== null
+      : servicePricingType !== null);
 
   function handlePriceChange(e: ChangeEvent<HTMLInputElement>) {
     const raw = e.target.value.replace(/[^\d.,]/g, "");
@@ -105,7 +137,12 @@ export function ListingPriceStep() {
   }
 
   function handleNext() {
-    setTouched({ price: true, condition: true, servicePricingType: true });
+    setTouched({
+      price: true,
+      condition: true,
+      pricingType: true,
+      servicePricingType: true,
+    });
     if (!isValid) return;
     router.push("/listings/new/location");
   }
@@ -125,7 +162,7 @@ export function ListingPriceStep() {
       nextDisabled={!isValid}
       nextDisabledHint={
         isProduct
-          ? "Enter a price and select condition to continue."
+          ? "Enter a price, choose how it works and select condition to continue."
           : "Enter a price and select pricing type to continue."
       }
     >
@@ -189,9 +226,9 @@ export function ListingPriceStep() {
                 </span>
               </button>
             </div>
-            {pricingTypeError && (
+            {servicePricingTypeError && (
               <p className="mt-2 text-xs font-medium text-danger">
-                {pricingTypeError}
+                {servicePricingTypeError}
               </p>
             )}
           </div>
@@ -256,7 +293,61 @@ export function ListingPriceStep() {
           )}
         </div>
 
-        {/* PRODUCT: Condition */}
+        {/* PRODUCT: Pricing mode — fixed vs starting price */}
+        {isProduct && (
+          <div>
+            <label className="block text-sm font-semibold text-foreground">
+              How does your price work? <span className="text-accent">*</span>
+            </label>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPricingType("FIXED_PRICE");
+                  setTouched((t) => ({ ...t, pricingType: true }));
+                }}
+                className={`flex flex-col items-start rounded-2xl border-2 p-4 text-left transition-colors ${
+                  pricingType === "FIXED_PRICE"
+                    ? "border-accent bg-accent/5"
+                    : "border-border bg-surface hover:border-border-strong"
+                }`}
+              >
+                <span className="text-sm font-bold text-foreground">
+                  Fixed price
+                </span>
+                <span className="mt-1 text-xs text-muted">
+                  The listed amount is the price.
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPricingType("STARTING_PRICE");
+                  setTouched((t) => ({ ...t, pricingType: true }));
+                }}
+                className={`flex flex-col items-start rounded-2xl border-2 p-4 text-left transition-colors ${
+                  pricingType === "STARTING_PRICE"
+                    ? "border-accent bg-accent/5"
+                    : "border-border bg-surface hover:border-border-strong"
+                }`}
+              >
+                <span className="text-sm font-bold text-foreground">
+                  Starting price
+                </span>
+                <span className="mt-1 text-xs text-muted">
+                  The listed amount is the minimum starting cost.
+                </span>
+              </button>
+            </div>
+            {pricingTypeError && (
+              <p className="mt-2 text-xs font-medium text-danger">
+                {pricingTypeError}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* PRODUCT: Condition — New / Pre-owned (thrift) */}
         {isProduct && (
           <div>
             <label className="block text-sm font-semibold text-foreground">
@@ -267,6 +358,7 @@ export function ListingPriceStep() {
                 type="button"
                 onClick={() => {
                   setCondition("NEW");
+                  setGarmentCondition(null);
                   setTouched((t) => ({ ...t, condition: true }));
                 }}
                 className={`flex flex-col items-start rounded-2xl border-2 p-4 text-left transition-colors ${
@@ -285,17 +377,17 @@ export function ListingPriceStep() {
                 </span>
                 <span className="text-sm font-bold text-foreground">New</span>
                 <span className="mt-1 text-xs text-muted">
-                  Brand new · Never used
+                  Brand new · Never worn
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setCondition("USED");
+                  setCondition("PRE_OWNED");
                   setTouched((t) => ({ ...t, condition: true }));
                 }}
                 className={`flex flex-col items-start rounded-2xl border-2 p-4 text-left transition-colors ${
-                  condition === "USED"
+                  condition === "PRE_OWNED"
                     ? "border-accent bg-accent/5"
                     : "border-border bg-surface hover:border-border-strong"
                 }`}
@@ -308,10 +400,11 @@ export function ListingPriceStep() {
                     aria-hidden="true"
                   />
                 </span>
-                <span className="text-sm font-bold text-foreground">Used</span>
+                <span className="text-sm font-bold text-foreground">
+                  Pre-owned
+                </span>
                 <span className="mt-1 text-xs text-muted">
-                  Previously owned or used. Describe the condition honestly in
-                  the description.
+                  Previously owned — describe the wear honestly.
                 </span>
               </button>
             </div>
@@ -319,6 +412,43 @@ export function ListingPriceStep() {
               <p className="mt-2 text-xs font-medium text-danger">
                 {conditionError}
               </p>
+            )}
+
+            {/* Garment grade — only for pre-owned pieces */}
+            {condition === "PRE_OWNED" && (
+              <div className="mt-4">
+                <span className="block text-sm font-semibold text-foreground">
+                  Garment condition{" "}
+                  <span className="font-normal text-muted">(optional)</span>
+                </span>
+                <div className="mt-2 grid grid-cols-3 gap-3">
+                  {GARMENT_CONDITIONS.map((g) => {
+                    const selected = garmentCondition === g.value;
+                    return (
+                      <button
+                        key={g.value}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() =>
+                          setGarmentCondition(selected ? null : g.value)
+                        }
+                        className={`rounded-xl border-2 px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                          selected
+                            ? "border-accent bg-accent-soft"
+                            : "border-border bg-surface hover:border-border-strong"
+                        }`}
+                      >
+                        <span className="block text-sm font-bold text-foreground">
+                          {g.label}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-snug text-muted">
+                          {g.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
           </div>
         )}

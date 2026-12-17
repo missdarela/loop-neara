@@ -18,6 +18,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
+import { RequireVerifiedEmail } from '../auth/require-verified-email.decorator';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { FeedQueryDto } from './dto/feed-query.dto';
@@ -44,6 +45,7 @@ export class ListingsController {
   /** Create a draft listing for the caller's store. 404 for non-vendors. */
   @Post()
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   async create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateListingDto,
@@ -94,6 +96,7 @@ export class ListingsController {
    */
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -118,6 +121,7 @@ export class ListingsController {
    */
   @Post(':id/videos')
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   @UseInterceptors(
     FileInterceptor('video', { limits: { fileSize: MAX_VIDEO_BYTES } }),
   )
@@ -143,6 +147,7 @@ export class ListingsController {
    */
   @Post(':id/images')
   @UseGuards(JwtAuthGuard)
+  @RequireVerifiedEmail()
   @UseInterceptors(
     FileInterceptor('image', { limits: { fileSize: MAX_IMAGE_BYTES } }),
   )

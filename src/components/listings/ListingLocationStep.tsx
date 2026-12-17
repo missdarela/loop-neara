@@ -28,7 +28,7 @@ import { reverseGeocode, searchLocations } from "@/lib/geocoding";
 import { useCreateListing } from "./CreateListingContext";
 import { ListingWizardShell } from "./ListingWizardShell";
 
-const STEP = 6;
+const STEP = 7;
 
 const RADIUS_OPTIONS: { value: DiscoveryRadiusKm; label: string }[] = [
   { value: 1, label: "1 km" },

@@ -20,6 +20,10 @@ export interface User {
   displayName: string | null;
   avatarUrl: string | null;
   primaryIntent: PrimaryIntent;
+  /** Server-stamped 18+ declaration time; null until confirmed. */
+  ageConfirmedAt: string | null;
+  /** Server-stamped email verification time; null until verified. */
+  emailVerifiedAt: string | null;
   createdAt: string;
 }
 
@@ -27,6 +31,8 @@ export interface User {
 export interface AuthResponse {
   user: User;
   accessToken: string;
+  /** Dev-only: raw verification token when Resend isn't configured. */
+  devVerificationToken?: string;
 }
 
 /** Response body of GET /api/auth/me. */
@@ -42,6 +48,8 @@ export interface RegisterInput {
   firstName: string;
   lastName: string;
   primaryIntent?: PrimaryIntent;
+  /** Must be true — the unchecked-by-default 18+ declaration. */
+  ageConfirmed: boolean;
 }
 
 export interface LoginInput {
@@ -53,6 +61,8 @@ export interface LoginInput {
 export interface GoogleAuthInput {
   idToken: string;
   primaryIntent?: PrimaryIntent;
+  /** Required (true) only when the call creates a NEW account. */
+  ageConfirmed?: boolean;
 }
 
 /** Response body of POST /api/auth/google — a session, or { requiresIntent } for a new account. */

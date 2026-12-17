@@ -454,10 +454,10 @@ test("listing wizard sends the dashboard-selected store on draft creation", asyn
     const imageRadio = page.getByRole("radio", { name: /image listing/i });
     await expect(imageRadio).toBeVisible({ timeout: 15000 });
     await imageRadio.click();
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     // Step 2 — category: drill until a selection enables Next.
     await expect(page).toHaveURL(/\/listings\/new\/category/);
-    const next = page.getByRole("button", { name: "Next" });
+    const next = page.getByRole("button", { name: "Next", exact: true });
     for (let i = 0; i < 4 && !(await next.isEnabled()); i++) {
       await page.locator("li button").first().click();
     }
@@ -524,9 +524,9 @@ test("stale persisted store id surfaces an actionable error — no silent fallba
   const imageRadio = page.getByRole("radio", { name: /image listing/i });
   await expect(imageRadio).toBeVisible({ timeout: 15000 });
   await imageRadio.click();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page).toHaveURL(/\/listings\/new\/category/);
-  const next = page.getByRole("button", { name: "Next" });
+  const next = page.getByRole("button", { name: "Next", exact: true });
   for (let i = 0; i < 4 && !(await next.isEnabled()); i++) {
     await page.locator("li button").first().click();
   }
@@ -563,7 +563,7 @@ test("Next button works with a normal click — VIDEO flow", async ({
   // VIDEO is the default media mode — just advance.
   const videoRadio = page.getByRole("radio", { name: /video listing/i });
   await expect(videoRadio).toBeVisible({ timeout: 15000 });
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page).toHaveURL(/\/listings\/new\/category/);
 });
 
@@ -578,6 +578,6 @@ test("Next button works with a normal click — IMAGE flow", async ({
   const imageRadio = page.getByRole("radio", { name: /image listing/i });
   await expect(imageRadio).toBeVisible({ timeout: 15000 });
   await imageRadio.click();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page).toHaveURL(/\/listings\/new\/category/);
 });

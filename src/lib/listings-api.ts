@@ -6,16 +6,36 @@
 
 import { apiRequest, ApiError } from "./api";
 import { getStoredToken } from "./token-storage";
+import type { FashionAttributes } from "@/types/listing";
+
+/** Product condition values the API accepts — mirrors ListingCondition. */
+export type ListingConditionValue =
+  | "NEW"
+  | "PRE_OWNED"
+  | "USED"
+  | "LIKE_NEW"
+  | "FAIRLY_USED"
+  | "REFURBISHED";
 
 export interface ListingDraft {
   id: string;
   title: string;
   slug: string;
   type: "PRODUCT" | "SERVICE";
-  /** Media format — VIDEO (1–3 videos) or IMAGE (2–10 images). */
+  /** Media format — VIDEO (primary) or IMAGE (primary). */
   mediaMode?: "VIDEO" | "IMAGE" | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   categoryId?: string;
+  condition?: ListingConditionValue | null;
+  garmentCondition?: "LIKE_NEW" | "GOOD" | "FAIR" | null;
+  offerType?: "READY_TO_WEAR" | "MADE_TO_FIT" | "FABRIC" | "CUSTOM_DESIGN" | null;
+  pricingType?: "FIXED_PRICE" | "STARTING_PRICE" | null;
+  availability?:
+    | "AVAILABLE"
+    | "ON_ORDER"
+    | "LIMITED_AVAILABILITY"
+    | "OUT_OF_STOCK";
+  attributes?: FashionAttributes | null;
   videos?: Array<{
     id: string;
     url: string;
@@ -47,9 +67,20 @@ export interface UpdateListingPayload {
   type?: "PRODUCT" | "SERVICE";
   price?: number | null;
   currency?: string | null;
-  condition?: "NEW" | "USED" | null;
+  condition?: ListingConditionValue | null;
+  garmentCondition?: "LIKE_NEW" | "GOOD" | "FAIR" | null;
+  offerType?: "READY_TO_WEAR" | "MADE_TO_FIT" | "FABRIC" | "CUSTOM_DESIGN" | null;
+  pricingType?: "FIXED_PRICE" | "STARTING_PRICE" | null;
+  availability?:
+    | "AVAILABLE"
+    | "ON_ORDER"
+    | "LIMITED_AVAILABILITY"
+    | "OUT_OF_STOCK";
+  attributes?: FashionAttributes | null;
   negotiable?: boolean;
   servicePricingType?: "FIXED" | "STARTING_FROM" | null;
+  /** PRODUCT only — SALE (default) or RENT where the category allows it. */
+  listingMode?: "SALE" | "RENT";
   categoryId?: string;
   location?: ListingLocationPayload | null;
   discoveryRadiusKm?: number | null;
@@ -67,6 +98,8 @@ interface CreateDraftPayload {
   description?: string;
   /** Defaults to VIDEO when omitted. */
   mediaMode?: "VIDEO" | "IMAGE";
+  /** PRODUCT only — defaults to SALE. */
+  listingMode?: "SALE" | "RENT";
   /**
    * Store the draft belongs to — the dashboard's selected store.
    * Omitted → the backend falls back to the vendor's primary ACTIVE store.
@@ -85,13 +118,24 @@ export interface PublicListing {
   slug: string;
   description: string | null;
   type: "PRODUCT" | "SERVICE";
-  condition: "NEW" | "USED" | null;
+  condition: ListingConditionValue | null;
+  garmentCondition?: "LIKE_NEW" | "GOOD" | "FAIR" | null;
+  offerType?: "READY_TO_WEAR" | "MADE_TO_FIT" | "FABRIC" | "CUSTOM_DESIGN" | null;
+  pricingType?: "FIXED_PRICE" | "STARTING_PRICE" | null;
+  availability?:
+    | "AVAILABLE"
+    | "ON_ORDER"
+    | "LIMITED_AVAILABILITY"
+    | "OUT_OF_STOCK";
+  attributes?: FashionAttributes | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   /** Prisma Decimal — arrives as a string in JSON. */
   price: string | number | null;
   currency: string;
   negotiable: boolean;
   servicePricingType: "FIXED" | "STARTING_FROM" | null;
+  /** PRODUCT only — SALE or RENT. SERVICE rows report SALE. */
+  listingMode?: "SALE" | "RENT" | null;
   discoveryRadiusKm: number | null;
   /** VIDEO (or legacy null) or IMAGE. */
   mediaMode: "VIDEO" | "IMAGE" | null;
@@ -108,7 +152,7 @@ export interface PublicListing {
     /** Gated public contact channels — verified AND vendor-enabled only. */
     contact: import("./public-contact").PublicContact;
   };
-  category: { id: string; name: string; slug: string; type: string };
+  category: { id: string; name: string; slug: string; type: string; allowsRent?: boolean };
   location: {
     id: string;
     addressLine: string | null;
@@ -214,18 +258,28 @@ export interface VendorListing {
   slug: string;
   description: string | null;
   type: "PRODUCT" | "SERVICE";
-  condition: "NEW" | "USED" | null;
+  condition: ListingConditionValue | null;
+  garmentCondition?: "LIKE_NEW" | "GOOD" | "FAIR" | null;
+  offerType?: "READY_TO_WEAR" | "MADE_TO_FIT" | "FABRIC" | "CUSTOM_DESIGN" | null;
+  pricingType?: "FIXED_PRICE" | "STARTING_PRICE" | null;
+  availability?:
+    | "AVAILABLE"
+    | "ON_ORDER"
+    | "LIMITED_AVAILABILITY"
+    | "OUT_OF_STOCK";
+  attributes?: FashionAttributes | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   price: string | number | null;
   currency: string;
   negotiable: boolean;
   servicePricingType: "FIXED" | "STARTING_FROM" | null;
+  listingMode?: "SALE" | "RENT" | null;
   discoveryRadiusKm: number | null;
   /** VIDEO (or legacy null) or IMAGE. */
   mediaMode: "VIDEO" | "IMAGE" | null;
   createdAt: string;
   updatedAt: string;
-  category: { id: string; name: string; slug: string; type: string } | null;
+  category: { id: string; name: string; slug: string; type: string; allowsRent?: boolean } | null;
   location: {
     id: string;
     addressLine: string | null;

@@ -52,7 +52,7 @@ export function ListingWizardShell({
   loading = false,
   loadingLabel = "Please wait…",
   wide = false,
-  totalSteps = 7,
+  totalSteps = 8,
   children,
 }: ListingWizardShellProps) {
   const router = useRouter();

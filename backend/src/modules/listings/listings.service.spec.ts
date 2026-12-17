@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  ListingMode,
   ListingStatus,
   ListingType,
   ServicePricingType,
@@ -161,6 +162,82 @@ describe('ListingsService', () => {
             servicePricingType: ServicePricingType.FIXED,
           }),
         ).rejects.toThrow('servicePricingType is only valid for SERVICE listings');
+      });
+    });
+
+    describe('listingMode (SALE/RENT)', () => {
+      beforeEach(() => {
+        mockPrismaService.category.findUnique.mockResolvedValue({
+          id: mockCategoryId,
+          type: 'PRODUCT',
+          allowsRent: true,
+          deprecated: false,
+        });
+        mockPrismaService.listing.create.mockResolvedValue({
+          id: 'listing-123',
+          title: 'Test Product',
+        });
+      });
+
+      it('persists RENT when the category allows it', async () => {
+        await service.create(mockUserId, {
+          title: 'Test Product',
+          type: ListingType.PRODUCT,
+          categoryId: mockCategoryId,
+          listingMode: ListingMode.RENT,
+        });
+        expect(mockPrismaService.listing.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ listingMode: ListingMode.RENT }),
+          }),
+        );
+      });
+
+      it('defaults to SALE when listingMode is omitted', async () => {
+        await service.create(mockUserId, {
+          title: 'Test Product',
+          type: ListingType.PRODUCT,
+          categoryId: mockCategoryId,
+        });
+        expect(mockPrismaService.listing.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ listingMode: ListingMode.SALE }),
+          }),
+        );
+      });
+
+      it('rejects RENT when the category does not allow it', async () => {
+        mockPrismaService.category.findUnique.mockResolvedValue({
+          id: mockCategoryId,
+          type: 'PRODUCT',
+          allowsRent: false,
+          deprecated: false,
+        });
+        await expect(
+          service.create(mockUserId, {
+            title: 'Test Product',
+            type: ListingType.PRODUCT,
+            categoryId: mockCategoryId,
+            listingMode: ListingMode.RENT,
+          }),
+        ).rejects.toThrow('This category does not support rental listings');
+      });
+
+      it('rejects RENT on SERVICE listings even when allowsRent is set', async () => {
+        mockPrismaService.category.findUnique.mockResolvedValue({
+          id: mockCategoryId,
+          type: 'SERVICE',
+          allowsRent: true,
+          deprecated: false,
+        });
+        await expect(
+          service.create(mockUserId, {
+            title: 'Test Service',
+            type: ListingType.SERVICE,
+            categoryId: mockCategoryId,
+            listingMode: ListingMode.RENT,
+          }),
+        ).rejects.toThrow('Service listings cannot be offered for rent');
       });
     });
 
@@ -364,6 +441,10 @@ describe('ListingsService', () => {
       description: 'Valid description',
       type: ListingType.PRODUCT,
       condition: 'NEW',
+      garmentCondition: null,
+      offerType: 'READY_TO_WEAR',
+      pricingType: 'FIXED_PRICE',
+      attributes: null,
       servicePricingType: null,
       status: ListingStatus.DRAFT,
       categoryId: mockCategoryId,
@@ -609,6 +690,10 @@ describe('ListingsService', () => {
       description: 'Valid description',
       type: ListingType.PRODUCT,
       condition: 'NEW',
+      garmentCondition: null,
+      offerType: 'READY_TO_WEAR',
+      pricingType: 'FIXED_PRICE',
+      attributes: null,
       servicePricingType: null,
       status: ListingStatus.PUBLISHED,
       categoryId: mockCategoryId,
@@ -979,6 +1064,111 @@ describe('ListingsService', () => {
             'title' in (c as Record<string, unknown>),
         ),
       ).toBe(false);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // D2 regression suite — PATCH must REJECT RENT→SERVICE, never silently coerce
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('update — RENT-to-SERVICE must be rejected (D2)', () => {
+    // A PRODUCT listing currently listed as RENT (condition=null for a draft
+    // so the condition-allowed check doesn't fire before we reach listingMode).
+    const rentListing = {
+      id: 'listing-rent',
+      title: 'Rental product',
+      description: 'Valid desc',
+      type: ListingType.PRODUCT,
+      condition: null,
+      servicePricingType: null,
+      status: ListingStatus.DRAFT,
+      listingMode: ListingMode.RENT,
+      categoryId: mockCategoryId,
+      locationId: null,
+      location: null,
+      store: {
+        status: 'ACTIVE',
+        contactEmailVerified: true,
+        contactPhoneVerified: false,
+      },
+    };
+
+    beforeEach(() => {
+      mockPrismaService.listing.findFirst.mockResolvedValue(rentListing);
+      // The current category is a rentable PRODUCT leaf.
+      mockPrismaService.category.findUnique.mockResolvedValue({
+        id: mockCategoryId,
+        type: 'PRODUCT',
+        allowsRent: true,
+        deprecated: false,
+      });
+      mockPrismaService.listing.update.mockResolvedValue({
+        ...rentListing,
+        listingMode: ListingMode.SALE,
+      });
+    });
+
+    it('rejects RENT when type is changed to SERVICE and listingMode=RENT is explicit', async () => {
+      await expect(
+        service.update(mockUserId, 'listing-rent', {
+          type: ListingType.SERVICE,
+          listingMode: ListingMode.RENT,
+        }),
+      ).rejects.toThrow('Service listings cannot be offered for rent');
+      expect(mockPrismaService.listing.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects RENT when type is changed to SERVICE and listingMode is omitted (inherits current RENT)', async () => {
+      // dto carries no listingMode — service must inherit current.listingMode=RENT
+      // and reject the SERVICE+RENT combination rather than silently coercing.
+      await expect(
+        service.update(mockUserId, 'listing-rent', {
+          type: ListingType.SERVICE,
+        }),
+      ).rejects.toThrow('Service listings cannot be offered for rent');
+      expect(mockPrismaService.listing.update).not.toHaveBeenCalled();
+    });
+
+    it('accepts SERVICE+SALE when both are provided explicitly', async () => {
+      // User explicitly clears the RENT mode before switching type.
+      const result = await service.update(mockUserId, 'listing-rent', {
+        type: ListingType.SERVICE,
+        listingMode: ListingMode.SALE,
+      });
+      expect(mockPrismaService.listing.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ listingMode: ListingMode.SALE }),
+        }),
+      );
+      expect(result).toBeDefined();
+    });
+
+    it('accepts retaining PRODUCT+RENT when category is still rentable and mode unchanged', async () => {
+      // Only the description changes — listingMode block is NOT entered
+      // (dto has no listingMode, type, or categoryId).
+      await service.update(mockUserId, 'listing-rent', {
+        description: 'Updated description',
+      });
+      // listingMode should NOT appear in the update payload (unchanged).
+      const updateCall = mockPrismaService.listing.update.mock.calls[0][0];
+      expect(updateCall.data).not.toHaveProperty('listingMode');
+    });
+
+    it('rejects switching to a non-rentable category while mode is RENT', async () => {
+      // Provide a new non-rentable category — assertValidCategory returns it
+      // with allowsRent=false, then assertListingMode rejects PRODUCT+RENT+false.
+      mockPrismaService.category.findUnique.mockResolvedValue({
+        id: 'non-rent-cat',
+        type: 'PRODUCT',
+        allowsRent: false,
+        deprecated: false,
+      });
+
+      await expect(
+        service.update(mockUserId, 'listing-rent', {
+          categoryId: 'non-rent-cat',
+        }),
+      ).rejects.toThrow('This category does not support rental listings');
+      expect(mockPrismaService.listing.update).not.toHaveBeenCalled();
     });
   });
 });

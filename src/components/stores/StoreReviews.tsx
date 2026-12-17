@@ -40,6 +40,7 @@ const REPORT_REASONS: { value: ReviewReportReason; label: string }[] = [
   { value: "PERSONAL_INFO", label: "Personal information" },
   { value: "IRRELEVANT", label: "Irrelevant content" },
   { value: "CONFLICT_OF_INTEREST", label: "Conflict of interest" },
+  { value: "COPYRIGHT", label: "Copyright or IP infringement" },
   { value: "OTHER", label: "Other" },
 ];
 
@@ -70,6 +71,8 @@ export function StoreReviews({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [reportingId, setReportingId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState<ReviewReportReason | "">("");
+  const [reportDetails, setReportDetails] = useState("");
   const [reportedIds, setReportedIds] = useState<Set<string>>(new Set());
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
@@ -148,15 +151,26 @@ export function StoreReviews({
     }
   };
 
-  const submitReport = async (reviewId: string, reason: ReviewReportReason) => {
+  const closeReport = () => {
+    setReportingId(null);
+    setReportReason("");
+    setReportDetails("");
+  };
+
+  const submitReport = async () => {
+    if (!reportingId || !reportReason) return;
     try {
-      await reportReview(reviewId, reason);
-      setReportedIds((s) => new Set(s).add(reviewId));
+      await reportReview(
+        reportingId,
+        reportReason,
+        reportDetails.trim() || undefined,
+      );
+      setReportedIds((s) => new Set(s).add(reportingId));
     } catch {
       // Already-reported or transient — the UI still records intent.
-      setReportedIds((s) => new Set(s).add(reviewId));
+      setReportedIds((s) => new Set(s).add(reportingId));
     } finally {
-      setReportingId(null);
+      closeReport();
     }
   };
 
@@ -369,30 +383,57 @@ export function StoreReviews({
                         Reported
                       </span>
                     ) : reportingId === r.id ? (
-                      <select
-                        autoFocus
-                        defaultValue=""
-                        onChange={(e) => {
-                          if (e.target.value) {
-                            void submitReport(
-                              r.id,
-                              e.target.value as ReviewReportReason,
-                            );
-                          }
-                        }}
-                        onBlur={() => setReportingId(null)}
-                        className="ml-auto rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
-                        aria-label="Report reason"
-                      >
-                        <option value="" disabled>
-                          Report reason…
-                        </option>
-                        {REPORT_REASONS.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
+                      <span className="ml-auto flex flex-col items-end gap-1.5">
+                        <span className="flex items-center gap-1.5">
+                          <select
+                            autoFocus
+                            value={reportReason}
+                            onChange={(e) =>
+                              setReportReason(
+                                e.target.value as ReviewReportReason | "",
+                              )
+                            }
+                            className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
+                            aria-label="Report reason"
+                          >
+                            <option value="" disabled>
+                              Report reason…
+                            </option>
+                            {REPORT_REASONS.map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={closeReport}
+                            className="text-xs text-muted hover:text-foreground"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                        {reportReason && (
+                          <span className="flex w-56 flex-col gap-1.5">
+                            <textarea
+                              value={reportDetails}
+                              onChange={(e) => setReportDetails(e.target.value)}
+                              maxLength={500}
+                              rows={2}
+                              placeholder="Details (optional)"
+                              aria-label="Report details"
+                              className="w-full resize-none rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground focus:border-accent focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void submitReport()}
+                              className="self-end rounded-md bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground hover:bg-accent-hover"
+                            >
+                              Submit report
+                            </button>
+                          </span>
+                        )}
+                      </span>
                     ) : (
                       <button
                         type="button"

@@ -1,16 +1,27 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+import {
+  CreatorMediaType,
+  ListingStatus,
+  Prisma,
+  StoreStatus,
+} from '@prisma/client';
+import { AGE_DECLARATION_VERSION } from '../../common/age-declaration';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { CloudinaryFolder } from '../../cloudinary/cloudinary.constants';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { NearbyPreferenceDto } from './dto/nearby-preference.dto';
+import { UpdateInterestsDto } from './dto/interests.dto';
 
 /**
  * Profile fields safe to expose via the API.
@@ -25,6 +36,8 @@ const PROFILE_SELECT = {
   displayName: true,
   avatarUrl: true,
   bio: true,
+  ageConfirmedAt: true,
+  emailVerifiedAt: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.UserSelect;
@@ -249,10 +262,318 @@ export class UsersService {
     });
   }
 
+  /**
+   * The shopper's saved category interests — hydrated root categories.
+   * Interests personalize recommendations only; they never restrict
+   * marketplace access.
+   */
+  async getInterests(userId: string) {
+    const rows = await this.prisma.shopperInterest.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        category: {
+          select: { id: true, name: true, slug: true, type: true },
+        },
+      },
+    });
+    return { interests: rows.map((r) => r.category) };
+  }
+
+  /**
+   * Replace the shopper's interest set. Every id must be an active
+   * (non-deprecated) ROOT category — subcategories and retired
+   * categories are rejected so the interest list always mirrors the
+   * canonical top-level taxonomy.
+   */
+  async saveInterests(userId: string, dto: UpdateInterestsDto) {
+    const ids = [...new Set(dto.categoryIds)];
+    if (ids.length > 0) {
+      const valid = await this.prisma.category.findMany({
+        where: { id: { in: ids }, parentId: null, deprecated: false },
+        select: { id: true },
+      });
+      if (valid.length !== ids.length) {
+        throw new BadRequestException(
+          'Interests must be active main categories',
+        );
+      }
+    }
+    await this.prisma.$transaction([
+      this.prisma.shopperInterest.deleteMany({ where: { userId } }),
+      this.prisma.shopperInterest.createMany({
+        data: ids.map((categoryId) => ({ userId, categoryId })),
+      }),
+    ]);
+    return this.getInterests(userId);
+  }
+
+  /**
+   * Record the 18+ self-declaration for accounts that predate the
+   * requirement. Idempotent — the first call stamps the server time and
+   * the declaration version; the client can never supply the timestamp.
+   */
+  async confirmAgeDeclaration(userId: string): Promise<UserProfile> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, deletedAt: true, ageConfirmedAt: true },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    if (user.deletedAt) {
+      throw new UnauthorizedException('Account no longer exists');
+    }
+    if (!user.ageConfirmedAt) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          ageConfirmedAt: new Date(),
+          ageDeclarationVersion: AGE_DECLARATION_VERSION,
+        },
+      });
+    }
+    return this.getProfile(userId);
+  }
+
+  /**
+   * DELETE /users/me — irreversible account deletion.
+   *
+   * Verification: the caller must supply the account's current email
+   * (`confirmEmail`) plus the account password when one exists
+   * (email/password sign-ups). Google-only accounts verify by email
+   * match — there is no password to check.
+   *
+   * Approach — anonymise, don't blindly cascade:
+   *  - The User row is scrubbed (email, names, username, password,
+   *    avatar, bio, nearby preference) and stamped deletedAt, which
+   *    makes every outstanding JWT fail on its next request.
+   *  - The user's own messages are hard-deleted; their comments are
+   *    soft-deleted so other users' replies stay intact; reviews,
+   *    reactions, saves, follows, blocks, reports and notifications
+   *    are removed.
+   *  - Stores are deactivated (not deleted) and stripped of personal
+   *    contact details; listings are archived so transaction/history
+   *    records survive while public availability ends. Listing and
+   *    creator media assets are deleted from Cloudinary best-effort.
+   *  - Creator profile/posts are deleted with their media.
+   *
+   * Cloudinary deletions are best-effort: failures are logged and the
+   * account deletion still completes (the public_id references are
+   * gone from the DB either way, so assets become unreferenced
+   * orphans rather than blocking erasure).
+   */
+  async deleteAccount(
+    userId: string,
+    dto: DeleteAccountDto,
+  ): Promise<{ deleted: boolean }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        passwordHash: true,
+        avatarPublicId: true,
+        deletedAt: true,
+        vendor: {
+          select: {
+            id: true,
+            stores: {
+              select: {
+                id: true,
+                logoPublicId: true,
+                coverPublicId: true,
+                listings: {
+                  select: {
+                    videos: { select: { publicId: true } },
+                    images: { select: { publicId: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        creatorProfile: {
+          select: {
+            posts: {
+              select: {
+                media: { select: { publicId: true, type: true } },
+              },
+            },
+          },
+        },
+        onboardingDraft: {
+          select: { logoPublicId: true, coverPublicId: true },
+        },
+      },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    // Idempotent: a repeat call on an already-anonymised account
+    // succeeds without re-running cleanup.
+    if (user.deletedAt) {
+      return { deleted: true };
+    }
+
+    // ── Identity verification ──
+    if (dto.confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
+      throw new ForbiddenException('Email confirmation does not match');
+    }
+    if (user.passwordHash) {
+      const passwordOk = dto.password
+        ? await bcrypt.compare(dto.password, user.passwordHash)
+        : false;
+      if (!passwordOk) {
+        throw new ForbiddenException('Password confirmation failed');
+      }
+    }
+
+    // ── Collect every Cloudinary public_id BEFORE the DB scrub ──
+    const assets: { publicId: string; resourceType: 'image' | 'video' }[] = [];
+    const pushImage = (publicId: string | null | undefined) => {
+      if (publicId) assets.push({ publicId, resourceType: 'image' });
+    };
+    pushImage(user.avatarPublicId);
+    for (const store of user.vendor?.stores ?? []) {
+      pushImage(store.logoPublicId);
+      pushImage(store.coverPublicId);
+      for (const listing of store.listings) {
+        for (const v of listing.videos) {
+          assets.push({ publicId: v.publicId, resourceType: 'video' });
+        }
+        for (const img of listing.images) pushImage(img.publicId);
+      }
+    }
+    for (const post of user.creatorProfile?.posts ?? []) {
+      for (const media of post.media) {
+        assets.push({
+          publicId: media.publicId,
+          resourceType:
+            media.type === CreatorMediaType.VIDEO ? 'video' : 'image',
+        });
+      }
+    }
+    pushImage(user.onboardingDraft?.logoPublicId);
+    pushImage(user.onboardingDraft?.coverPublicId);
+
+    // Best-effort remote cleanup — never blocks the DB anonymisation.
+    for (const asset of assets) {
+      await this.deleteAssetQuietly(asset.publicId, asset.resourceType);
+    }
+
+    const vendorId = user.vendor?.id ?? null;
+    const now = new Date();
+
+    await this.prisma.$transaction([
+      // Messaging: remove the user's sent messages and participation.
+      this.prisma.message.deleteMany({ where: { senderId: userId } }),
+      this.prisma.conversationParticipant.deleteMany({
+        where: { userId },
+      }),
+      this.prisma.messageReport.deleteMany({
+        where: {
+          OR: [{ reporterId: userId }, { reportedUserId: userId }],
+        },
+      }),
+      this.prisma.userBlock.deleteMany({
+        where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+      }),
+      // Comments: soft-delete so other users' replies stay intact.
+      this.prisma.comment.updateMany({
+        where: { authorId: userId, deletedAt: null },
+        data: { deletedAt: now },
+      }),
+      // Reviews authored by the user (cascades revisions/reports).
+      this.prisma.storeReview.deleteMany({ where: { customerId: userId } }),
+      // Vendor review replies authored through the user's store.
+      ...(vendorId
+        ? [
+            this.prisma.reviewReply.deleteMany({ where: { vendorId } }),
+          ]
+        : []),
+      // Pure interaction rows.
+      this.prisma.reaction.deleteMany({ where: { userId } }),
+      this.prisma.commentLike.deleteMany({ where: { userId } }),
+      this.prisma.savedItem.deleteMany({ where: { userId } }),
+      this.prisma.creatorFollow.deleteMany({
+        where: {
+          OR: [
+            { followerId: userId },
+            { creator: { userId } },
+          ],
+        },
+      }),
+      this.prisma.notification.deleteMany({
+        where: { OR: [{ recipientId: userId }, { actorId: userId }] },
+      }),
+      this.prisma.shopperInterest.deleteMany({ where: { userId } }),
+      // Pending account email-verification tokens.
+      this.prisma.emailVerificationToken.deleteMany({ where: { userId } }),
+      // Pending contact-verification tokens on the user's stores.
+      this.prisma.contactVerificationToken.deleteMany({
+        where: { store: { vendor: { userId } } },
+      }),
+      // Creator identity + posts/media rows (cascade).
+      this.prisma.creatorProfile.deleteMany({ where: { userId } }),
+      // Onboarding draft (personal store-setup data).
+      this.prisma.onboardingDraft.deleteMany({ where: { userId } }),
+      // Stores: deactivate + strip personal contact/branding pointers.
+      // Rows are kept for transaction/history integrity.
+      this.prisma.store.updateMany({
+        where: { vendor: { userId } },
+        data: {
+          status: StoreStatus.INACTIVE,
+          contactEmail: null,
+          contactPhone: null,
+          contactEmailVerified: false,
+          contactPhoneVerified: false,
+          contactPhoneVisible: false,
+          contactWhatsappVisible: false,
+          contactEmailVisible: false,
+          messagingEnabled: false,
+          logoUrl: null,
+          logoPublicId: null,
+          coverUrl: null,
+          coverPublicId: null,
+        },
+      }),
+      // Listings: archive (public availability ends, rows retained).
+      this.prisma.listing.updateMany({
+        where: { store: { vendor: { userId } }, status: { not: ListingStatus.ARCHIVED } },
+        data: { status: ListingStatus.ARCHIVED },
+      }),
+      // The anonymisation itself — last, after every reference is gone.
+      this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          email: `deleted-${userId}@anonymised.fynd.invalid`,
+          username: null,
+          firstName: 'Deleted',
+          lastName: 'User',
+          displayName: null,
+          avatarUrl: null,
+          avatarPublicId: null,
+          bio: null,
+          passwordHash: null,
+          nearbyPreference: Prisma.DbNull,
+          primaryIntent: 'SHOPPER',
+          deletedAt: now,
+        },
+      }),
+    ]);
+
+    this.logger.log(`Account ${userId} anonymised and deactivated`);
+    return { deleted: true };
+  }
+
   /** Best-effort Cloudinary cleanup — never fails the request. */
-  private async deleteAssetQuietly(publicId: string): Promise<void> {
+  private async deleteAssetQuietly(
+    publicId: string,
+    resourceType: 'image' | 'video' = 'image',
+  ): Promise<void> {
     try {
-      await this.cloudinary.deleteMedia(publicId, 'image');
+      await this.cloudinary.deleteMedia(publicId, resourceType);
     } catch (error) {
       this.logger.warn(
         `Failed to delete Cloudinary asset ${publicId}: ${

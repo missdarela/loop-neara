@@ -20,6 +20,16 @@ export interface AuthenticatedUser {
   displayName: string | null;
   avatarUrl: string | null;
   primaryIntent: PrimaryIntent;
+  ageConfirmedAt: Date | null;
+  /** Null until the account email is verified (link or Google claim). */
+  emailVerifiedAt: Date | null;
+  /**
+   * Set while an admin suspension is active. The strategy still
+   * authenticates the user — guards decide whether suspended accounts
+   * may proceed (JwtAuthGuard blocks them unless the route is marked
+   * @AllowSuspendedUser, e.g. the appeals endpoints).
+   */
+  suspendedAt: Date | null;
   createdAt: Date;
 }
 
@@ -56,12 +66,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         displayName: true,
         avatarUrl: true,
         primaryIntent: true,
+        ageConfirmedAt: true,
+        emailVerifiedAt: true,
+        deletedAt: true,
+        suspendedAt: true,
         createdAt: true,
       },
     });
-    if (!user) {
+    if (!user || user.deletedAt) {
+      // Covers both a missing user and an anonymised (deleted) account —
+      // outstanding JWTs are rejected immediately because the strategy
+      // re-reads the user on every request.
       throw new UnauthorizedException('User no longer exists');
     }
-    return user;
+    const { deletedAt: _deletedAt, ...authenticated } = user;
+    return authenticated;
   }
 }

@@ -31,7 +31,7 @@ function listingCardFixture(
     negotiable: false,
     condition: "NEW",
     servicePricingType: null,
-    store: { name: "Store", slug: "store", logoUrl: null },
+    store: { id: "store-1", name: "Store", slug: "store", logoUrl: null, canMessage: true },
     category: { name: "Cat", slug: "cat" },
     location: null,
     video: { url: "https://v/x.mp4", thumbnailUrl: null, durationSeconds: 60 },

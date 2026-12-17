@@ -12,6 +12,8 @@ import type { CreatorFeedPost } from "@/lib/creators-api";
 import { MediaCarousel } from "@/components/feed/MediaCarousel";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { EngagementBar } from "@/components/engagement/EngagementBar";
+import { ReportButton } from "@/components/safety/ReportButton";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
 
 export function PublicPostView({ post }: { post: CreatorFeedPost }) {
   const creatorName = post.creator.displayName || `@${post.creator.username}`;
@@ -26,17 +28,20 @@ export function PublicPostView({ post }: { post: CreatorFeedPost }) {
         {/* Media — single video plays inline; multi-media uses the carousel. */}
         <div className="overflow-hidden rounded-2xl bg-black">
           {singleVideo ? (
-            <video
+            <VideoPlayer
               src={singleVideo.url}
               poster={singleVideo.thumbnailUrl ?? undefined}
-              className="aspect-[3/4] h-full w-full object-cover"
               controls
-              loop
-              playsInline
-              preload="metadata"
+              eagerPreload
+              containerClassName="aspect-[3/4]"
+              className="h-full w-full object-cover"
             />
           ) : (
-            <MediaCarousel media={post.media} className="aspect-[3/4]" />
+            <MediaCarousel
+              media={post.media}
+              className="aspect-[3/4]"
+              autoPlayActive
+            />
           )}
         </div>
 
@@ -104,6 +109,19 @@ export function PublicPostView({ post }: { post: CreatorFeedPost }) {
               initialTotal={post.reactionCount}
               initialCommentCount={post.commentCount}
             />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <ReportButton
+                targetType="CREATOR_POST"
+                targetId={post.id}
+                targetLabel="this post"
+              />
+              <ReportButton
+                targetType="USER"
+                targetId={post.creator.username}
+                targetLabel={`@${post.creator.username}`}
+                label="Report creator"
+              />
+            </div>
           </div>
         </div>
       </div>

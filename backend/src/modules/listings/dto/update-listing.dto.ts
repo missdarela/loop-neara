@@ -6,6 +6,7 @@ import {
   IsEnum,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -14,7 +15,17 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { ListingCondition, ListingStatus, ListingType, ServicePricingType } from '@prisma/client';
+import {
+  GarmentCondition,
+  ListingAvailability,
+  ListingCondition,
+  ListingMode,
+  ListingOfferType,
+  ListingPricingType,
+  ListingStatus,
+  ListingType,
+  ServicePricingType,
+} from '@prisma/client';
 import { ListingLocationDto } from './create-listing.dto';
 
 const trim = () =>
@@ -74,6 +85,37 @@ export class UpdateListingDto {
   @IsEnum(ListingCondition)
   condition?: ListingCondition | null;
 
+  /** PRODUCT + PRE_OWNED only — optional garment grade. */
+  @IsOptional()
+  @emptyToNull()
+  @IsEnum(GarmentCondition)
+  garmentCondition?: GarmentCondition | null;
+
+  /** PRODUCT only — fashion offer type (READY_TO_WEAR/MADE_TO_FIT/FABRIC/CUSTOM_DESIGN). */
+  @IsOptional()
+  @emptyToNull()
+  @IsEnum(ListingOfferType)
+  offerType?: ListingOfferType | null;
+
+  /** PRODUCT only — FIXED_PRICE or STARTING_PRICE. */
+  @IsOptional()
+  @emptyToNull()
+  @IsEnum(ListingPricingType)
+  pricingType?: ListingPricingType | null;
+
+  /** Manual availability — per listing, vendor controlled. */
+  @IsOptional()
+  @IsEnum(ListingAvailability)
+  availability?: ListingAvailability;
+
+  /**
+   * Structured fashion attributes — pass null to clear. Whitelisted
+   * and validated in the service before persisting.
+   */
+  @IsOptional()
+  @IsObject()
+  attributes?: Record<string, unknown> | null;
+
   @IsOptional()
   @IsBoolean()
   negotiable?: boolean;
@@ -82,6 +124,14 @@ export class UpdateListingDto {
   @emptyToNull()
   @IsEnum(ServicePricingType)
   servicePricingType?: ServicePricingType | null;
+
+  /**
+   * PRODUCT only — SALE or RENT. Re-validated against the listing's
+   * (possibly updated) category allowsRent capability.
+   */
+  @IsOptional()
+  @IsEnum(ListingMode)
+  listingMode?: ListingMode;
 
   @IsOptional()
   @IsString()

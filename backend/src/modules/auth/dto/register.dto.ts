@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  Equals,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -65,4 +66,14 @@ export class RegisterDto {
   @IsOptional()
   @IsEnum(PrimaryIntent)
   primaryIntent?: PrimaryIntent;
+
+  /**
+   * Mandatory 18+ self-declaration — must be literally `true`. The
+   * server stamps ageConfirmedAt/ageDeclarationVersion itself; the
+   * client can never supply the timestamp. No DOB is collected.
+   */
+  @Equals(true, {
+    message: 'You must confirm that you are 18 years or older',
+  })
+  ageConfirmed: boolean;
 }

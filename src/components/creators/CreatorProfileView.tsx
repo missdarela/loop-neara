@@ -18,6 +18,8 @@ import {
 } from "@/lib/creators-api";
 import { FollowButton } from "@/components/feed/FollowButton";
 import { MediaCarousel } from "@/components/feed/MediaCarousel";
+import { ReportButton } from "@/components/safety/ReportButton";
+import { VideoPlayer } from "@/components/media/VideoPlayer";
 
 interface PostsPage {
   posts: PublicCreatorPost[];
@@ -204,10 +206,18 @@ export function CreatorProfileView({
                 Creator Studio
               </Link>
             ) : (
-              <FollowButton
-                username={profile.username}
-                initialFollowing={profile.isFollowing}
-              />
+              <div className="flex flex-col items-center gap-2 sm:items-end">
+                <FollowButton
+                  username={profile.username}
+                  initialFollowing={profile.isFollowing}
+                />
+                <ReportButton
+                  targetType="USER"
+                  targetId={profile.username}
+                  targetLabel={`@${profile.username}`}
+                  label="Report creator"
+                />
+              </div>
             )}
           </div>
         </div>
@@ -277,14 +287,10 @@ function PostTile({
       aria-label={post.caption ? post.caption.slice(0, 80) : "View post"}
     >
       {cover?.type === "VIDEO" ? (
-        <video
+        <VideoPlayer
           src={cover.url}
           poster={cover.thumbnailUrl ?? undefined}
           className="h-full w-full object-cover"
-          muted
-          loop
-          playsInline
-          preload="metadata"
         />
       ) : post.media.length > 1 ? (
         <MediaCarousel media={post.media} className="h-full" />

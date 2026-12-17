@@ -11,6 +11,7 @@
 import {
   ArrowsOut,
   CheckCircle,
+  Images,
   Pause,
   Play,
   VideoCamera,
@@ -31,16 +32,25 @@ import {
   VIDEO_ACCEPT,
   validateListingVideo,
 } from "@/lib/listing-video";
+import {
+  IMAGE_ACCEPT,
+  MAX_IMAGES_PER_LISTING,
+  validateListingImage,
+} from "@/lib/listing-image";
 import { getActiveStoreId, toStoreSelectionError } from "@/lib/active-store";
 import { createListingDraft } from "@/lib/listings-api";
-import { uploadListingVideo, deleteListingMedia } from "@/lib/listing-media";
+import {
+  uploadListingVideo,
+  uploadListingImage,
+  deleteListingMedia,
+} from "@/lib/listing-media";
 import { detectRecorderSupport } from "@/lib/media-recorder";
-import type { ListingVideoDraft } from "@/types/listing";
+import type { ListingImageDraft, ListingVideoDraft } from "@/types/listing";
 import { useCreateListing } from "./CreateListingContext";
 import { ListingWizardShell } from "./ListingWizardShell";
 import { VideoRecorder } from "./VideoRecorder";
 
-const STEP = 3;
+const STEP = 4;
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds)) return "0:00";
@@ -61,13 +71,16 @@ function parseError(err: string): { title: string; body: string | null } {
 
 export function ListingVideoStep() {
   const router = useRouter();
-  const { draft, addVideo, updateVideo, removeVideo, setListingId } =
+  const { draft, addVideo, updateVideo, removeVideo, addImage, updateImage, removeImage, setListingId } =
     useCreateListing();
 
   // Single video — only draft.videos[0] is used in this step.
   const video = draft.videos[0] ?? null;
+  // Supplementary photos — optional on video-first listings.
+  const images = draft.images;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const theaterEl = useRef<HTMLVideoElement | null>(null);
   const theaterRootRef = useRef<HTMLDivElement | null>(null);
@@ -83,6 +96,11 @@ export function ListingVideoStep() {
     ListingVideoDraft,
     "uploadStatus" | "uploadError" | "uploadedVideoId" | "url"
   > | null>(null);
+  /**
+   * Draft-creation lock for supplementary photos — concurrent uploads
+   * share one POST /listings instead of racing to create duplicates.
+   */
+  const listingIdPromiseRef = useRef<Promise<string> | null>(null);
 
   const [errors, setErrors] = useState<string[]>([]);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -145,6 +163,8 @@ export function ListingVideoStep() {
             categoryId: draft.categoryId,
             description: draft.description || undefined,
             mediaMode: "VIDEO",
+            listingMode:
+              draft.type === "PRODUCT" ? draft.listingMode : undefined,
             // Read at call time — a dashboard store switch before this
             // draft is created must pick the new store, not a stale one.
             storeId: getActiveStoreId() ?? undefined,
@@ -188,8 +208,104 @@ export function ListingVideoStep() {
         }
       }
     },
-    [draft.categoryId, draft.listingId, draft.title, draft.type, draft.description, setListingId, updateVideo, deleteUploaded],
+    [draft.categoryId, draft.listingId, draft.title, draft.type, draft.description, draft.listingMode, setListingId, updateVideo, deleteUploaded],
   );
+
+  /** Resolves the listing id for photo uploads, creating the draft once. */
+  const ensureListingId = useCallback(async (): Promise<string | null> => {
+    if (draft.listingId) return draft.listingId;
+    if (!draft.categoryId) return null;
+    if (!listingIdPromiseRef.current) {
+      listingIdPromiseRef.current = createListingDraft({
+        title: draft.title || "Draft Listing",
+        type: draft.type,
+        categoryId: draft.categoryId,
+        description: draft.description || undefined,
+        mediaMode: "VIDEO",
+        listingMode:
+          draft.type === "PRODUCT" ? draft.listingMode : undefined,
+        storeId: getActiveStoreId() ?? undefined,
+      }).then((listing) => {
+        setListingId(listing.id);
+        return listing.id;
+      });
+    }
+    try {
+      return await listingIdPromiseRef.current;
+    } catch (err) {
+      listingIdPromiseRef.current = null;
+      throw toStoreSelectionError(err) ?? err;
+    }
+  }, [draft.listingId, draft.categoryId, draft.title, draft.type, draft.description, draft.listingMode, setListingId]);
+
+  const uploadPhoto = useCallback(
+    async (imageId: string, file: File) => {
+      updateImage(imageId, { uploadStatus: "uploading", uploadError: undefined });
+      try {
+        const listingId = await ensureListingId();
+        if (!listingId) {
+          throw new Error("Could not create the listing draft. Please try again.");
+        }
+        const uploaded = await uploadListingImage(listingId, file);
+        updateImage(imageId, {
+          uploadStatus: "uploaded",
+          uploadedImageId: uploaded.id,
+          url: uploaded.url,
+        });
+      } catch (err) {
+        updateImage(imageId, {
+          uploadStatus: "error",
+          uploadError:
+            err instanceof Error ? err.message : "Upload failed. Please try again.",
+        });
+      }
+    },
+    [ensureListingId, updateImage],
+  );
+
+  function pickPhotos(files: FileList | File[]) {
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    const capacity = MAX_IMAGES_PER_LISTING - images.length;
+    const valid: File[] = [];
+    const pickedErrors: string[] = [];
+    for (const file of list) {
+      const result = validateListingImage(file);
+      if (!result.valid) {
+        pickedErrors.push(`${file.name}: ${result.errors[0]}`);
+        continue;
+      }
+      valid.push(file);
+    }
+    const adds = valid.slice(0, Math.max(0, capacity));
+    if (valid.length > adds.length) {
+      pickedErrors.push(
+        `Only ${MAX_IMAGES_PER_LISTING} photos are allowed. ${valid.length - adds.length} skipped.`,
+      );
+    }
+    setErrors(pickedErrors);
+    for (const file of adds) {
+      const imageId = crypto.randomUUID();
+      addImage({
+        id: imageId,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        uploadStatus: "idle",
+      });
+      void uploadPhoto(imageId, file);
+    }
+  }
+
+  function handlePhotoPicked(event: ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = "";
+    pickPhotos(files);
+  }
+
+  async function handleRemovePhoto(image: ListingImageDraft) {
+    removeImage(image.id);
+    await deleteUploaded(image.uploadedImageId);
+  }
 
   async function handleFilePicked(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -357,20 +473,30 @@ export function ListingVideoStep() {
         step={STEP}
         title="Show it in action"
         subtitle="Add a video so shoppers can see what you're offering."
-        backHref="/listings/new/category"
-        backLabel="Back to category selection"
+        backHref="/listings/new/options"
+        backLabel="Back to details"
         onNext={handleNext}
         nextDisabled={!canContinue}
         nextDisabledHint="Upload a video to continue"
         loading={isUploading}
         loadingLabel="Uploading…"
       >
-      {/* Hidden file input */}
+      {/* Hidden file inputs */}
       <input
         ref={fileInputRef}
         type="file"
         accept={VIDEO_ACCEPT}
         onChange={handleFilePicked}
+        className="sr-only"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        multiple
+        onChange={handlePhotoPicked}
         className="sr-only"
         aria-hidden="true"
         tabIndex={-1}
@@ -577,6 +703,91 @@ export function ListingVideoStep() {
             </>
           )}
         </div>
+      )}
+
+      {/* Supplementary photos — optional on video-first listings */}
+      {!showRecorder && (
+        <section className="mx-auto mt-8 w-full max-w-lg" aria-label="Photos">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Images size={16} weight="duotone" className="text-muted" aria-hidden="true" />
+                Photos
+                <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                  Optional
+                </span>
+              </h2>
+              <p className="mt-0.5 text-xs text-muted">
+                Add up to {MAX_IMAGES_PER_LISTING} photos — JPEG, PNG or WebP, 10 MB each.
+              </p>
+            </div>
+            {images.length < MAX_IMAGES_PER_LISTING && (
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                className="shrink-0 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Add photos
+              </button>
+            )}
+          </div>
+
+          {images.length > 0 && (
+            <ul className="mt-3 grid grid-cols-4 gap-2">
+              {images.map((image, index) => {
+                const isPending =
+                  image.uploadStatus === "idle" || image.uploadStatus === "uploading";
+                const isFailed = image.uploadStatus === "error";
+                const src = image.url || image.previewUrl || undefined;
+                return (
+                  <li
+                    key={image.id}
+                    className="group relative aspect-square overflow-hidden rounded-xl border border-border bg-surface-muted"
+                  >
+                    {src && (
+                      // eslint-disable-next-line @next/next/no-img-element -- local object URLs need a plain img
+                      <img
+                        src={src}
+                        alt={image.file?.name ?? `Photo ${index + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                    {isPending && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                        <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      </div>
+                    )}
+                    {isFailed && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/70 px-1 text-center">
+                        <button
+                          type="button"
+                          onClick={() => image.file && void uploadPhoto(image.id, image.file)}
+                          className="rounded-full bg-accent px-2 py-1 text-[10px] font-semibold text-accent-foreground"
+                        >
+                          Retry
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handleRemovePhoto(image)}
+                      aria-label={`Remove photo ${index + 1}`}
+                      className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      <X size={12} weight="bold" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {images.length > 0 && (
+            <p className="mt-2 text-xs text-muted" aria-live="polite">
+              {images.filter((i) => i.uploadStatus === "uploaded").length} of{" "}
+              {images.length} uploaded
+            </p>
+          )}
+        </section>
       )}
 
       </ListingWizardShell>

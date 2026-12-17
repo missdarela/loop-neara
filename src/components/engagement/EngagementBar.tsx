@@ -7,12 +7,14 @@
  * item state so the card badge stays truthful.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChatCircle } from "@phosphor-icons/react";
 import { ReactionButton } from "./ReactionButton";
 import { SaveButton } from "./SaveButton";
 import { ShareButton } from "./ShareButton";
 import { CommentsSheet } from "./CommentsSheet";
+import { useCommentsPanel } from "./comments-panel";
+import { commentCountKey } from "@/lib/discovery-panel";
 import { useEngagementItem } from "./use-engagement-item";
 import type {
   EngagementTargetType,
@@ -47,6 +49,19 @@ export function EngagementBar({
     viewer,
   );
 
+  // Desktop discovery panel (Phase 1B): when the Window Shop shell
+  // provides a panel, the comment button selects its Comments tab
+  // instead of opening the sheet — one comments surface, one tab state.
+  // The panel's CommentsBody reports count changes back through the
+  // registered handler so this badge stays truthful.
+  const commentsPanel = useCommentsPanel();
+  const panelMode = commentsPanel.available;
+  const countKey = commentCountKey(targetType, targetId);
+  useEffect(() => {
+    if (!panelMode) return;
+    return commentsPanel.registerCountHandler(countKey, setCommentCount);
+  }, [panelMode, commentsPanel, countKey, setCommentCount]);
+
   return (
     <div
       className={
@@ -66,7 +81,11 @@ export function EngagementBar({
       <button
         type="button"
         aria-label={`${state.commentCount} comments`}
-        onClick={() => setCommentsOpen(true)}
+        onClick={() =>
+          panelMode
+            ? commentsPanel.openComments(targetType, targetId)
+            : setCommentsOpen(true)
+        }
         className={`flex flex-col items-center gap-1 transition-opacity hover:opacity-80 ${
           variant === "rail" ? "text-white" : "text-foreground"
         }`}
@@ -85,13 +104,17 @@ export function EngagementBar({
       />
       <ShareButton url={shareUrl} title={shareTitle} variant={variant} />
 
-      <CommentsSheet
-        targetType={targetType}
-        targetId={targetId}
-        open={commentsOpen}
-        onClose={() => setCommentsOpen(false)}
-        onCountChange={setCommentCount}
-      />
+      {/* Sheet only exists off-panel — mounting both would duplicate
+          comments fetches for the same target. */}
+      {!panelMode && (
+        <CommentsSheet
+          targetType={targetType}
+          targetId={targetId}
+          open={commentsOpen}
+          onClose={() => setCommentsOpen(false)}
+          onCountChange={setCommentCount}
+        />
+      )}
     </div>
   );
 }

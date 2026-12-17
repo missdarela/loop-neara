@@ -1,0 +1,18 @@
+{"step":"start","api":"http://localhost:4000/api","web":"http://localhost:3000","categoryId":"cmuvztbds000fq15gjgxsfjyn"}
+{"step":"video_generated","path":"C:\\Users\\HP\\AppData\\Local\\Temp\\fynd-uat-closure-1797281138670.webm","mime":"video/webm;codecs=vp8","bytes":676936}
+{"step":"vendor_store","storeId":"cmxnp89x600anq18c55byy65x","status":"ACTIVE","contactEmailVerified":false}
+{"step":"store_contact_verified","storeId":"cmxnp89x600anq18c55byy65x"}
+{"step":"listing_created","listingId":"cmxnqsc0800b4q18crkvzmmv7","slug":"uat-closure-media-mxnqrg7j","status":"DRAFT"}
+{"step":"cloudinary_before","prefix":"loop-neara/listings/cmxnqsc0800b4q18crkvzmmv7","videoCount":0}
+{"step":"video_uploaded","videoId":"cmxnqsgzy00b7q18c4ua4l8yh","durationSeconds":35,"urlHost":"res.cloudinary.com"}
+{"step":"cloudinary_after_upload","prefix":"loop-neara/listings/cmxnqsc0800b4q18crkvzmmv7","videoCount":1,"publicId":"loop-neara/listings/cmxnqsc0800b4q18crkvzmmv7/pfsyqwlmedfpr62q0aqg"}
+{"step":"short_video_rejected","status":400,"message":"Video must be at least 30 seconds."}
+{"step":"after_rejection","dbVideoRows":1,"cloudinaryVideoCount":1}
+{"step":"listing_published","listingId":"cmxnqsc0800b4q18crkvzmmv7","slug":"uat-closure-media-mxnqrg7j","status":"PUBLISHED"}
+{"step":"public_api_verified","slug":"uat-closure-media-mxnqrg7j","videoUrlHost":"res.cloudinary.com","durationSeconds":35}
+{"step":"cloudinary_media_access","status":206,"ok":true}
+{"step":"browser_render_verified","slug":"uat-closure-media-mxnqrg7j","srcHost":"res.cloudinary.com"}
+{"step":"verification_complete","listingId":"cmxnqsc0800b4q18crkvzmmv7","slug":"uat-closure-media-mxnqrg7j","videoId":"cmxnqsgzy00b7q18c4ua4l8yh","publicId":"loop-neara/listings/cmxnqsc0800b4q18crkvzmmv7/pfsyqwlmedfpr62q0aqg"}
+{"step":"cleanup_archive","status":200,"listingStatus":"ARCHIVED"}
+{"step":"cleanup_media_delete","mediaId":"cmxnqsgzy00b7q18c4ua4l8yh","publicId":"loop-neara/listings/cmxnqsc0800b4q18crkvzmmv7/pfsyqwlmedfpr62q0aqg","status":200}
+{"step":"cleanup_verify","remainingDbVideos":0,"cloudinaryVideoCount":0}

@@ -26,6 +26,7 @@ import {
 import { FeedGridCard } from "@/components/feed/FeedGridCard";
 import { ContactActions } from "@/components/contact/ContactActions";
 import { StoreReviews } from "@/components/stores/StoreReviews";
+import { ReportButton } from "@/components/safety/ReportButton";
 
 export function StorePage({
   slug,
@@ -218,10 +219,16 @@ export function StorePage({
               {store.description}
             </p>
           )}
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <ContactActions
               storeId={store.id}
               contact={store.contact}
+            />
+            <ReportButton
+              targetType="STORE"
+              targetId={store.id}
+              targetLabel={store.name}
+              label="Report store"
             />
           </div>
         </div>

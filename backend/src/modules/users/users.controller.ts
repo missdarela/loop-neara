@@ -19,6 +19,9 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { NearbyPreferenceDto } from './dto/nearby-preference.dto';
+import { UpdateInterestsDto } from './dto/interests.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
+import { SkipAgeConfirmation } from '../auth/skip-age-confirmation.decorator';
 import { UsersService } from './users.service';
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -34,8 +37,40 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
+  @SkipAgeConfirmation()
   async me(@CurrentUser() user: AuthenticatedUser) {
     return { user: await this.usersService.getProfile(user.id) };
+  }
+
+  /**
+   * POST /users/me/age-confirmation — record the 18+ self-declaration
+   * for accounts created before the requirement existed. Idempotent:
+   * the first call stamps the server time + declaration version; later
+   * calls return the existing record untouched. The client can never
+   * supply the timestamp.
+   */
+  @Post('me/age-confirmation')
+  @SkipAgeConfirmation()
+  async confirmAge(@CurrentUser() user: AuthenticatedUser) {
+    return {
+      user: await this.usersService.confirmAgeDeclaration(user.id),
+    };
+  }
+
+  /**
+   * DELETE /users/me — irreversible account deletion. Verifies the
+   * account email (and password when the account has one), then
+   * anonymises the user row and removes/deactivates their content.
+   * Exempt from the age gate so erasure is never blocked; outstanding
+   * JWTs die immediately because JwtStrategy rejects deletedAt users.
+   */
+  @Delete('me')
+  @SkipAgeConfirmation()
+  async deleteMe(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: DeleteAccountDto,
+  ) {
+    return this.usersService.deleteAccount(user.id, dto);
   }
 
   @Patch('me')
@@ -74,6 +109,24 @@ export class UsersController {
   async deleteNearbyPreference(@CurrentUser() user: AuthenticatedUser) {
     await this.usersService.clearNearbyPreference(user.id);
     return { preference: null };
+  }
+
+  /** The shopper's saved main-category interests (may be empty). */
+  @Get('me/interests')
+  async getInterests(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.getInterests(user.id);
+  }
+
+  /**
+   * Replace the shopper's interest set — main categories only.
+   * Interests personalize recommendations; they never gate access.
+   */
+  @Put('me/interests')
+  async putInterests(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateInterestsDto,
+  ) {
+    return this.usersService.saveInterests(user.id, dto);
   }
 
   /**

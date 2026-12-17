@@ -16,6 +16,8 @@ import { MessagesModule } from './modules/messages/messages.module';
 import { CreatorsModule } from './modules/creators/creators.module';
 import { EngagementModule } from './modules/engagement/engagement.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { ModerationModule } from './modules/moderation/moderation.module';
 import { UserThrottlerGuard } from './common/user-throttler.guard';
 
 @Module({
@@ -40,6 +42,8 @@ import { UserThrottlerGuard } from './common/user-throttler.guard';
     CreatorsModule,
     EngagementModule,
     ReviewsModule,
+    ReportsModule,
+    ModerationModule,
     HealthModule,
   ],
   // Actually enforces the limits above — ThrottlerModule.forRoot only

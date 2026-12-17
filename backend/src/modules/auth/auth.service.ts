@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -14,12 +15,18 @@ import {
   USERNAME_PATTERN,
 } from '../../common/username';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EmailVerificationService } from './email-verification.service';
 import { JwtPayload } from './jwt.strategy';
 import { GoogleAuthDto } from './dto/google-auth.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
 const BCRYPT_SALT_ROUNDS = 12;
+
+import { AGE_DECLARATION_VERSION } from '../../common/age-declaration';
+
+/** Re-exported for existing importers/tests. */
+export { AGE_DECLARATION_VERSION };
 
 /** Scalar fields safe to expose via the API — passwordHash is never selected. */
 const PUBLIC_USER_SELECT = {
@@ -31,6 +38,8 @@ const PUBLIC_USER_SELECT = {
   displayName: true,
   avatarUrl: true,
   primaryIntent: true,
+  ageConfirmedAt: true,
+  emailVerifiedAt: true,
   createdAt: true,
 } satisfies Prisma.UserSelect;
 
@@ -41,6 +50,12 @@ export type PublicUser = Prisma.UserGetPayload<{
 export interface AuthResponse {
   user: PublicUser;
   accessToken: string;
+  /**
+   * Raw verification token — populated ONLY in development when no
+   * RESEND_API_KEY is configured, so local/e2e flows can complete
+   * verification. Never present in production or with real delivery.
+   */
+  devVerificationToken?: string;
 }
 
 export type GoogleAuthResult =
@@ -66,6 +81,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly emailVerification: EmailVerificationService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResponse> {
@@ -100,10 +116,31 @@ export class AuthService {
           firstName: dto.firstName,
           lastName: dto.lastName,
           primaryIntent: dto.primaryIntent,
+          // Server-stamped — the DTO only proves the client asserted the
+          // declaration; the timestamp/version are never client-supplied.
+          ageConfirmedAt: new Date(),
+          ageDeclarationVersion: AGE_DECLARATION_VERSION,
         },
         select: PUBLIC_USER_SELECT,
       });
-      return { user, accessToken: this.signToken(user.id, user.email) };
+      const response: AuthResponse = {
+        user,
+        accessToken: this.signToken(user.id, user.email),
+      };
+      // Email/password accounts start unverified — send the
+      // verification link. Delivery failure must not block signup:
+      // the account exists and the user can resend from settings.
+      try {
+        const issued = await this.emailVerification.issueForUser(user.id);
+        if (issued.devToken) response.devVerificationToken = issued.devToken;
+      } catch (error) {
+        this.logger.warn(
+          `Verification email could not be sent for new user ${user.id}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+      return response;
     } catch (error) {
       // Race-safe fallback for the unique constraints — the P2002 target
       // names which unique column collided (email vs username).
@@ -151,7 +188,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
 
     // Uniform message — do not reveal whether the email exists
-    if (!user?.passwordHash) {
+    if (!user?.passwordHash || user.deletedAt) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -187,22 +224,32 @@ export class AuthService {
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
       // Account linking by verified email: authenticate the existing
-      // account without overwriting user-edited profile data.
+      // account without overwriting user-edited profile data. Google
+      // has just attested this email (payload.email_verified === true
+      // is enforced in verifyGoogleIdToken), so a pending verification
+      // is satisfied without sending a second email.
+      const linked = await this.markEmailVerifiedIfNeeded(existing);
       return {
-        user: this.toPublicUser(existing),
-        accessToken: this.signToken(existing.id, existing.email),
+        user: this.toPublicUser(linked),
+        accessToken: this.signToken(linked.id, linked.email),
         isNewUser: false,
       };
     }
 
-    // A brand-new Google user must choose an intent before an account
-    // is created — the caller re-posts the same idToken with the choice.
+    // A brand-new Google user must choose an intent AND confirm the
+    // 18+ declaration before an account is created — the caller
+    // re-posts the same idToken with both answers.
     if (!dto.primaryIntent) {
       return {
         requiresIntent: true,
         email,
         displayName: profile.displayName,
       };
+    }
+    if (dto.ageConfirmed !== true) {
+      throw new BadRequestException(
+        'You must confirm that you are 18 years or older',
+      );
     }
 
     const { firstName, lastName } = this.deriveNames(profile);
@@ -219,6 +266,11 @@ export class AuthService {
           displayName: profile.displayName,
           avatarUrl: profile.picture,
           primaryIntent: dto.primaryIntent,
+          ageConfirmedAt: new Date(),
+          ageDeclarationVersion: AGE_DECLARATION_VERSION,
+          // Google's verified-email claim was enforced during token
+          // verification — the account email is verified at creation.
+          emailVerifiedAt: new Date(),
         },
         select: PUBLIC_USER_SELECT,
       });
@@ -236,9 +288,10 @@ export class AuthService {
       ) {
         const user = await this.prisma.user.findUnique({ where: { email } });
         if (user) {
+          const linked = await this.markEmailVerifiedIfNeeded(user);
           return {
-            user: this.toPublicUser(user),
-            accessToken: this.signToken(user.id, user.email),
+            user: this.toPublicUser(linked),
+            accessToken: this.signToken(linked.id, linked.email),
             isNewUser: false,
           };
         }
@@ -318,6 +371,19 @@ export class AuthService {
     return { firstName: first, lastName: last };
   }
 
+  /**
+   * Google sign-in attests the account email (verified claim enforced
+   * upstream). If the linked account's email was still unverified,
+   * stamp it now — idempotent and never overwrites an existing stamp.
+   */
+  private async markEmailVerifiedIfNeeded(user: User): Promise<User> {
+    if (user.emailVerifiedAt || user.deletedAt) return user;
+    return this.prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date() },
+    });
+  }
+
   private signToken(userId: string, email: string): string {
     const payload: JwtPayload = { sub: userId, email };
     return this.jwtService.sign(payload);
@@ -327,6 +393,7 @@ export class AuthService {
     const {
       passwordHash: _passwordHash,
       updatedAt: _updatedAt,
+      deletedAt: _deletedAt,
       ...publicUser
     } = user;
     return publicUser;

@@ -1,5 +1,6 @@
 import { WindowShopFeed } from "@/components/feed/WindowShopFeed";
 import { getUnifiedFeed, type UnifiedFeedPage } from "@/lib/creators-api";
+import { parseFeedTab } from "@/lib/feed-tabs";
 
 // The feed changes constantly — never serve a build-time snapshot.
 export const dynamic = "force-dynamic";
@@ -14,9 +15,9 @@ export const dynamic = "force-dynamic";
  * into an initial Nearby area so shared links still land the shopper
  * on the Nearby tab — they never persist over a saved preference.
  *
- * `?tab=nearby` / `?tab=following` deep links (the More menu, shared
- * links) open the matching feed tab. Only the discovery tabs are
- * allowed — other values are ignored.
+ * `?tab=` deep links (the nav rail, More menu, shared links) open the
+ * matching feed tab — all six discovery tabs are supported; unknown
+ * values fall back to the default Window Shop tab.
  */
 export default async function Home({
   searchParams,
@@ -40,10 +41,7 @@ export default async function Home({
       : null;
   const states = typeof params.states === "string" ? params.states : null;
 
-  const tabParam =
-    params.tab === "nearby" || params.tab === "following"
-      ? params.tab
-      : null;
+  const tabParam = parseFeedTab(params.tab);
 
   let initialPage: UnifiedFeedPage | null = null;
   let initialError: string | null = null;

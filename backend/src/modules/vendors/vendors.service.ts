@@ -1136,9 +1136,10 @@ export class VendorsService {
     if (!categoryId) return;
     const cat = await this.prisma.category.findUnique({
       where: { id: categoryId },
-      select: { id: true },
+      select: { id: true, deprecated: true },
     });
     if (!cat) throw new BadRequestException(`Category ${categoryId} does not exist`);
+    if (cat.deprecated) throw new BadRequestException(`Category ${categoryId} is deprecated and cannot be used for new assignments`);
   }
 
   private async assertCategoryExistsTx(
@@ -1148,9 +1149,10 @@ export class VendorsService {
     if (!categoryId) return;
     const cat = await tx.category.findUnique({
       where: { id: categoryId },
-      select: { id: true },
+      select: { id: true, deprecated: true },
     });
     if (!cat) throw new BadRequestException(`Category ${categoryId} does not exist`);
+    if (cat.deprecated) throw new BadRequestException(`Category ${categoryId} is deprecated and cannot be used for new assignments`);
   }
 
   private async assertCategoriesExist(
@@ -1159,10 +1161,16 @@ export class VendorsService {
   ) {
     const found = await client.category.findMany({
       where: { id: { in: ids } },
-      select: { id: true },
+      select: { id: true, deprecated: true },
     });
     if (found.length !== ids.length) {
       throw new BadRequestException('One or more secondary categories do not exist');
+    }
+    const deprecatedIds = found.filter((c) => c.deprecated).map((c) => c.id);
+    if (deprecatedIds.length > 0) {
+      throw new BadRequestException(
+        `The following secondary categories are deprecated and cannot be used for new assignments: ${deprecatedIds.join(', ')}`,
+      );
     }
   }
 

@@ -16,12 +16,12 @@ import { useState } from "react";
 import { useCreateListing } from "./CreateListingContext";
 import { ListingWizardShell } from "./ListingWizardShell";
 
-const STEP = 4;
+const STEP = 5;
 
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 1000;
 
-const TITLE_PLACEHOLDER = "e.g. Premium Leather Handbag";
+const TITLE_PLACEHOLDER = "e.g. Ankara Two-Piece Outfit, Size M";
 const DESCRIPTION_PLACEHOLDER =
   "Tell buyers what makes this special, its key features, condition, size, materials, or anything else they should know.";
 

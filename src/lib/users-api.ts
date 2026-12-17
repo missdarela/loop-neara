@@ -154,3 +154,35 @@ export async function deleteNearbyPreference(): Promise<void> {
     ...auth(),
   });
 }
+
+// ─── Shopper category interests ────────────────────────────────────
+
+/**
+ * GET /users/me/interests — the shopper's saved main (root) categories.
+ * Interests personalize recommendations only; they never gate access.
+ */
+export async function getMyInterests(): Promise<string[]> {
+  const res = await apiRequest<{ interests: { id: string }[] }>(
+    "/users/me/interests",
+    { ...auth() },
+  );
+  return res.interests.map((c) => c.id);
+}
+
+/**
+ * PUT /users/me/interests — replace-set of main-category ids.
+ * The server rejects non-root/deprecated ids; an empty array clears.
+ */
+export async function saveMyInterests(
+  categoryIds: string[],
+): Promise<string[]> {
+  const res = await apiRequest<{ interests: { id: string }[] }>(
+    "/users/me/interests",
+    {
+      method: "PUT",
+      body: { categoryIds },
+      ...auth(),
+    },
+  );
+  return res.interests.map((c) => c.id);
+}

@@ -9,10 +9,10 @@ import type { GeoFilter } from './discovery.types';
  *
  * Rules (locked):
  *  - status must be PUBLISHED
- *  - media format is mutually exclusive per listing:
- *      VIDEO (or legacy null): at least one video, no images
+ *  - mediaMode picks the PRIMARY format; both kinds may coexist:
+ *      VIDEO (or legacy null): at least one video; images optional
  *      IMAGE: at least two images (an image with sortOrder > 0 proves a
- *             second image exists), no videos
+ *             second image exists); videos optional
  *  - when shopper geo is supplied: distance <= MIN(listing
  *    .discoveryRadiusKm, shopper radiusKm). Seller reach and shopper
  *    radius are two separate concepts — never merged.
@@ -32,19 +32,19 @@ export function discoveryWhere(geo?: GeoFilter): Prisma.ListingWhereInput {
   const where: Prisma.ListingWhereInput = {
     status: ListingStatus.PUBLISHED,
     OR: [
-      // VIDEO listings: ≥1 video, 0 images. mediaMode null = legacy video.
+      // VIDEO listings: ≥1 video; supplementary images allowed.
+      // mediaMode null = legacy video.
       {
         AND: [
           { OR: [{ mediaMode: 'VIDEO' }, { mediaMode: { equals: null } }] },
           { videos: { some: {} } },
-          { images: { none: {} } },
         ],
       },
-      // IMAGE listings: ≥2 images (sortOrder>0 proves a 2nd exists), 0 videos.
+      // IMAGE listings: ≥2 images (sortOrder>0 proves a 2nd exists);
+      // supplementary videos allowed.
       {
         mediaMode: 'IMAGE',
         images: { some: { sortOrder: { gt: 0 } } },
-        videos: { none: {} },
       },
     ],
     // Listings from suspended/pending vendors or deactivated stores

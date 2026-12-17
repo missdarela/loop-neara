@@ -27,11 +27,14 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { UsernameAvailabilityHint } from "@/components/auth/UsernameAvailabilityHint";
 import {
   deleteMyAvatar,
+  getMyInterests,
   getMyProfile,
+  saveMyInterests,
   updateMyProfile,
   uploadMyAvatar,
   type UserProfile,
 } from "@/lib/users-api";
+import { InterestPicker } from "@/components/categories/InterestPicker";
 
 const inputClass =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none";
@@ -55,6 +58,14 @@ export function ProfileEditor() {
   const [saved, setSaved] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
+
+  // Shopper interests — main categories, saved independently of the
+  // profile form (PUT /users/me/interests replace-set).
+  const [interests, setInterests] = useState<string[]>([]);
+  const [interestsLoaded, setInterestsLoaded] = useState(false);
+  const [interestsBusy, setInterestsBusy] = useState(false);
+  const [interestsError, setInterestsError] = useState<string | null>(null);
+  const [interestsSaved, setInterestsSaved] = useState(false);
 
   const usernameAvailability = useUsernameAvailability(username, {
     current: profile?.username,
@@ -81,6 +92,15 @@ export function ProfileEditor() {
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
+        });
+      getMyInterests()
+        .then((ids) => {
+          if (cancelled) return;
+          setInterests(ids);
+          setInterestsLoaded(true);
+        })
+        .catch(() => {
+          if (!cancelled) setInterestsLoaded(true);
         });
     }, 0);
     return () => {
@@ -152,6 +172,25 @@ export function ProfileEditor() {
       setAvatarError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setAvatarBusy(false);
+    }
+  }
+
+  async function handleInterestsSave() {
+    setInterestsBusy(true);
+    setInterestsError(null);
+    setInterestsSaved(false);
+    try {
+      const saved = await saveMyInterests(interests);
+      setInterests(saved);
+      setInterestsSaved(true);
+    } catch (err) {
+      setInterestsError(
+        err instanceof ApiError
+          ? err.message
+          : "Couldn't save your interests. Try again.",
+      );
+    } finally {
+      setInterestsBusy(false);
     }
   }
 
@@ -328,6 +367,57 @@ export function ProfileEditor() {
               className={`${inputClass} mt-1`}
             />
           </div>
+        </section>
+
+        {/* Interests — optional personalization, editable anytime */}
+        <section className="rounded-xl border border-border bg-surface p-5">
+          <h2 className="text-sm font-semibold text-foreground">
+            Interests <span className="font-normal text-muted">(optional)</span>
+          </h2>
+          <p className="mt-1 text-xs text-muted">
+            Main categories you care about — used to personalize
+            recommendations. They never limit what you can browse.
+          </p>
+          <div className="mt-4">
+            {interestsLoaded ? (
+              <InterestPicker
+                selectedIds={interests}
+                onChange={(ids) => {
+                  setInterests(ids);
+                  setInterestsSaved(false);
+                }}
+                disabled={interestsBusy}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <div
+                    key={i}
+                    className="h-11 animate-pulse rounded-xl bg-surface-muted"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+          {interestsError && (
+            <p role="alert" className="mt-2 text-xs text-danger">
+              {interestsError}
+            </p>
+          )}
+          {interestsSaved && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-foreground">
+              <CheckCircle size={14} className="text-accent" aria-hidden="true" />
+              Interests saved.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void handleInterestsSave()}
+            disabled={interestsBusy || !interestsLoaded}
+            className="mt-4 rounded-md border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-border-strong disabled:opacity-60"
+          >
+            {interestsBusy ? "Saving…" : "Save interests"}
+          </button>
         </section>
 
         {/* Account info (read-only) */}

@@ -623,10 +623,13 @@ export class CommentsService {
   async report(userId: string, commentId: string, dto: ReportCommentDto) {
     const comment = await this.prisma.comment.findUnique({
       where: { id: commentId },
-      select: { id: true, deletedAt: true },
+      select: { id: true, authorId: true, deletedAt: true },
     });
     if (!comment || comment.deletedAt) {
       throw new NotFoundException('Comment not found');
+    }
+    if (comment.authorId === userId) {
+      throw new BadRequestException('You cannot report your own comment');
     }
     try {
       await this.prisma.commentReport.upsert({

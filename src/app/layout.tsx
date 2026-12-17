@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthContext";
+import { AgeConfirmationGate } from "@/components/auth/AgeConfirmationGate";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AnonBanner } from "@/components/AnonBanner";
+import { SiteChromeGate } from "@/components/SiteChromeGate";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_STORAGE_KEY } from "@/components/theme/theme-key";
 import "./globals.css";
@@ -73,9 +75,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <ThemeProvider>
           <AuthProvider>
-            <SiteHeader />
+            <SiteChromeGate>
+              <SiteHeader />
+            </SiteChromeGate>
             {children}
-            <AnonBanner />
+            <SiteChromeGate>
+              <AnonBanner />
+            </SiteChromeGate>
+            <AgeConfirmationGate />
           </AuthProvider>
         </ThemeProvider>
       </body>

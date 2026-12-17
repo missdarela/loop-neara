@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-12-14T20:02:33.020Z",
+  "note": "Supplemental UAT-H fixture identities only; passwords and tokens intentionally omitted",
+  "accounts": {
+    "shopper": {
+      "email": "pw_sh_mxnp86sl@e2e.test",
+      "username": "pw_sh_mxnp86sl"
+    },
+    "shopper2": {
+      "email": "pw_sh2_mxnp86sl@e2e.test",
+      "username": "pw_sh2_mxnp86sl"
+    },
+    "vendor": {
+      "email": "pw_vn_mxnp86sl@e2e.test",
+      "username": "pw_vn_mxnp86sl"
+    },
+    "vendor2": {
+      "email": "pw_vn2_mxnp86sl@e2e.test",
+      "username": "pw_vn2_mxnp86sl"
+    },
+    "creator": {
+      "email": "pw_cr_mxnp86sl@e2e.test",
+      "username": "pw_cr_mxnp86sl"
+    },
+    "allThree": {
+      "email": "pw_all_mxnp86sl@e2e.test",
+      "username": "pw_all_mxnp86sl"
+    },
+    "gate": {
+      "email": "pw_gate_mxnp86sl@e2e.test"
+    },
+    "grand": {
+      "email": "pw_grand_mxnp86sl@e2e.test",
+      "username": "grandfathered_handle_mxnp86sl"
+    },
+    "admin": {
+      "email": "pw_admin@e2e.test",
+      "username": "pw_admin"
+    }
+  }
+}

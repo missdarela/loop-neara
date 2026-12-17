@@ -4,6 +4,7 @@ import {
   IsEnum,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -12,7 +13,17 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { ListingCondition, ListingMediaMode, ListingType, ServicePricingType } from '@prisma/client';
+import {
+  GarmentCondition,
+  ListingAvailability,
+  ListingCondition,
+  ListingMediaMode,
+  ListingMode,
+  ListingOfferType,
+  ListingPricingType,
+  ListingType,
+  ServicePricingType,
+} from '@prisma/client';
 
 const trim = () =>
   Transform(({ value }: { value: unknown }) =>
@@ -127,6 +138,31 @@ export class CreateListingDto {
   @IsEnum(ListingCondition)
   condition?: ListingCondition | null;
 
+  /**
+   * PRODUCT only, PRE_OWNED only — optional garment grade
+   * (LIKE_NEW / GOOD / FAIR). Ignored for NEW products.
+   */
+  @IsOptional()
+  @emptyToNull()
+  @IsEnum(GarmentCondition)
+  garmentCondition?: GarmentCondition | null;
+
+  /** PRODUCT only — fashion offer type. Required to publish. */
+  @IsOptional()
+  @emptyToNull()
+  @IsEnum(ListingOfferType)
+  offerType?: ListingOfferType | null;
+
+  /**
+   * PRODUCT only — FIXED_PRICE (the listed amount is the price) or
+   * STARTING_PRICE (the listed amount is the minimum starting cost).
+   * Required to publish a PRODUCT listing.
+   */
+  @IsOptional()
+  @emptyToNull()
+  @IsEnum(ListingPricingType)
+  pricingType?: ListingPricingType | null;
+
   /** Whether the price is open to negotiation. Defaults to false. */
   @IsOptional()
   @IsBoolean()
@@ -137,6 +173,31 @@ export class CreateListingDto {
   @emptyToNull()
   @IsEnum(ServicePricingType)
   servicePricingType?: ServicePricingType | null;
+
+  /**
+   * Manual availability — the vendor controls it per listing; nothing
+   * decrements it automatically. Defaults to AVAILABLE.
+   */
+  @IsOptional()
+  @IsEnum(ListingAvailability)
+  availability?: ListingAvailability;
+
+  /**
+   * Structured fashion attributes — audience, sizes, colours, materials,
+   * fabric unit pricing, made-to-fit arrangement, service turnaround.
+   * Whitelisted and validated in the service before persisting.
+   */
+  @IsOptional()
+  @IsObject()
+  attributes?: Record<string, unknown> | null;
+
+  /**
+   * PRODUCT only — SALE (default) or RENT. RENT requires a category
+   * with allowsRent=true; the service rejects unsupported combinations.
+   */
+  @IsOptional()
+  @IsEnum(ListingMode)
+  listingMode?: ListingMode;
 
   /** Must reference an existing Category whose type matches `type`. */
   @IsString()

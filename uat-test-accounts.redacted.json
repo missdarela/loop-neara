@@ -1,0 +1,42 @@
+{
+  "capturedAt": "2026-12-14T19:42:39.603Z",
+  "note": "UAT fixture identities only; passwords and tokens intentionally omitted",
+  "accounts": {
+    "guest": "anonymous browser context",
+    "shopper": {
+      "email": "pw_sh_mxnoez06@e2e.test",
+      "username": "pw_sh_mxnoez06"
+    },
+    "shopper2": {
+      "email": "pw_sh2_mxnoez06@e2e.test",
+      "username": "pw_sh2_mxnoez06"
+    },
+    "vendor": {
+      "email": "pw_vn_mxnoez06@e2e.test",
+      "username": "pw_vn_mxnoez06"
+    },
+    "vendor2": {
+      "email": "pw_vn2_mxnoez06@e2e.test",
+      "username": "pw_vn2_mxnoez06"
+    },
+    "creator": {
+      "email": "pw_cr_mxnoez06@e2e.test",
+      "username": "pw_cr_mxnoez06"
+    },
+    "allThree": {
+      "email": "pw_all_mxnoez06@e2e.test",
+      "username": "pw_all_mxnoez06"
+    },
+    "gate": {
+      "email": "pw_gate_mxnoez06@e2e.test"
+    },
+    "grand": {
+      "email": "pw_grand_mxnoez06@e2e.test",
+      "username": "grandfathered_handle_mxnoez06"
+    },
+    "admin": {
+      "email": "pw_admin@e2e.test",
+      "username": "pw_admin"
+    }
+  }
+}

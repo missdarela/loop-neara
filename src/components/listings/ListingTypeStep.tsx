@@ -10,39 +10,66 @@
 
 import {
   Check,
+  Dress,
   Images,
+  MagicWand,
   MapPin,
-  ShoppingBag,
+  Scissors,
   TrendUp,
   VideoCamera,
-  Wrench,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type KeyboardEvent } from "react";
-import type { ListingMediaMode, ListingType } from "@/types/listing";
+import type {
+  ListingMediaMode,
+  ListingOfferType,
+  ListingType,
+} from "@/types/listing";
 import { ListingMediaStack } from "./ListingMediaStack";
 import { ListingWizardShell } from "./ListingWizardShell";
 import { useCreateListing } from "./CreateListingContext";
 
 const STEP = 1;
 
+/**
+ * The four fashion entry points. Each maps to the underlying listing
+ * type + offerType — they are shortcuts, not a separate taxonomy.
+ * CUSTOM_DESIGN stays reachable on the options step.
+ */
 const OPTIONS: {
   value: ListingType;
+  offerType: ListingOfferType | null;
   title: string;
   description: string;
-  Icon: typeof ShoppingBag;
+  Icon: typeof Dress;
 }[] = [
   {
     value: "PRODUCT",
-    title: "Product",
-    description: "Physical items you sell",
-    Icon: ShoppingBag,
+    offerType: "READY_TO_WEAR",
+    title: "Ready-to-Wear",
+    description: "Finished clothing and outfits you sell as-is",
+    Icon: Dress,
+  },
+  {
+    value: "PRODUCT",
+    offerType: "MADE_TO_FIT",
+    title: "Custom & Made-to-Fit",
+    description: "Made to measure or customised for each customer",
+    Icon: Scissors,
+  },
+  {
+    value: "PRODUCT",
+    offerType: "FABRIC",
+    title: "Fabrics",
+    description: "Ankara, asoebi, lace and other fabrics by the yard",
+    Icon: Images,
   },
   {
     value: "SERVICE",
-    title: "Service",
-    description: "Skills or services you provide",
-    Icon: Wrench,
+    offerType: null,
+    title: "Fashion Services",
+    description: "Tailoring, design, styling, photography and more",
+    Icon: MagicWand,
   },
 ];
 
@@ -54,14 +81,14 @@ const MEDIA_OPTIONS: {
 }[] = [
   {
     value: "VIDEO",
-    title: "Video listing",
-    description: "Show it in action. 1–3 videos, 30 sec to 3 min each",
+    title: "Video-first",
+    description: "1–3 videos, 30 sec to 3 min each — photos optional",
     Icon: VideoCamera,
   },
   {
     value: "IMAGE",
-    title: "Image listing",
-    description: "Show it in photos. 2–10 images",
+    title: "Photo listing",
+    description: "2–10 photos — a video is optional",
     Icon: Images,
   },
 ];
@@ -86,15 +113,23 @@ const VALUE_POINTS = [
 
 export function ListingTypeStep() {
   const router = useRouter();
-  const { draft, setType, setMediaMode, switchMediaMode } = useCreateListing();
+  const { draft, setType, setOfferType, setMediaMode, switchMediaMode } =
+    useCreateListing();
   const [isPending, startTransition] = useTransition();
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const mediaCardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   /** Pending format switch awaiting confirmation (media would be cleared). */
   const [confirmMode, setConfirmMode] = useState<ListingMediaMode | null>(null);
 
-  function select(type: ListingType) {
-    setType(type);
+  function select(option: (typeof OPTIONS)[number]) {
+    setType(option.value);
+    if (option.offerType) setOfferType(option.offerType);
+  }
+
+  /** The draft's active entry point — PRODUCT cards match on offerType. */
+  function isSelected(option: (typeof OPTIONS)[number]) {
+    if (draft.type !== option.value) return false;
+    return option.offerType == null || draft.offerType === option.offerType;
   }
 
   function selectMedia(mode: ListingMediaMode) {
@@ -122,9 +157,9 @@ export function ListingTypeStep() {
     event.preventDefault();
     const dir =
       event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
-    const idx = OPTIONS.findIndex((o) => o.value === draft.type);
+    const idx = OPTIONS.findIndex(isSelected);
     const next = (idx + dir + OPTIONS.length) % OPTIONS.length;
-    setType(OPTIONS[next].value);
+    select(OPTIONS[next]);
     cardRefs.current[next]?.focus();
   }
 
@@ -170,8 +205,9 @@ export function ListingTypeStep() {
             onKeyDown={onGroupKeyDown}
             className="flex flex-col gap-4"
           >
-            {OPTIONS.map(({ value, title, description, Icon }, idx) => {
-              const selected = draft.type === value;
+            {OPTIONS.map((option, idx) => {
+              const { value, title, description, Icon } = option;
+              const selected = isSelected(option);
               return (
                 <button
                   key={value}
@@ -182,7 +218,7 @@ export function ListingTypeStep() {
                   role="radio"
                   aria-checked={selected}
                   tabIndex={selected ? 0 : -1}
-                  onClick={() => select(value)}
+                  onClick={() => select(option)}
                   className={`flex items-center gap-4 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     selected
                       ? "border-accent bg-surface"
@@ -330,11 +366,9 @@ export function ListingTypeStep() {
               Switch to {confirmMode === "IMAGE" ? "images" : "video"}?
             </h2>
             <p className="mt-2 text-sm text-muted">
-              You&apos;ve already added{" "}
-              {confirmMode === "IMAGE" ? "a video" : "images"} to this
-              listing. Switching formats will remove{" "}
-              {confirmMode === "IMAGE" ? "it" : "them"}. A listing can only
-              use one format.
+              You&apos;ve already added media to this listing. Switching the
+              primary format will remove{" "}
+              {confirmMode === "IMAGE" ? "your videos" : "your photos and videos"}.
             </p>
             <div className="mt-5 flex gap-3">
               <button

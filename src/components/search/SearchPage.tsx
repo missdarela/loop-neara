@@ -35,9 +35,11 @@ import {
 } from "@phosphor-icons/react";
 import {
   fetchCategories,
+  findCategory,
   mergeCategoryTrees,
   type Category,
 } from "@/lib/categories";
+import { CategoryBrowser } from "@/components/categories/CategoryBrowser";
 import { CategoryPicker } from "./CategoryPicker";
 import {
   searchListings,
@@ -165,6 +167,17 @@ export function SearchPage() {
     ? (typeParam as TypeFilter)
     : "all";
   const categoryId = params.get("category") ?? "";
+  // Sale/Rent product-mode filter — only meaningful for PRODUCT (or
+  // unscoped "all") listing searches; the UI hides it otherwise.
+  const modeParam = params.get("mode");
+  const modeFilter: "SALE" | "RENT" | null =
+    modeParam === "SALE" || modeParam === "RENT" ? modeParam : null;
+  // Condition filter — New / Pre-owned for the thrift collection.
+  const conditionParam = params.get("condition");
+  const conditionFilter: "NEW" | "PRE_OWNED" | null =
+    conditionParam === "NEW" || conditionParam === "PRE_OWNED"
+      ? conditionParam
+      : null;
   const latParam = params.get("lat");
   const lngParam = params.get("lng");
   const radiusParam = params.get("radiusKm");
@@ -424,6 +437,15 @@ export function SearchPage() {
           q: q || undefined,
           type: typeFilter === "all" ? undefined : typeFilter,
           categoryId: categoryId || undefined,
+          listingMode:
+            modeFilter && (typeFilter === "PRODUCT" || typeFilter === "all")
+              ? modeFilter
+              : undefined,
+          condition:
+            conditionFilter &&
+            (typeFilter === "PRODUCT" || typeFilter === "all")
+              ? conditionFilter
+              : undefined,
           cursor,
           limit: 12,
           ...(geo ?? {}),
@@ -450,7 +472,7 @@ export function SearchPage() {
         if (id === requestId.current) setLoadingMore(false);
       }
     },
-    [q, typeFilter, categoryId, geo],
+    [q, typeFilter, categoryId, modeFilter, conditionFilter, geo],
   );
 
   // Any committed filter change runs a fresh first page — results from
@@ -528,7 +550,7 @@ export function SearchPage() {
     setSuggestOpen(false);
     setHighlight(-1);
     if (s.kind === "category" && s.categoryId) {
-      navigateParams({ category: s.categoryId });
+      navigateParams({ category: s.categoryId, mode: null });
       return;
     }
     if (s.href) router.push(s.href);
@@ -603,6 +625,30 @@ export function SearchPage() {
           : mergeCategoryTrees(productCategories, serviceCategories),
     [typeFilter, productCategories, serviceCategories],
   );
+
+  /**
+   * Sale/Rent filter visibility — derived from API `modes`, never
+   * hardcoded. Hidden for stores/creators/services and for category
+   * subtrees where no leaf allows RENT. With no category selected the
+   * check runs against the whole product forest.
+   */
+  const selectedCategoryNode = useMemo(
+    () => (categoryId ? findCategory(categoryTree, categoryId) : null),
+    [categoryTree, categoryId],
+  );
+  const rentInScope = useMemo(() => {
+    if (
+      typeFilter === "SERVICE" ||
+      typeFilter === "stores" ||
+      typeFilter === "creators"
+    ) {
+      return false;
+    }
+    if (selectedCategoryNode) {
+      return selectedCategoryNode.modes?.includes("RENT") ?? false;
+    }
+    return productCategories.some((n) => n.modes?.includes("RENT"));
+  }, [typeFilter, selectedCategoryNode, productCategories]);
 
   const results =
     state.status === "ok" ||
@@ -807,10 +853,11 @@ export function SearchPage() {
             key={o.value}
             type="button"
             onClick={() =>
-              // category belongs to a listing type — reset
+              // category/mode belong to a listing type — reset
               navigateParams({
                 type: o.value === "all" ? null : o.value,
                 category: null,
+                mode: null,
               })
             }
             aria-pressed={typeFilter === o.value}
@@ -829,8 +876,70 @@ export function SearchPage() {
           <CategoryPicker
             categories={categoryTree}
             value={categoryId}
-            onSelect={(id) => navigateParams({ category: id || null })}
+            onSelect={(id) => navigateParams({ category: id || null, mode: null })}
           />
+        )}
+
+        {/* Condition — New / Pre-owned, product scopes only. */}
+        {(typeFilter === "PRODUCT" || typeFilter === "all") && (
+          <div
+            role="group"
+            aria-label="Product condition"
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted p-1"
+          >
+            {(
+              [
+                { value: null, label: "All conditions" },
+                { value: "NEW", label: "New" },
+                { value: "PRE_OWNED", label: "Pre-owned" },
+              ] as const
+            ).map((c) => (
+              <button
+                key={c.label}
+                type="button"
+                onClick={() => navigateParams({ condition: c.value })}
+                aria-pressed={conditionFilter === c.value}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  conditionFilter === c.value
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Sale/Rent — only where the selected scope supports it. */}
+        {rentInScope && (
+          <div
+            role="group"
+            aria-label="Listing mode"
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted p-1"
+          >
+            {(
+              [
+                { value: null, label: "All" },
+                { value: "SALE", label: "For sale" },
+                { value: "RENT", label: "For rent" },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.label}
+                type="button"
+                onClick={() => navigateParams({ mode: m.value })}
+                aria-pressed={modeFilter === m.value}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  modeFilter === m.value
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
         )}
 
         {geo ? (
@@ -887,13 +996,23 @@ export function SearchPage() {
 
       {/* Result states */}
       {state.status === "idle" && (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-muted">
-            <MagnifyingGlass size={24} className="text-muted" aria-hidden="true" />
-          </span>
+        <div className="py-4">
           <p className="text-sm text-muted">
-            Search products and services near you.
+            Search products and services near you, or browse by category.
           </p>
+          {/* Category discovery — picking a node applies the ?category=
+              filter and runs the listing search scoped to that subtree. */}
+          {categoryTree.length > 0 && (
+            <CategoryBrowser
+              className="mt-4"
+              title="Browse categories"
+              tree={categoryTree}
+              selectedId={categoryId || null}
+              onSelect={(node) =>
+                navigateParams({ category: node.id, mode: null })
+              }
+            />
+          )}
         </div>
       )}
 
@@ -935,7 +1054,7 @@ export function SearchPage() {
             <button
               type="button"
               onClick={() => {
-                navigateParams({ type: "PRODUCT", category: null });
+                navigateParams({ type: "PRODUCT", category: null, mode: null });
               }}
               className="mt-1 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
             >

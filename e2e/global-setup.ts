@@ -54,10 +54,23 @@ export default async function globalSetup() {
         password,
         firstName: "E2E",
         lastName: uname,
+        ageConfirmed: true,
         ...(intent ? { primaryIntent: intent } : {}),
       },
     });
     if (r.status !== 201) throw new Error(`register ${uname} failed: ${JSON.stringify(r.body)}`);
+    // Fixture accounts must be email-verified — publishing endpoints
+    // (vendor/creator activation, listings) require it. In dev without
+    // RESEND_API_KEY the register response carries devVerificationToken.
+    const devToken = (r.body as { devVerificationToken?: string } | null)
+      ?.devVerificationToken;
+    if (devToken) {
+      const c = await req("POST", "/auth/email-verification/confirm", {
+        body: { token: devToken },
+      });
+      if (c.status !== 200)
+        throw new Error(`verify ${uname} failed: ${JSON.stringify(c.body)}`);
+    }
     return r.body?.accessToken as string;
   }
 
@@ -110,6 +123,9 @@ export default async function globalSetup() {
       firstName: "Gate",
       lastName: "User",
       username: null,
+      ageConfirmedAt: new Date(),
+      ageDeclarationVersion: "18-plus-v1",
+      emailVerifiedAt: new Date(),
     },
   });
 
@@ -123,6 +139,9 @@ export default async function globalSetup() {
       firstName: "Grand",
       lastName: "Father",
       username: grandU,
+      ageConfirmedAt: new Date(),
+      ageDeclarationVersion: "18-plus-v1",
+      emailVerifiedAt: new Date(),
     },
   });
   await prisma.creatorProfile.create({

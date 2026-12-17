@@ -1249,4 +1249,115 @@ describe('VendorsService', () => {
       expect(result).toBeNull();
     });
   });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // D3 regression suite — store category assignment must reject deprecated IDs
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('store category assignment — deprecated categories rejected (D3)', () => {
+    // createStore — deprecated primary
+    it('createStore rejects a deprecated primary category', async () => {
+      mockPrisma.category.findUnique.mockResolvedValue({
+        id: 'dep-cat',
+        deprecated: true,
+      });
+
+      await expect(
+        service.createStore(USER_ID, {
+          storeName: 'My Shop',
+          primaryCategoryId: 'dep-cat',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.store.create).not.toHaveBeenCalled();
+    });
+
+    // createStore — deprecated secondary
+    it('createStore rejects a deprecated secondary category', async () => {
+      // Primary is valid; one secondary is deprecated.
+      mockPrisma.category.findUnique.mockResolvedValue({
+        id: CATEGORY_ID,
+        deprecated: false,
+      });
+      mockPrisma.category.findMany.mockResolvedValue([
+        { id: 'dep-sec-cat', deprecated: true },
+      ]);
+
+      await expect(
+        service.createStore(USER_ID, {
+          storeName: 'My Shop',
+          primaryCategoryId: CATEGORY_ID,
+          secondaryCategoryIds: ['dep-sec-cat'],
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.store.create).not.toHaveBeenCalled();
+    });
+
+    // updateStore — deprecated primary
+    it('updateStore rejects a deprecated primary category', async () => {
+      mockPrisma.category.findUnique.mockResolvedValue({
+        id: 'dep-cat',
+        deprecated: true,
+      });
+
+      await expect(
+        service.updateStore(USER_ID, STORE_ID, {
+          primaryCategoryId: 'dep-cat',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.store.update).not.toHaveBeenCalled();
+    });
+
+    // updateStore — deprecated secondary (fires inside the transaction)
+    it('updateStore rejects a deprecated secondary category', async () => {
+      mockPrisma.category.findMany.mockResolvedValue([
+        { id: 'dep-sec-cat', deprecated: true },
+      ]);
+
+      await expect(
+        service.updateStore(USER_ID, STORE_ID, {
+          secondaryCategoryIds: ['dep-sec-cat'],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    // Active categories must continue to work normally
+    it('createStore accepts valid non-deprecated categories', async () => {
+      mockPrisma.store.findUnique.mockResolvedValue(null);
+      mockPrisma.storeSlugHistory.findUnique.mockResolvedValue(null);
+      mockPrisma.category.findUnique.mockResolvedValue({
+        id: CATEGORY_ID,
+        deprecated: false,
+      });
+      mockPrisma.category.findMany.mockResolvedValue([
+        { id: 'cat-2', deprecated: false },
+      ]);
+      mockPrisma.store.create.mockResolvedValue({ ...baseStore, id: 'store-new' });
+
+      await expect(
+        service.createStore(USER_ID, {
+          storeName: 'Valid Shop',
+          primaryCategoryId: CATEGORY_ID,
+          secondaryCategoryIds: ['cat-2'],
+        }),
+      ).resolves.toBeDefined();
+
+      expect(mockPrisma.store.create).toHaveBeenCalled();
+    });
+
+    // Historical store records (category assigned before deprecation) remain readable.
+    it('getMyStore returns a store that holds a now-deprecated category (historical reference)', async () => {
+      const storeWithDeprecatedCat = {
+        ...baseStore,
+        category: { id: 'dep-hist-cat', name: 'Old Category', deprecated: true },
+      };
+      mockPrisma.store.findFirst.mockResolvedValue(storeWithDeprecatedCat);
+
+      // getMyStore does not call assertCategoryExists — only mutations do.
+      const result = await service.getMyStore(USER_ID, STORE_ID);
+      expect(result).toBeDefined();
+      expect(mockPrisma.store.findFirst).toHaveBeenCalled();
+    });
+  });
 });

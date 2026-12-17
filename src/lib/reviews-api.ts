@@ -55,6 +55,7 @@ export type ReviewReportReason =
   | "PERSONAL_INFO"
   | "IRRELEVANT"
   | "CONFLICT_OF_INTEREST"
+  | "COPYRIGHT"
   | "OTHER";
 
 // ─── reviews ─────────────────────────────────────────────────────────
